@@ -50,7 +50,7 @@
   button.btn.red { background: linear-gradient(#d85a3a, #8a2a14); }
   button.btn.on { background: linear-gradient(#ffcf4a, #c0821a); color: #3a1e06; text-shadow: 0 1px 0 rgba(255,255,255,.4); }
 
-  .layout { display: grid; grid-template-columns: 230px minmax(0, 900px) 250px; gap: 16px; align-items: start; }
+  .layout { display: grid; grid-template-columns: 230px minmax(560px, 900px) 250px; gap: 16px; align-items: start; }
 
   /* Левая панель — палитра элементов */
   .palette { padding: 10px; }
@@ -81,9 +81,29 @@
   /* Центр — поле */
   .toolbar { display: flex; gap: 6px; align-items: center; padding: 8px; margin-bottom: 10px; flex-wrap: wrap; }
   .toolbar .sep { width: 3px; height: 28px; background: #1e140c; opacity: .5; margin: 0 4px; }
-  .boardwrap { position: relative; padding: 12px; }
-  .boardwrap canvas { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; border: 3px solid #1e140c; cursor: crosshair; }
-  #over { position: absolute; left: 12px; top: 12px; width: calc(100% - 24px) !important; border-color: transparent !important; pointer-events: none; }
+  /* поле с кнопками «+ / −» по четырём сторонам */
+  .boardwrap { display: grid; grid-template-columns: 40px minmax(0, 1fr) 40px; grid-template-rows: 40px auto 40px; padding: 6px; }
+  .field { position: relative; grid-column: 2; grid-row: 2; }
+  .field canvas { display: block; width: 100%; height: auto; border: 3px solid #1e140c; cursor: crosshair; }
+  #over { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-color: transparent; pointer-events: none; }
+  .ctl { display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .ctl.v { flex-direction: column; }
+  .ctl.top { grid-column: 2; grid-row: 1; }
+  .ctl.bottom { grid-column: 2; grid-row: 3; }
+  .ctl.left { grid-column: 1; grid-row: 2; }
+  .ctl.right { grid-column: 3; grid-row: 2; }
+  .rb {
+    width: 30px; height: 30px; padding: 0; cursor: pointer;
+    font: 900 20px/1 "Arial Black", Arial, sans-serif; color: #fff3d0;
+    text-shadow: -1px -1px 0 #2a1404, 1px -1px 0 #2a1404, -1px 1px 0 #2a1404, 1px 1px 0 #2a1404;
+    border: 3px solid #1e140c; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #d8a060, #8a541e 70%);
+    box-shadow: inset 0 2px 0 rgba(255,220,160,.4), 0 3px 0 rgba(0,0,0,.45);
+  }
+  .rb.plus { background: radial-gradient(circle at 35% 30%, #a8e060, #3f7a16 70%); }
+  .rb:hover { filter: brightness(1.15); }
+  .rb:active { transform: translateY(2px); box-shadow: inset 0 2px 0 rgba(255,220,160,.4), 0 1px 0 rgba(0,0,0,.45); }
+  .rb:disabled { filter: grayscale(1) brightness(.7); cursor: default; }
   .status { margin-top: 8px; padding: 6px 10px; font-weight: normal; font-size: 13px; display: flex; justify-content: space-between; }
 
   /* Правая панель — уровень и проверка */
@@ -149,10 +169,16 @@
       <button class="btn wood red" id="clear">Очистить</button>
     </div>
     <div class="wood boardwrap">
-      <canvas id="board" width="720" height="540"></canvas>
-      <canvas id="over" width="900" height="675"></canvas>
+      <div class="ctl top"><button class="rb" data-side="top" data-d="-1" title="Убрать ряд сверху">−</button><button class="rb plus" data-side="top" data-d="1" title="Добавить ряд сверху">+</button></div>
+      <div class="ctl left v"><button class="rb" data-side="left" data-d="-1" title="Убрать столбец слева">−</button><button class="rb plus" data-side="left" data-d="1" title="Добавить столбец слева">+</button></div>
+      <div class="field">
+        <canvas id="board" width="720" height="540"></canvas>
+        <canvas id="over" width="900" height="675"></canvas>
+      </div>
+      <div class="ctl right v"><button class="rb" data-side="right" data-d="-1" title="Убрать столбец справа">−</button><button class="rb plus" data-side="right" data-d="1" title="Добавить столбец справа">+</button></div>
+      <div class="ctl bottom"><button class="rb" data-side="bottom" data-d="-1" title="Убрать ряд снизу">−</button><button class="rb plus" data-side="bottom" data-d="1" title="Добавить ряд снизу">+</button></div>
     </div>
-    <div class="dark status"><span id="pos">Клетка: —</span><span id="cur">Элемент: —</span></div>
+    <div class="dark status"><span id="pos">Клетка: —</span><span id="size">Карта: 20 × 15</span><span id="cur">Элемент: —</span></div>
   </div>
 
   <!-- Уровень -->
@@ -190,7 +216,8 @@
 <script>
 (function () {
   const { S, render, canvas } = Maket;
-  const W = 20, H = 15;
+  let W = 20, H = 15;
+  const MIN_W = 8, MIN_H = 6, MAX_W = 40, MAX_H = 30;
 
   // ---------- Палитра ----------
   // символы — те же, что в макете уровня (design/mockup.html)
@@ -283,12 +310,12 @@
     'HYY*****......W,,fHH',
     'HHHHHHHHHHHHHHHHHHHH',
   ];
-  const blank = () => Array.from({ length: H }, (_, y) =>
-    Array.from({ length: W }, (_, x) => (x === 0 || y === 0 || x === W - 1 || y === H - 1 ? 'H' : '.')));
+  const blank = (w = 20, h = 15) => Array.from({ length: h }, (_, y) =>
+    Array.from({ length: w }, (_, x) => (x === 0 || y === 0 || x === w - 1 || y === h - 1 ? 'H' : '.')));
   let map = blank();
   const undo = [], redo = [];
   const snap = () => map.map((r) => r.join(''));
-  const load = (rows) => { map = rows.map((r) => r.split('')); };
+  function load(rows) { map = rows.map((r) => r.split('')); resize(); }
   function remember() { undo.push(snap()); if (undo.length > 100) undo.shift(); redo.length = 0; }
 
   // друзья получают разные цвета по порядку: 1, 2, 3 …
@@ -302,6 +329,37 @@
   const og = over.getContext('2d');
   const K = 900 / 720;
   let gridOn = true, hover = null, drag = null, tool = 'brush', dirty = true;
+
+  // ---------- Размер карты ----------
+  // новые клетки — земля (тропинка); край изгородью сам не обводится
+  function grow(side, d) {
+    const horiz = side === 'left' || side === 'right';
+    if (horiz ? W + d < MIN_W || W + d > MAX_W : H + d < MIN_H || H + d > MAX_H) return;
+    if (d < 0) {
+      const line = side === 'top' ? map[0] : side === 'bottom' ? map[H - 1]
+        : map.map((r) => r[side === 'left' ? 0 : W - 1]);
+      if (line.some((c) => '@T2A'.includes(c)) && !confirm('Удалить ряд с предметами?')) return;
+    }
+    remember();
+    if (side === 'top') d > 0 ? map.unshift(Array(W).fill('.')) : map.shift();
+    if (side === 'bottom') d > 0 ? map.push(Array(W).fill('.')) : map.pop();
+    if (side === 'left') map.forEach((r) => (d > 0 ? r.unshift('.') : r.shift()));
+    if (side === 'right') map.forEach((r) => (d > 0 ? r.push('.') : r.pop()));
+    resize();
+  }
+  function resize() {
+    H = map.length; W = map[0].length;
+    board.width = W * S; board.height = H * S;
+    over.width = W * S * K; over.height = H * S * K;
+    dirty = true;
+    document.getElementById('size').textContent = `Карта: ${W} × ${H}`;
+    for (const b of document.querySelectorAll('.rb')) {
+      const horiz = b.dataset.side === 'left' || b.dataset.side === 'right';
+      const n = horiz ? W : H, d = Number(b.dataset.d);
+      b.disabled = d > 0 ? n >= (horiz ? MAX_W : MAX_H) : n <= (horiz ? MIN_W : MIN_H);
+    }
+  }
+  document.querySelectorAll('.rb').forEach((b) => (b.onclick = () => grow(b.dataset.side, Number(b.dataset.d))));
 
   function draw() {
     if (dirty) { render(board, forRender()); dirty = false; check(); }
@@ -358,7 +416,7 @@
   board.addEventListener('contextmenu', (e) => e.preventDefault());
   board.addEventListener('mousedown', (e) => {
     const c = cell(e); if (!c) return;
-    const ch = e.button === 2 ? '.' : brush;
+    const ch = e.button === 2 || (tool === 'brush' && map[c.y][c.x] === brush) ? '.' : brush;
     remember();
     if (tool === 'fill') { fill(c.x, c.y, ch); return; }
     drag = { tool, ch, x0: c.x, y0: c.y, x1: c.x, y1: c.y };
@@ -388,7 +446,7 @@
   document.getElementById('redo').onclick = doRedo;
   document.getElementById('grid').onclick = (e) => { gridOn = !gridOn; e.currentTarget.classList.toggle('on', gridOn); };
   document.getElementById('clear').onclick = document.getElementById('new').onclick = () => {
-    remember(); map = blank(); dirty = true; document.getElementById('name').value = 'Новый уровень';
+    remember(); load(blank().map((r) => r.join(''))); document.getElementById('name').value = 'Новый уровень';
   };
   document.getElementById('example').onclick = () => {
     remember(); load(EXAMPLE); dirty = true; document.getElementById('name').value = 'Пример с макета';
@@ -468,7 +526,7 @@
   document.getElementById('play').onclick = () => toast('Запуск уровня подключит чат логики');
 
   load(EXAMPLE);
-  pick('H');
+  pick('.');
   showSaved();
   draw();
 })();
