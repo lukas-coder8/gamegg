@@ -657,7 +657,7 @@
       if (res.local) this.toast(`${doneText} — не отправлено, жми «Отправить на GitHub»`);
       else if (res.browser) this.toast(`${doneText} (в браузере — только здесь)`);
       else if (res.pushed) this.toast('Сохранено и отправлено!');
-      else this.toast('Сохранено, но не отправлено — отправлю позже');
+      else this.toast('Не отправилось на GitHub: ' + String(res.error || 'неизвестно').split('\n').slice(-2).join(' ').slice(0, 160), 9000);
       if (res.error) console.warn('Отправка на GitHub:', res.error);
       return true;
     }
@@ -667,7 +667,7 @@
       el.textContent = text;
       el.classList.add('show');
       clearTimeout(this.toastTimer);
-      if (!stay) this.toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+      if (stay !== true) this.toastTimer = setTimeout(() => el.classList.remove('show'), typeof stay === 'number' ? stay : 2600);
     }
 
     async exit() {
