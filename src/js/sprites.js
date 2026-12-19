@@ -1,21 +1,22 @@
-// Графика рисуется кодом — в духе казуальных игр 2000-х:
-// сочные цвета, толстый тёмный контур, блики и мягкие тени.
-// Тайлы заранее рисуются в отдельные холсты под текущий масштаб экрана,
-// поэтому картинка остаётся чёткой при любом размере окна.
+// Графика рисуется кодом, но под старые игры 2000-х:
+// маленькое разрешение, тонкий тёмный контур, текстура с шумом,
+// «рисованные» тени и блики. Поле потом растягивается на весь экран,
+// отчего картинка становится мягкой — как в старых играх на большом мониторе.
 (function () {
-  const T = 48; // размер клетки в логических пикселях
-  const OUTLINE = '#2b1a0e';
+  const T = 48; // размер клетки в пикселях
+  const OUTLINE = '#1e140c';
 
-  // Цвета друзей. Номер в карте уровня ('1'..'9') — индекс в этом списке.
+  // Персонажи — лохматые зверьки-шарики. У каждого свой цвет меха и причёска.
+  // Друзья в клетках: номер в карте уровня ('1'..'9') — индекс в этом списке.
   const FRIENDS = [
-    { name: 'Кнопка', body: '#f472b0', belly: '#ffd2e8' },
-    { name: 'Огурчик', body: '#69c23f', belly: '#d8f5b8' },
-    { name: 'Сливка', body: '#9a6ad8', belly: '#e4d4fa' },
-    { name: 'Бублик', body: '#f5a623', belly: '#ffe7b3' },
-    { name: 'Ягодка', body: '#e8473f', belly: '#ffd0c8' },
-    { name: 'Пломбир', body: '#f1f1f1', belly: '#ffffff' },
+    { name: 'Кнопа', fur: '#5fbf3a', dark: '#2f7a1a', tuft: 'mohawk' },
+    { name: 'Пуша', fur: '#ec6aa8', dark: '#a8306a', tuft: 'curl' },
+    { name: 'Бульба', fur: '#9466d0', dark: '#5a3290', tuft: 'twin' },
+    { name: 'Чапа', fur: '#e04436', dark: '#8e1c12', tuft: 'mohawk' },
+    { name: 'Снежок', fur: '#e6ecf2', dark: '#8a98a8', tuft: 'curl' },
+    { name: 'Тоша', fur: '#a5703e', dark: '#5e3a18', tuft: 'twin' },
   ];
-  const HERO = { name: 'Фитиль', body: '#3aa7d8', belly: '#cdeeff' };
+  const HERO = { name: 'Фитиль', fur: '#3b86dc', dark: '#1a4c94', tuft: 'mohawk' };
 
   function makeCanvas(w, h) {
     const c = document.createElement('canvas');
@@ -34,8 +35,7 @@
     g.closePath();
   }
 
-  // Простой генератор псевдослучайных чисел, чтобы трава выглядела
-  // одинаково при каждом запуске.
+  // Генератор псевдослучайных чисел: картинка одинаковая при каждом запуске.
   function seeded(seed) {
     let s = (seed * 9301 + 49297) % 233280;
     return () => {
@@ -44,138 +44,135 @@
     };
   }
 
-  // Создаёт холст под масштаб scale и рисует в нём в логических пикселях.
-  function tile(scale, draw) {
-    const c = makeCanvas(Math.ceil(T * scale), Math.ceil(T * scale));
+  // Шум поверх картинки — главная «старая» деталь: убирает пластиковую гладкость.
+  function addNoise(c, amount, seed) {
     const g = c.getContext('2d');
-    g.scale(scale, scale);
-    draw(g);
+    const img = g.getImageData(0, 0, c.width, c.height);
+    const d = img.data;
+    const r = seeded(seed);
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] === 0) continue;
+      const n = (r() - 0.5) * amount;
+      d[i] = clamp(d[i] + n);
+      d[i + 1] = clamp(d[i + 1] + n);
+      d[i + 2] = clamp(d[i + 2] + n);
+    }
+    g.putImageData(img, 0, 0);
+  }
+
+  function clamp(v) {
+    return v < 0 ? 0 : v > 255 ? 255 : v;
+  }
+
+  function tile(draw, noise = 0, seed = 1) {
+    const c = makeCanvas(T, T);
+    draw(c.getContext('2d'));
+    if (noise) addNoise(c, noise, seed);
     return c;
   }
 
   // ---------- Тайлы ----------
 
   function drawGrass(g, variant) {
-    const grd = g.createLinearGradient(0, 0, 0, T);
-    grd.addColorStop(0, '#86d04a');
-    grd.addColorStop(1, '#63b232');
-    g.fillStyle = grd;
+    g.fillStyle = '#5d9e34';
     g.fillRect(0, 0, T, T);
-
     const r = seeded(variant * 131 + 7);
-    for (let i = 0; i < 16; i++) {
-      g.fillStyle = r() < 0.5 ? 'rgba(255,255,200,0.16)' : 'rgba(20,70,10,0.16)';
+
+    // пятна светлой и тёмной травы
+    for (let i = 0; i < 22; i++) {
+      g.fillStyle = r() < 0.5 ? '#6fb240' : '#4f8a2a';
       g.beginPath();
-      g.ellipse(r() * T, r() * T, 2 + r() * 3, 1 + r() * 2, 0, 0, Math.PI * 2);
+      g.ellipse(r() * T, r() * T, 3 + r() * 5, 2 + r() * 3, r() * 3, 0, Math.PI * 2);
       g.fill();
     }
 
-    // травинки
-    g.strokeStyle = '#3f8f1d';
-    g.lineWidth = 1.5;
-    g.lineCap = 'round';
-    for (let i = 0; i < 3; i++) {
-      const x = 6 + r() * (T - 12);
-      const y = 10 + r() * (T - 14);
-      g.beginPath();
-      g.moveTo(x, y);
-      g.lineTo(x - 3, y - 5);
-      g.moveTo(x, y);
-      g.lineTo(x, y - 7);
-      g.moveTo(x, y);
-      g.lineTo(x + 3, y - 5);
-      g.stroke();
+    // травинки по одному пикселю
+    for (let i = 0; i < 40; i++) {
+      const x = Math.floor(r() * T);
+      const y = Math.floor(r() * T);
+      g.fillStyle = r() < 0.5 ? '#86c652' : '#3e7420';
+      g.fillRect(x, y, 1, 2 + Math.floor(r() * 2));
     }
 
-    // иногда цветочек
     if (variant === 3) {
-      const fx = 12 + r() * 24;
-      const fy = 12 + r() * 24;
-      g.fillStyle = '#fff';
-      for (let a = 0; a < 5; a++) {
-        const ang = (a / 5) * Math.PI * 2;
-        g.beginPath();
-        g.arc(fx + Math.cos(ang) * 3, fy + Math.sin(ang) * 3, 2.2, 0, Math.PI * 2);
-        g.fill();
-      }
-      g.fillStyle = '#ffd23a';
+      // камешек
+      const x = 10 + r() * 26;
+      const y = 10 + r() * 26;
+      g.fillStyle = '#8b8a80';
       g.beginPath();
-      g.arc(fx, fy, 2, 0, Math.PI * 2);
+      g.ellipse(x, y, 4, 3, 0, 0, Math.PI * 2);
       g.fill();
+      g.fillStyle = '#c4c2b6';
+      g.fillRect(x - 2, y - 2, 2, 1);
+      g.strokeStyle = '#3d3a30';
+      g.lineWidth = 1;
+      g.stroke();
     }
   }
 
-  function drawStone(g) {
-    g.fillStyle = '#3a3f47';
+  // Стена из булыжников.
+  function drawStone(g, variant) {
+    g.fillStyle = '#2c2a28';
     g.fillRect(0, 0, T, T);
-
-    const grd = g.createLinearGradient(0, 0, T, T);
-    grd.addColorStop(0, '#c7cdd5');
-    grd.addColorStop(1, '#6a727d');
-    roundRect(g, 2, 2, T - 4, T - 4, 9);
-    g.fillStyle = grd;
-    g.fill();
-    g.lineWidth = 2;
-    g.strokeStyle = OUTLINE;
-    g.stroke();
-
-    // блик сверху-слева
-    g.strokeStyle = 'rgba(255,255,255,0.6)';
-    g.lineWidth = 2.5;
-    g.lineCap = 'round';
-    g.beginPath();
-    g.moveTo(8, T - 14);
-    g.quadraticCurveTo(8, 8, T - 14, 8);
-    g.stroke();
-
-    // трещинка
-    g.strokeStyle = 'rgba(40,45,55,0.55)';
-    g.lineWidth = 1.5;
-    g.beginPath();
-    g.moveTo(T - 14, T - 9);
-    g.lineTo(T - 19, T - 17);
-    g.lineTo(T - 15, T - 23);
-    g.stroke();
+    const r = seeded(variant * 71 + 3);
+    const stones =
+      variant === 0
+        ? [[1, 1, 26, 22], [28, 1, 19, 22], [1, 24, 17, 23], [19, 24, 28, 23]]
+        : [[1, 1, 19, 20], [21, 1, 26, 20], [1, 22, 28, 25], [30, 22, 17, 25]];
+    for (const [x, y, w, h] of stones) {
+      const base = 120 + Math.floor(r() * 30);
+      const grd = g.createLinearGradient(x, y, x + w * 0.6, y + h);
+      grd.addColorStop(0, `rgb(${base + 50},${base + 46},${base + 38})`);
+      grd.addColorStop(1, `rgb(${base - 40},${base - 42},${base - 46})`);
+      roundRect(g, x + 0.5, y + 0.5, w - 1, h - 1, 5);
+      g.fillStyle = grd;
+      g.fill();
+      g.strokeStyle = OUTLINE;
+      g.lineWidth = 1;
+      g.stroke();
+      // блик сверху
+      g.fillStyle = 'rgba(255,250,230,0.45)';
+      g.fillRect(x + 4, y + 2, w - 9, 1);
+      g.fillRect(x + 2, y + 4, 1, h - 10);
+    }
   }
 
   function drawBrick(g) {
-    g.fillStyle = '#5e2f18';
+    g.fillStyle = '#4a3a2c';
     g.fillRect(0, 0, T, T);
+    const r = seeded(11);
     const rowH = 12;
     for (let row = 0; row < 4; row++) {
       const offset = row % 2 ? -12 : 0;
       for (let bx = offset; bx < T; bx += 24) {
         const y = row * rowH + 1;
-        const grd = g.createLinearGradient(0, y, 0, y + rowH - 2);
-        grd.addColorStop(0, '#ec8650');
-        grd.addColorStop(1, '#b4461f');
-        g.fillStyle = grd;
-        roundRect(g, bx + 1, y, 22, rowH - 2, 2);
-        g.fill();
-        g.fillStyle = 'rgba(255,220,180,0.45)';
-        g.fillRect(bx + 3, y + 1, 18, 1.5);
+        const tone = Math.floor(r() * 30);
+        g.fillStyle = `rgb(${170 + tone},${70 + tone / 2},${40})`;
+        g.fillRect(bx + 1, y, 22, rowH - 2);
+        g.fillStyle = `rgb(${205 + tone},${110 + tone / 2},${70})`;
+        g.fillRect(bx + 1, y, 22, 1);
+        g.fillStyle = `rgb(${110 + tone},${40},${25})`;
+        g.fillRect(bx + 1, y + rowH - 3, 22, 1);
       }
     }
-    g.strokeStyle = OUTLINE;
-    g.lineWidth = 2;
-    g.strokeRect(1, 1, T - 2, T - 2);
   }
 
+  // За пределами уровня — заросли.
   function drawVoid(g, variant) {
-    // Фон за пределами уровня — густые кусты.
-    g.fillStyle = '#2f6b1f';
+    g.fillStyle = '#244d16';
     g.fillRect(0, 0, T, T);
     const r = seeded(77 + variant * 53);
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < 11; i++) {
       const x = r() * T;
       const y = r() * T;
-      const rad = 7 + r() * 8;
-      const grd = g.createRadialGradient(x - 3, y - 3, 1, x, y, rad);
-      grd.addColorStop(0, '#5aa83a');
-      grd.addColorStop(1, '#2d6a1c');
-      g.fillStyle = grd;
+      const rad = 6 + r() * 8;
+      g.fillStyle = '#2f6420';
       g.beginPath();
       g.arc(x, y, rad, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = '#3f7d2a';
+      g.beginPath();
+      g.arc(x - 2, y - 2, rad * 0.6, 0, Math.PI * 2);
       g.fill();
     }
   }
@@ -183,311 +180,365 @@
   // ---------- Объекты ----------
 
   function drawCrate(g) {
-    const grd = g.createLinearGradient(0, 4, 0, T - 4);
-    grd.addColorStop(0, '#dca057');
-    grd.addColorStop(1, '#9c6126');
-    roundRect(g, 4, 3, T - 8, T - 8, 4);
-    g.fillStyle = grd;
-    g.fill();
-    g.lineWidth = 2.5;
-    g.strokeStyle = OUTLINE;
-    g.stroke();
-
-    // рамка из досок
-    g.strokeStyle = '#7a4515';
-    g.lineWidth = 3;
-    g.strokeRect(9, 8, T - 18, T - 18);
-
-    // диагональная доска
-    g.lineCap = 'round';
-    g.strokeStyle = '#6a3a10';
-    g.lineWidth = 7;
-    g.beginPath();
-    g.moveTo(11, T - 13);
-    g.lineTo(T - 11, 10);
-    g.stroke();
-    g.strokeStyle = '#c98a40';
-    g.lineWidth = 4;
-    g.stroke();
-
-    // гвоздики
-    g.fillStyle = '#e8e0c8';
-    for (const [x, y] of [[9, 8], [T - 9, 8], [9, T - 10], [T - 9, T - 10]]) {
-      g.beginPath();
-      g.arc(x, y, 1.6, 0, Math.PI * 2);
-      g.fill();
+    // доски
+    g.fillStyle = '#a86e34';
+    g.fillRect(3, 3, T - 6, T - 7);
+    const r = seeded(5);
+    for (let y = 3; y < T - 4; y += 7) {
+      g.fillStyle = '#8a5524';
+      g.fillRect(3, y + 6, T - 6, 1);
+      // волокна дерева
+      for (let i = 0; i < 6; i++) {
+        g.fillStyle = r() < 0.5 ? '#bd8248' : '#93602c';
+        g.fillRect(4 + r() * (T - 14), y + 1 + r() * 4, 4 + r() * 8, 1);
+      }
     }
-
-    // блик
-    g.fillStyle = 'rgba(255,240,200,0.35)';
-    g.fillRect(6, 5, T - 12, 2);
+    // рамка
+    g.strokeStyle = '#6b3f15';
+    g.lineWidth = 4;
+    g.strokeRect(5, 5, T - 10, T - 11);
+    // диагональ
+    g.lineWidth = 5;
+    g.beginPath();
+    g.moveTo(7, T - 9);
+    g.lineTo(T - 7, 7);
+    g.stroke();
+    g.strokeStyle = '#c48a4c';
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(6, T - 12);
+    g.lineTo(T - 10, 6);
+    g.stroke();
+    // уголки из железа
+    g.fillStyle = '#7d7f84';
+    for (const [x, y] of [[3, 3], [T - 9, 3], [3, T - 10], [T - 9, T - 10]]) {
+      g.fillRect(x, y, 6, 6);
+      g.fillStyle = '#c8cacf';
+      g.fillRect(x + 2, y + 2, 1, 1);
+      g.fillStyle = '#7d7f84';
+    }
+    g.strokeStyle = OUTLINE;
+    g.lineWidth = 1;
+    g.strokeRect(3.5, 3.5, T - 7, T - 8);
   }
 
   function drawDynamite(g) {
-    // три шашки, перемотанные изолентой
     for (const i of [-1, 1, 0]) {
-      const x = T / 2 + i * 9 - 5;
-      const top = i === 0 ? 14 : 17;
-      const grd = g.createLinearGradient(x, 0, x + 10, 0);
-      grd.addColorStop(0, '#ff6a4a');
-      grd.addColorStop(0.5, '#e52a1a');
-      grd.addColorStop(1, '#9e1208');
-      roundRect(g, x, top, 10, 44 - top, 4);
-      g.fillStyle = grd;
-      g.fill();
-      g.lineWidth = 2;
+      const x = T / 2 + i * 8 - 4;
+      const top = i === 0 ? 15 : 18;
+      g.fillStyle = '#c4200f';
+      g.fillRect(x, top, 8, 42 - top);
+      g.fillStyle = '#ef5236';
+      g.fillRect(x + 1, top + 1, 2, 42 - top - 2);
+      g.fillStyle = '#7d1206';
+      g.fillRect(x + 6, top + 1, 1, 42 - top - 2);
+      g.fillStyle = '#d8c7a0'; // торец шашки
+      g.fillRect(x, top, 8, 2);
       g.strokeStyle = OUTLINE;
-      g.stroke();
-      g.fillStyle = 'rgba(255,220,200,0.7)';
-      g.fillRect(x + 2.5, top + 4, 1.8, 44 - top - 10);
+      g.lineWidth = 1;
+      g.strokeRect(x + 0.5, top + 0.5, 7, 42 - top - 1);
     }
-
-    // изолента
-    g.fillStyle = '#2e2e36';
-    roundRect(g, T / 2 - 16, 29, 32, 6, 2);
-    g.fill();
-    g.strokeStyle = OUTLINE;
-    g.lineWidth = 1.5;
-    g.stroke();
-
+    // верёвка
+    g.fillStyle = '#c9b27a';
+    g.fillRect(T / 2 - 13, 30, 26, 3);
+    g.fillStyle = '#8c7646';
+    for (let x = T / 2 - 13; x < T / 2 + 13; x += 3) g.fillRect(x, 30, 1, 3);
     // фитиль
-    g.strokeStyle = '#4a3420';
-    g.lineWidth = 2.5;
-    g.lineCap = 'round';
+    g.strokeStyle = '#3a2a18';
+    g.lineWidth = 2;
     g.beginPath();
-    g.moveTo(T / 2, 14);
-    g.bezierCurveTo(T / 2 + 2, 6, T / 2 + 10, 10, T / 2 + 9, 3);
+    g.moveTo(T / 2, 15);
+    g.bezierCurveTo(T / 2 + 2, 8, T / 2 + 9, 11, T / 2 + 8, 4);
     g.stroke();
   }
 
-  function drawCage(g, friendIdx) {
-    // пол клетки
-    roundRect(g, 3, 3, T - 6, T - 6, 5);
-    g.fillStyle = '#5b4632';
-    g.fill();
-
-    // друг внутри — грустный, смотрит на нас
-    drawCritter(g, T / 2, T / 2 + 3, 13, FRIENDS[friendIdx % FRIENDS.length], {
-      mood: 'sad',
-    });
-
-    // прутья
-    for (let x = 9; x <= T - 9; x += 7.5) {
-      const grd = g.createLinearGradient(x - 1.5, 0, x + 1.5, 0);
-      grd.addColorStop(0, '#f2f4f7');
-      grd.addColorStop(1, '#6b7380');
-      g.fillStyle = grd;
-      g.fillRect(x - 1.5, 6, 3, T - 12);
+  // Клетка рисуется в два слоя: пол позади друга и прутья перед ним,
+  // чтобы друг внутри мог шевелиться.
+  function drawCageBack(g) {
+    g.fillStyle = '#3e3328';
+    g.fillRect(3, 3, T - 6, T - 6);
+    const r = seeded(9);
+    for (let i = 0; i < 30; i++) {
+      g.fillStyle = r() < 0.5 ? '#4a3d30' : '#322920';
+      g.fillRect(3 + r() * (T - 8), 3 + r() * (T - 8), 2, 1);
     }
+  }
 
-    // верхняя и нижняя балки
-    for (const y of [3, T - 10]) {
-      const grd = g.createLinearGradient(0, y, 0, y + 7);
-      grd.addColorStop(0, '#b9c1cc');
-      grd.addColorStop(1, '#58606c');
-      roundRect(g, 3, y, T - 6, 7, 2);
-      g.fillStyle = grd;
-      g.fill();
+  function drawCageBars(g) {
+    for (let x = 9; x <= T - 9; x += 10) {
+      g.fillStyle = '#5a5e66';
+      g.fillRect(x - 1, 5, 3, T - 10);
+      g.fillStyle = '#c8ccd4';
+      g.fillRect(x - 1, 5, 1, T - 10);
+    }
+    for (const y of [2, T - 8]) {
+      g.fillStyle = '#6c7079';
+      g.fillRect(2, y, T - 4, 6);
+      g.fillStyle = '#b9bdc6';
+      g.fillRect(2, y, T - 4, 1);
+      g.fillStyle = '#3c3f45';
+      g.fillRect(2, y + 5, T - 4, 1);
+      // заклёпки
+      g.fillStyle = '#dfe2e8';
+      for (let x = 5; x < T - 4; x += 9) g.fillRect(x, y + 2, 2, 2);
       g.strokeStyle = OUTLINE;
-      g.lineWidth = 1.5;
-      g.stroke();
+      g.lineWidth = 1;
+      g.strokeRect(2.5, y + 0.5, T - 5, 5);
     }
-
-    roundRect(g, 3, 3, T - 6, T - 6, 5);
     g.strokeStyle = OUTLINE;
-    g.lineWidth = 2.5;
-    g.stroke();
-
-    // замок
-    g.strokeStyle = '#8a6a10';
+    g.strokeRect(2.5, 2.5, T - 5, T - 5);
+    // висячий замок
+    g.strokeStyle = '#6d5410';
     g.lineWidth = 2;
     g.beginPath();
-    g.arc(T / 2, T - 11, 3.5, Math.PI, 0);
+    g.arc(T / 2, T - 11, 3, Math.PI, 0);
     g.stroke();
-    roundRect(g, T / 2 - 5, T - 11, 10, 8, 2);
-    g.fillStyle = '#ffcf33';
-    g.fill();
+    g.fillStyle = '#e0b020';
+    g.fillRect(T / 2 - 4, T - 11, 8, 7);
+    g.fillStyle = '#fff07a';
+    g.fillRect(T / 2 - 3, T - 10, 6, 1);
+    g.fillStyle = '#3a2a08';
+    g.fillRect(T / 2 - 0.5, T - 8, 1, 2);
     g.strokeStyle = OUTLINE;
-    g.lineWidth = 1.5;
-    g.stroke();
+    g.lineWidth = 1;
+    g.strokeRect(T / 2 - 3.5, T - 10.5, 8, 7);
   }
 
   // ---------- Персонажи ----------
-  // Круглый пушистый зверёк. Рисуется «живьём» каждый кадр,
-  // чтобы можно было менять взгляд, настроение и покачивание.
-  function drawCritter(g, cx, cy, r, colors, opts = {}) {
-    const look = opts.look || { x: 0, y: 0 };
-    const mood = opts.mood || 'happy';
-    const squash = opts.squash || 1;
+  // Лохматый шарик на ножках. Рисуется «живьём» каждый кадр,
+  // чтобы можно было менять взгляд, позу и шаг.
+  // (cx, footY) — точка между ступнями.
+  //   opts.look   — направление взгляда {x, y}
+  //   opts.helmet — каска подрывника (герой)
+  //   opts.armsUp — лапы вверх («спасите!»), opts.wave — фаза махания
+  //   opts.walk   — фаза шага (0 — стоит)
+  function drawFurball(g, cx, footY, c, opts = {}) {
+    const look = opts.look || { x: 0, y: 1 };
+    const back = look.y < 0; // идёт от нас — видим спину
+    const walk = opts.walk || 0;
+    const step = walk ? Math.sin(walk) * 2 : 0;
+    const R = 14; // радиус тела
+    const by = -19; // центр тела
 
     g.save();
-    g.translate(cx, cy);
-    g.scale(1 / squash, squash);
+    g.translate(Math.round(cx), Math.round(footY));
+    g.lineWidth = 1;
+    g.strokeStyle = OUTLINE;
+    g.lineJoin = 'round';
+
+    // ступни
+    for (const [sx, dy] of [[-1, step], [1, -step]]) {
+      g.fillStyle = '#e3a15e';
+      g.beginPath();
+      g.ellipse(sx * 6, -3 + dy, 5, 3, 0, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+      g.fillStyle = '#f6cf98';
+      g.fillRect(sx * 6 - 2, -5 + dy, 3, 1);
+    }
 
     // лапки
-    g.fillStyle = '#f0a33a';
-    g.strokeStyle = OUTLINE;
-    g.lineWidth = 1.8;
+    const wave = opts.wave || 0;
     for (const sx of [-1, 1]) {
-      g.beginPath();
-      g.ellipse(sx * r * 0.45, r * 0.92, r * 0.32, r * 0.18, 0, 0, Math.PI * 2);
-      g.fill();
-      g.stroke();
-    }
-
-    // ушки
-    for (const sx of [-1, 1]) {
-      g.beginPath();
-      g.arc(sx * r * 0.68, -r * 0.72, r * 0.3, 0, Math.PI * 2);
-      g.fillStyle = colors.body;
-      g.fill();
-      g.stroke();
-      g.beginPath();
-      g.arc(sx * r * 0.68, -r * 0.72, r * 0.15, 0, Math.PI * 2);
-      g.fillStyle = '#ffb3c9';
-      g.fill();
-    }
-
-    // хохолок
-    g.fillStyle = colors.body;
-    g.beginPath();
-    g.moveTo(-r * 0.25, -r * 0.9);
-    g.lineTo(-r * 0.1, -r * 1.35);
-    g.lineTo(r * 0.05, -r * 0.95);
-    g.lineTo(r * 0.25, -r * 1.25);
-    g.lineTo(r * 0.3, -r * 0.85);
-    g.closePath();
-    g.fill();
-    g.stroke();
-
-    // тело с объёмом
-    const grd = g.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r * 1.05);
-    grd.addColorStop(0, '#ffffff');
-    grd.addColorStop(0.18, colors.body);
-    grd.addColorStop(1, shade(colors.body, -0.35));
-    g.beginPath();
-    g.arc(0, 0, r, 0, Math.PI * 2);
-    g.fillStyle = grd;
-    g.fill();
-    g.lineWidth = 2.2;
-    g.stroke();
-
-    // животик
-    g.beginPath();
-    g.ellipse(0, r * 0.45, r * 0.55, r * 0.4, 0, 0, Math.PI * 2);
-    g.fillStyle = colors.belly;
-    g.globalAlpha = 0.85;
-    g.fill();
-    g.globalAlpha = 1;
-
-    // глаза
-    for (const sx of [-1, 1]) {
-      const ex = sx * r * 0.33;
-      const ey = -r * 0.18;
-      g.beginPath();
-      g.ellipse(ex, ey, r * 0.26, r * 0.32, 0, 0, Math.PI * 2);
-      g.fillStyle = '#fff';
-      g.fill();
-      g.lineWidth = 1.5;
-      g.stroke();
-      g.beginPath();
-      g.arc(ex + look.x * r * 0.1, ey + look.y * r * 0.1 + r * 0.04, r * 0.13, 0, Math.PI * 2);
-      g.fillStyle = '#1a1a1a';
-      g.fill();
-      g.beginPath();
-      g.arc(ex + look.x * r * 0.1 - r * 0.05, ey + look.y * r * 0.1 - r * 0.02, r * 0.05, 0, Math.PI * 2);
-      g.fillStyle = '#fff';
-      g.fill();
-
-      if (mood === 'sad') {
-        // грустные бровки
-        g.strokeStyle = OUTLINE;
-        g.lineWidth = 1.6;
-        g.beginPath();
-        g.moveTo(ex - sx * r * 0.22, ey - r * 0.36);
-        g.lineTo(ex + sx * r * 0.18, ey - r * 0.46);
-        g.stroke();
+      let hx;
+      let hy;
+      if (opts.armsUp) {
+        hx = sx * (15 + Math.sin(wave + sx) * 2);
+        hy = by - 15 - Math.abs(Math.cos(wave + sx)) * 3;
+      } else {
+        hx = sx * 16;
+        hy = by + 6 - (walk ? Math.sin(walk + (sx > 0 ? Math.PI : 0)) * 1.5 : 0);
       }
-    }
-
-    // щёчки
-    g.fillStyle = 'rgba(255,90,120,0.35)';
-    for (const sx of [-1, 1]) {
+      g.lineCap = 'round';
+      g.lineWidth = 5;
+      g.strokeStyle = OUTLINE;
       g.beginPath();
-      g.ellipse(sx * r * 0.62, r * 0.2, r * 0.14, r * 0.09, 0, 0, Math.PI * 2);
+      g.moveTo(sx * 10, by);
+      g.lineTo(hx, hy);
+      g.stroke();
+      g.lineWidth = 3;
+      g.strokeStyle = c.fur;
+      g.stroke();
+      g.fillStyle = '#e3a15e';
+      g.beginPath();
+      g.arc(hx, hy, 2.5, 0, Math.PI * 2);
       g.fill();
+      g.lineWidth = 1;
+      g.strokeStyle = OUTLINE;
+      g.stroke();
     }
 
-    // рот
-    g.strokeStyle = OUTLINE;
-    g.lineWidth = 1.8;
-    g.lineCap = 'round';
+    // мех: рваный контур из клочков
+    const rnd = seeded(c.fur.charCodeAt(1) * 7 + c.fur.charCodeAt(3));
+    const N = 30;
     g.beginPath();
-    if (mood === 'sad') {
-      g.arc(0, r * 0.42, r * 0.16, Math.PI * 1.15, Math.PI * 1.85);
-    } else {
-      g.arc(0, r * 0.14, r * 0.2, Math.PI * 0.15, Math.PI * 0.85);
+    for (let i = 0; i <= N; i++) {
+      const a = (i / N) * Math.PI * 2;
+      const r = i % 2 ? R - 1 : R + 2 + rnd() * 3;
+      const x = Math.cos(a) * r;
+      const y = by + Math.sin(a) * r * 0.95;
+      if (i === 0) g.moveTo(x, y);
+      else g.lineTo(x, y);
     }
+    g.closePath();
+    g.fillStyle = c.fur;
+    g.fill();
     g.stroke();
 
-    if (opts.helmet) drawHelmet(g, r);
+    // объём: тень снизу-справа и светлое пятно сверху-слева
+    g.save();
+    g.clip();
+    g.fillStyle = c.dark;
+    g.globalAlpha = 0.55;
+    g.beginPath();
+    g.arc(5, by + 6, R, 0, Math.PI * 2);
+    g.arc(-3, by - 2, R, 0, Math.PI * 2, true);
+    g.fill('evenodd');
+    g.globalAlpha = 0.35;
+    g.fillStyle = '#ffffff';
+    g.beginPath();
+    g.ellipse(-5, by - 7, 5, 3, -0.5, 0, Math.PI * 2);
+    g.fill();
+    g.restore();
+
+    // шерстинки
+    g.strokeStyle = c.dark;
+    g.lineWidth = 1;
+    for (let i = 0; i < 12; i++) {
+      const a = rnd() * Math.PI * 2;
+      const r = 5 + rnd() * 7;
+      const x = Math.cos(a) * r;
+      const y = by + Math.sin(a) * r;
+      g.beginPath();
+      g.moveTo(x, y);
+      g.lineTo(x + Math.cos(a) * 3, y + Math.sin(a) * 3);
+      g.stroke();
+    }
+
+    if (!opts.helmet) drawTuft(g, by - R, c);
+    if (!back) drawFace(g, by, look, opts);
+    if (opts.helmet) drawHelmet(g, by - R + 3);
 
     g.restore();
   }
 
-  // Жёлтая каска подрывника с фонариком.
-  function drawHelmet(g, r) {
-    const grd = g.createLinearGradient(0, -r * 1.2, 0, -r * 0.4);
-    grd.addColorStop(0, '#fff17a');
-    grd.addColorStop(1, '#e8a500');
-    g.beginPath();
-    g.ellipse(0, -r * 0.48, r * 0.82, r * 0.7, 0, Math.PI, 0);
-    g.closePath();
-    g.fillStyle = grd;
-    g.fill();
+  // Хохолок на макушке.
+  function drawTuft(g, top, c) {
+    g.fillStyle = c.fur;
     g.strokeStyle = OUTLINE;
-    g.lineWidth = 2;
-    g.stroke();
-
-    // козырёк
-    roundRect(g, -r * 0.98, -r * 0.55, r * 1.96, r * 0.2, r * 0.08);
-    g.fillStyle = '#f2b400';
+    g.lineWidth = 1;
+    g.beginPath();
+    if (c.tuft === 'mohawk') {
+      g.moveTo(-5, top + 3);
+      g.lineTo(-4, top - 5);
+      g.lineTo(-1, top + 1);
+      g.lineTo(1, top - 7);
+      g.lineTo(3, top + 1);
+      g.lineTo(6, top - 4);
+      g.lineTo(6, top + 3);
+    } else if (c.tuft === 'twin') {
+      g.moveTo(-8, top + 4);
+      g.quadraticCurveTo(-12, top - 6, -4, top - 4);
+      g.lineTo(-3, top + 2);
+      g.moveTo(8, top + 4);
+      g.quadraticCurveTo(12, top - 6, 4, top - 4);
+      g.lineTo(3, top + 2);
+    } else {
+      g.moveTo(-3, top + 3);
+      g.bezierCurveTo(-6, top - 8, 8, top - 8, 3, top - 2);
+      g.bezierCurveTo(1, top - 4, 0, top, 3, top + 3);
+    }
+    g.closePath();
     g.fill();
     g.stroke();
+  }
 
+  function drawFace(g, by, look, opts) {
+    const lx = look.x * 3;
+    const ly = look.y > 0 ? 1 : 0;
+    // большие глаза
+    for (const sx of [-1, 1]) {
+      const ex = sx * 5 + lx;
+      const ey = by - 4 + ly;
+      g.fillStyle = '#ffffff';
+      g.beginPath();
+      g.ellipse(ex, ey, 4.5, 5.5, 0, 0, Math.PI * 2);
+      g.fill();
+      g.strokeStyle = OUTLINE;
+      g.stroke();
+      g.fillStyle = '#18120c';
+      g.beginPath();
+      g.ellipse(ex + look.x * 1.5, ey + 1, 2.2, 3, 0, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = '#ffffff';
+      g.fillRect(ex + look.x * 1.5 - 1.5, ey - 1, 1.5, 1.5);
+      if (opts.armsUp) {
+        // испуганные бровки
+        g.strokeStyle = OUTLINE;
+        g.beginPath();
+        g.moveTo(ex - sx * 4, ey - 7);
+        g.lineTo(ex + sx * 3, ey - 9);
+        g.stroke();
+      }
+    }
+    // рот
+    g.fillStyle = '#5a1410';
+    g.strokeStyle = OUTLINE;
+    g.beginPath();
+    if (opts.armsUp) {
+      // кричит «спасите!»
+      g.ellipse(lx, by + 6 + ly, 3, 3.5, 0, 0, Math.PI * 2);
+    } else {
+      g.moveTo(lx - 5, by + 4 + ly);
+      g.quadraticCurveTo(lx, by + 10 + ly, lx + 5, by + 4 + ly);
+      g.closePath();
+    }
+    g.fill();
+    g.stroke();
+    if (!opts.armsUp) {
+      // язычок
+      g.fillStyle = '#e8606a';
+      g.fillRect(lx - 1.5, by + 6 + ly, 3, 1.5);
+    }
+  }
+
+  // Жёлтая каска подрывника с фонариком.
+  function drawHelmet(g, top) {
+    g.strokeStyle = OUTLINE;
+    g.lineWidth = 1;
+    g.fillStyle = '#f2c018';
+    g.beginPath();
+    g.arc(0, top, 10, Math.PI, 0);
+    g.closePath();
+    g.fill();
+    g.stroke();
+    g.fillStyle = '#fde67a';
+    g.fillRect(-6, top - 7, 4, 2);
+    g.fillStyle = '#c89a08';
+    g.fillRect(4, top - 6, 3, 6);
+    // поля каски
+    g.fillStyle = '#e0aa10';
+    g.fillRect(-12, top - 1, 24, 3);
+    g.strokeRect(-11.5, top - 0.5, 23, 2);
     // фонарик
-    g.beginPath();
-    g.arc(0, -r * 0.88, r * 0.2, 0, Math.PI * 2);
     g.fillStyle = '#fffbe0';
-    g.fill();
-    g.stroke();
-    g.beginPath();
-    g.arc(-r * 0.05, -r * 0.93, r * 0.07, 0, Math.PI * 2);
-    g.fillStyle = '#fff';
-    g.fill();
+    g.fillRect(-2, top - 9, 4, 4);
+    g.strokeRect(-2.5, top - 9.5, 5, 5);
   }
 
-  // Осветлить (amount > 0) или затемнить (amount < 0) цвет вида #rrggbb.
-  function shade(hex, amount) {
-    const n = parseInt(hex.slice(1), 16);
-    const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) =>
-      Math.round(amount < 0 ? v * (1 + amount) : v + (255 - v) * amount)
-    );
-    return `rgb(${ch[0]},${ch[1]},${ch[2]})`;
-  }
-
-  // Набор готовых тайлов под нужный масштаб.
-  function build(scale) {
+  // Набор готовых тайлов. Рисуются один раз в родном разрешении.
+  function build() {
     return {
-      grass: [0, 1, 2, 3].map((v) => tile(scale, (g) => drawGrass(g, v))),
-      stone: tile(scale, drawStone),
-      brick: tile(scale, drawBrick),
-      void: [0, 1, 2, 3].map((v) => tile(scale, (g) => drawVoid(g, v))),
-      crate: tile(scale, drawCrate),
-      dynamite: tile(scale, drawDynamite),
-      cage: FRIENDS.map((_, i) => tile(scale, (g) => drawCage(g, i))),
+      grass: [0, 1, 2, 3].map((v) => tile((g) => drawGrass(g, v), 26, v + 1)),
+      stone: [0, 1].map((v) => tile((g) => drawStone(g, v), 30, v + 11)),
+      brick: tile(drawBrick, 28, 21),
+      void: [0, 1, 2, 3].map((v) => tile((g) => drawVoid(g, v), 22, v + 31)),
+      crate: tile(drawCrate, 22, 41),
+      dynamite: tile(drawDynamite, 14, 51),
+      cageBack: tile(drawCageBack, 16, 61),
+      cageBars: tile(drawCageBars, 10, 71),
     };
   }
 
-  window.Sprites = { T, FRIENDS, HERO, build, drawCritter, roundRect };
+  window.Sprites = { T, FRIENDS, HERO, build, drawFurball, roundRect };
 })();

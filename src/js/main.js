@@ -141,7 +141,6 @@
   function fit() {
     const k = Math.min(window.innerWidth / STAGE_W, window.innerHeight / STAGE_H);
     stage.style.transform = `translate(-50%, -50%) scale(${k})`;
-    renderer.setScale(k);
   }
   window.addEventListener('resize', fit);
 

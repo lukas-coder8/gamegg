@@ -9,22 +9,11 @@
       this.ctx = canvas.getContext('2d');
       this.viewW = canvas.width; // логический размер поля
       this.viewH = canvas.height;
-      this.scale = 1;
-      this.sprites = Sprites.build(1);
+      this.sprites = Sprites.build();
       // Экранные позиции героя и объектов (в клетках, дробные во время движения).
       this.pos = new Map();
       this.time = 0;
       this.walkPhase = 0;
-    }
-
-    // Подгоняем разрешение холста под реальный размер на экране.
-    setScale(scale) {
-      const s = scale * (window.devicePixelRatio || 1);
-      if (Math.abs(s - this.scale) < 0.01) return;
-      this.scale = s;
-      this.canvas.width = Math.round(this.viewW * s);
-      this.canvas.height = Math.round(this.viewH * s);
-      this.sprites = Sprites.build(s);
     }
 
     // Мгновенно поставить всех на их места (после загрузки или отмены хода).
@@ -66,7 +55,9 @@
     draw(state) {
       const g = this.ctx;
       const sp = this.sprites;
-      g.setTransform(this.scale, 0, 0, this.scale, 0, 0);
+      // Рисуем в родном разрешении 720×576, браузер растягивает поле
+      // под окно — картинка мягкая, как у старых игр на большом экране.
+      g.setTransform(1, 0, 0, 1, 0, 0);
 
       // Уровень по центру поля, вокруг — кусты.
       const ox = Math.floor((this.viewW - state.w * T) / 2);
@@ -78,7 +69,7 @@
           const px = ox + x * T;
           const py = oy + y * T;
           if (tile === 'void') g.drawImage(sp.void[hash(x, y) % 4], px, py, T, T);
-          else if (tile === 'stone') g.drawImage(sp.stone, px, py, T, T);
+          else if (tile === 'stone') g.drawImage(sp.stone[hash(x, y) % 2], px, py, T, T);
           else if (tile === 'brick') g.drawImage(sp.brick, px, py, T, T);
           else g.drawImage(sp.grass[grassVariant(x, y)], px, py, T, T);
         }
@@ -95,21 +86,38 @@
         drawShadow(g, px + T / 2, py + T - 5, o.type === 'hero' ? 15 : 18);
         if (o.type === 'crate') g.drawImage(sp.crate, px, py, T, T);
         else if (o.type === 'dynamite') g.drawImage(sp.dynamite, px, py, T, T);
-        else if (o.type === 'cage') {
-          g.drawImage(sp.cage[o.friend % sp.cage.length], px, py, T, T);
-        } else if (o.type === 'hero') this.drawHero(g, px, py, state.hero.dir);
+        else if (o.type === 'cage') this.drawCage(g, px, py, o);
+        else if (o.type === 'hero') this.drawHero(g, px, py, state.hero.dir);
       }
+    }
+
+    // Клетка: пол, друг внутри машет лапами, прутья поверх.
+    drawCage(g, px, py, o) {
+      const friend = Sprites.FRIENDS[o.friend % Sprites.FRIENDS.length];
+      g.drawImage(this.sprites.cageBack, px, py, T, T);
+      g.save();
+      g.beginPath();
+      g.rect(px + 3, py + 3, T - 6, T - 6);
+      g.clip();
+      // Немного уменьшаем, чтобы друг с поднятыми лапами влез в клетку.
+      g.translate(px + T / 2, py + T - 5);
+      g.scale(0.92, 0.92);
+      Sprites.drawFurball(g, 0, 0, friend, {
+        armsUp: true,
+        wave: this.time * 6 + o.id,
+      });
+      g.restore();
+      g.drawImage(this.sprites.cageBars, px, py, T, T);
     }
 
     drawHero(g, px, py, dir) {
       const look = Game.DIRS[dir] || { x: 0, y: 1 };
-      // Покачивание при ходьбе и лёгкое «дыхание» на месте.
-      const bob = this.walkPhase ? Math.abs(Math.sin(this.walkPhase)) * 3 : 0;
-      const breathe = 1 + Math.sin(this.time * 3) * 0.02;
-      Sprites.drawCritter(g, px + T / 2, py + T / 2 + 2 - bob, 15, Sprites.HERO, {
+      // Подпрыгивание при ходьбе.
+      const bob = this.walkPhase ? Math.abs(Math.sin(this.walkPhase)) * 2 : 0;
+      Sprites.drawFurball(g, px + T / 2, py + T - 4 - bob, Sprites.HERO, {
         look,
         helmet: true,
-        squash: this.walkPhase ? 1 : breathe,
+        walk: this.walkPhase,
       });
     }
   }
