@@ -316,6 +316,9 @@
         e.preventDefault();
         queued = 'use';
         break;
+      case 'KeyL':
+        if (Progress.dev) Renderer.lightsOff = !Renderer.lightsOff;
+        break;
       case 'KeyC':
         queued = 'place';
         break;
