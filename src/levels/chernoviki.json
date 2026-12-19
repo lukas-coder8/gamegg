@@ -1,5 +1,26 @@
 [
   {
+    "name": "Уровень 7",
+    "chapter": "Луг",
+    "map": [
+      "HHHEHHHHHHHHHHHHHHHH",
+      "HWY.LLWWWWWWWW*oo*WH",
+      "HWY.......L....WdoWH",
+      "HWYL........L...W*WH",
+      "HWY...L...L.dL....WH",
+      "HWY...L.....L...WoWH",
+      "HWLL...........WoAWH",
+      "HW.....L..L....WooWH",
+      "HW..L...........WoWH",
+      "HW.****L....L....LWH",
+      "HW.WWW**......L.W.WH",
+      "HWGW2WW*.L.....WW.WH",
+      "HW2W,G........L...WH",
+      "HTWWWWWWWWWWWWWWWWdH",
+      "Hoo$W$W$W$$W$W$W$ooH"
+    ]
+  },
+  {
     "name": "Уровень 5",
     "chapter": "Луг",
     "map": [
