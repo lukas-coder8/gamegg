@@ -82,5 +82,7 @@ if defined UPDATED (
 
 rem --- 3. Запуск ---
 echo Запускаю игру...
-call npm start
+rem Игра запускается отдельным окном, а консоль сразу закрывается.
+start "" "node_modules\electron\dist\electron.exe" .
 endlocal
+exit
