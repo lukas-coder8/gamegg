@@ -1,5 +1,26 @@
 [
   {
+    "name": "Уровень 5",
+    "chapter": "Луг",
+    "map": [
+      "WWWWWWWWWWWWWWWWWWWW",
+      "WHHHHHHHHHHHHHHHHHHW",
+      "WHWWW...Y.Y..L.WWWHW",
+      "WHWAW...YY.....WAWHW",
+      "WHWWW.Y.....Y..WWWHW",
+      "WH...LLW$W$W....LLHW",
+      "WH.Y...$WWW$L..Y.LHW",
+      "WHL....WWAWW......HW",
+      "WH.....$WWW$..L...HW",
+      "WH..T..W$W$W.....*HW",
+      "WH....Yd....Y....*HW",
+      "WH.d.....Y.....d.*HW",
+      "WHY...L....L....**HW",
+      "WHHHHHHHEHHHHHHHHHHW",
+      "WWWWWWWW@WWWWWWWWWWW"
+    ]
+  },
+  {
     "name": "Мой уровень",
     "chapter": "Луг",
     "map": [
