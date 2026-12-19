@@ -1,26 +1,5 @@
 [
   {
-    "name": "Уровень 8",
-    "chapter": "Луг",
-    "map": [
-      "HHHHHHHHHHEHHHHHHHHH",
-      "HooooooooooooooooooH",
-      "HoHooHHHHHHHHHHHHHoH",
-      "HoHooHoooooooooooHoH",
-      "HoHooHoHHHHHHHHooHoH",
-      "HoHooHoH2,WoooHooHoH",
-      "HoHooHoH,2GodoHooHoH",
-      "HoHooHoH2,WoooHooHoH",
-      "HoHooHoHHHHHHoHooHoH",
-      "HoHooHooooooooHooHoH",
-      "HoHooHHHHHHHHHHooHoH",
-      "HoHHooooooooooooHHoH",
-      "HoHoHHHHHHTHHHHHoHoH",
-      "HooooooooooooooooooH",
-      "HHHHHHHHHHHHHHHHHHHH"
-    ]
-  },
-  {
     "name": "Мой уровень",
     "chapter": "Луг",
     "map": [
