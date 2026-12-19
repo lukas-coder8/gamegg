@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Макет: новые механики — Лохматый подрыв</title>
+<style>
+  body {
+    margin: 0;
+    padding: 24px;
+    background: #2a1a0e;
+    color: #fff3d0;
+    font: bold 15px "Trebuchet MS", Verdana, sans-serif;
+  }
+  h1, h2 {
+    font: 900 26px "Arial Black", Arial, sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin: 0 0 6px;
+    text-shadow: -2px -2px 0 #2a1404, 2px -2px 0 #2a1404, -2px 2px 0 #2a1404, 2px 2px 0 #2a1404, 0 4px 0 rgba(0,0,0,.45);
+  }
+  h2 { font-size: 20px; margin-top: 30px; }
+  p.note { margin: 0 0 14px; color: #e8d2a0; font-weight: normal; max-width: 980px; line-height: 1.4; }
+  .sheet { display: flex; flex-wrap: wrap; gap: 18px; max-width: 1200px; }
+  .item {
+    padding: 10px;
+    background: rgba(0,0,0,.25);
+    border: 2px solid #5a3410;
+    border-radius: 6px;
+    width: 216px;
+  }
+  .item.wide { width: auto; }
+  .item canvas { display: block; border: 2px solid #1e140c; }
+  .item .cap { margin-top: 8px; line-height: 1.3; }
+  .item .sub { font-weight: normal; color: #d8c090; font-size: 13px; margin-top: 3px; max-width: 360px; }
+  .frame {
+    display: inline-block;
+    padding: 14px;
+    background: linear-gradient(#a86e34, #6b3f15);
+    border: 3px solid #1e140c;
+    border-radius: 6px;
+    box-shadow: 0 6px 0 rgba(0,0,0,.4);
+  }
+  .frame canvas { display: block; border: 3px solid #1e140c; }
+</style>
+</head>
+<body>
+<h1>Макет: новые механики</h1>
+<p class="note">Сучья, нажимная плита и стрелки. Всё нарисовано кодом в стиле игры, анимации живые.
+  Стрелки — своё оформление (деревянная табличка с краской), из чужих игр берём только саму идею.</p>
+
+<h2>Уровень с новыми механиками</h2>
+<div class="frame"><canvas id="scene"></canvas></div>
+
+<h2>Сучья</h2>
+<div class="sheet" id="s-branch"></div>
+
+<h2>Нажимная плита</h2>
+<div class="sheet" id="s-plate"></div>
+
+<h2>Стрелки</h2>
+<div class="sheet" id="s-arrow"></div>
+
+<script src="../src/js/sprites.js"></script>
+<script src="../src/js/ui.js"></script>
+<script src="maket.js"></script>
+<script>
+(function () {
+  const { S, OUT, sp, render, canvas, shadow, blob, drawCritter, seeded } = Maket;
+
+  // ---------- Общее: сцена = фон из макета + предметы поверх, перерисовка каждый кадр ----------
+  const scenes = [];
+  function noiseLayer(w, h, seed) {
+    const c = canvas(w, h), g = c.getContext('2d');
+    const img = g.createImageData(w, h), d = img.data, r = seeded(seed);
+    for (let i = 0; i < d.length; i += 4) {
+      const v = r() < 0.5 ? 0 : 255;
+      d[i] = d[i + 1] = d[i + 2] = v;
+      d[i + 3] = r() * 14;
+    }
+    g.putImageData(img, 0, 0);
+    return c;
+  }
+  // map — фон (тропинка/вода/изгородь), draw(g, t) — всё, что поверх
+  function scene(map, draw, zoom = 2) {
+    const w = map[0].length * S, h = map.length * S;
+    const base = canvas(w, h);
+    render(base, map);
+    const cv = canvas(w, h);
+    cv.style.width = w * zoom + 'px';
+    cv.style.height = h * zoom + 'px';
+    const nz = noiseLayer(w, h, w + h);
+    scenes.push((t) => {
+      const g = cv.getContext('2d');
+      g.drawImage(base, 0, 0);
+      draw(g, t);
+      g.drawImage(nz, 0, 0);
+    });
+    return cv;
+  }
+  function card(where, cv, title, sub, wide) {
+    const box = document.createElement('div');
+    box.className = 'item' + (wide ? ' wide' : '');
+    box.appendChild(cv);
+    box.insertAdjacentHTML('beforeend', `<div class="cap">${title}</div><div class="sub">${sub}</div>`);
+    document.getElementById(where).appendChild(box);
+  }
+  const ease = (k) => 1 - Math.pow(1 - Math.max(0, Math.min(1, k)), 3);
+  const hero = (g, x, y) => drawCritter(g, x * S, y * S, null, { helmet: true });
+
+  // ---------- Сук ----------
+  // толстая кривая палка с тёмным контуром и светлой спинкой
+  function stick(g, pts, w) {
+    g.save();
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    const path = (dy) => {
+      g.beginPath();
+      pts.forEach(([x, y], i) => (i ? g.lineTo(x, y + dy) : g.moveTo(x, y + dy)));
+    };
+    path(0); g.strokeStyle = OUT; g.lineWidth = w + 3; g.stroke();
+    path(0); g.strokeStyle = '#7e4e22'; g.lineWidth = w; g.stroke();
+    path(w * 0.22); g.strokeStyle = '#5a3412'; g.lineWidth = w * 0.4; g.stroke();
+    path(-w * 0.2); g.strokeStyle = '#b07c40'; g.lineWidth = w * 0.3; g.stroke();
+    g.restore();
+  }
+  function leaf(g, x, y, a) {
+    g.save();
+    g.translate(x, y);
+    g.rotate(a);
+    g.beginPath();
+    g.ellipse(3.5, 0, 4, 2.3, 0, 0, Math.PI * 2);
+    g.fillStyle = '#5fae2e';
+    g.fill();
+    g.strokeStyle = OUT;
+    g.lineWidth = 1.2;
+    g.stroke();
+    g.fillStyle = '#9ad860';
+    g.fillRect(1.5, -1.2, 3, 1);
+    g.restore();
+  }
+  function rot(pts, [cx, cy], a, dx) {
+    const c = Math.cos(a), s = Math.sin(a);
+    return pts.map(([x, y]) => [cx + (x - cx) * c - (y - cy) * s + dx, cy + (x - cx) * s + (y - cy) * c]);
+  }
+  function splinter(g, x, y, dir) {
+    g.save();
+    g.fillStyle = '#f2d69c';
+    g.strokeStyle = OUT;
+    g.lineWidth = 1.2;
+    g.beginPath();
+    g.moveTo(x, y - 3);
+    g.lineTo(x + dir * 5, y - 1);
+    g.lineTo(x + dir * 2, y + 0.5);
+    g.lineTo(x + dir * 5, y + 2.5);
+    g.lineTo(x, y + 3);
+    g.closePath();
+    g.fill();
+    g.stroke();
+    g.restore();
+  }
+  function ripple(g, x, y, r, a) {
+    g.strokeStyle = `rgba(225,245,255,${a})`;
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.ellipse(x, y, r, r * 0.35, 0, 0, Math.PI * 2);
+    g.stroke();
+  }
+  // state: 0 — целый; дальше время ломания 0..1 (прогиб → щелчок → куски оседают)
+  // обломки плавают в воде: короткие, качаются, мостом больше не выглядят
+  function floatPiece(g, x, y, len, a, w, t, ph) {
+    const bob = Math.sin(t * 2.2 + ph) * 1.2;
+    const aa = a + Math.sin(t * 1.7 + ph) * 0.06;
+    ripple(g, x, y + 3 + bob * 0.3, len * 0.7, 0.55);
+    g.save();
+    g.translate(x, y + bob);
+    g.rotate(aa);
+    stick(g, [[-len / 2, 1], [-len / 6, -0.5], [len / 6, 0.5], [len / 2, -0.5]], w);
+    splinter(g, len / 2, -0.5, 1);
+    // нижняя часть в воде
+    g.fillStyle = 'rgba(40,110,200,.5)';
+    g.fillRect(-len / 2 - 3, 1.5, len + 9, 5);
+    g.restore();
+  }
+  function drawFloating(g, px, py, t, alpha = 1) {
+    g.save();
+    g.globalAlpha = alpha;
+    floatPiece(g, px + 14, py + 14, 15, -0.35, 5.5, t, 0);
+    floatPiece(g, px + 24, py + 25, 10, 0.5, 5, t, 2);
+    g.restore();
+  }
+  function drawBranch(g, px, py, onWater, br = 0, t = 0) {
+    if (br >= 1) return drawFloating(g, px, py, t);
+    if (br > 0.6) {
+      const f = ease((br - 0.6) / 0.4);
+      g.save(); g.globalAlpha = 1 - f; g.translate(0, f * 5);
+      drawBranchBreak(g, px, py, onWater, 0.6);
+      g.restore();
+      ripple(g, px + 10, py + 22, 6 + f * 8, 0.8 * (1 - f));
+      ripple(g, px + 28, py + 22, 5 + f * 7, 0.8 * (1 - f));
+      return drawFloating(g, px, py, t, f);
+    }
+    drawBranchBreak(g, px, py, onWater, br);
+  }
+  function drawBranchBreak(g, px, py, onWater, br = 0) {
+    g.save();
+    g.translate(px, py);
+    const L = onWater ? -3 : 2, R = onWater ? 39 : 34;
+    const sag = br > 0 && br < 0.35 ? Math.sin((br / 0.35) * Math.PI * 0.5) * 3 : 0;
+    const shake = br > 0 && br < 0.35 ? Math.sin(br * 120) * 0.8 : 0;
+    const k = ease((br - 0.35) / 0.25);
+    const left = [[L, 21], [9, 18 + sag * 0.6], [17, 20 + sag], [21.5, 18.5 + sag]];
+    const right = [[21.5, 18.5 + sag], [27, 17 + sag * 0.6], [R, 19]];
+    if (!onWater) shadow(g, 18, 27, 16);
+    if (onWater && br === 0) { ripple(g, 6, 23, 6, 0.5); ripple(g, 30, 22, 6, 0.5); }
+    g.translate(shake, 0);
+    const lp = rot(left, [L, 21], 0.16 * k, -1.5 * k);
+    const rp = rot(right, [R, 19], 0.38 * k, 2.5 * k);
+    // кольца на воде, где обломки уткнулись в воду
+    if (k > 0) {
+      ripple(g, lp[3][0], lp[3][1] + 4, 4 + 5 * k, 0.75 * (1 - k * 0.4));
+      ripple(g, rp[2][0] - 4, rp[2][1] + 4, 3 + 4 * k, 0.6);
+    }
+    stick(g, lp, 6);
+    stick(g, rp, 5.5);
+    // веточка с листьями — на длинном куске
+    const tw = rot([[17, 20 + sag], [20, 12 + sag], [23, 8 + sag]], [L, 21], 0.16 * k, -1.5 * k);
+    stick(g, tw, 2.5);
+    leaf(g, tw[2][0], tw[2][1], -0.6);
+    leaf(g, tw[1][0] + 1, tw[1][1] + 1, 0.4);
+    // сучок
+    blob(g, 9 - 1.5 * k, 18, 1.6, 1.4, '#3e2208');
+    if (br > 0 && br < 0.35) {
+      // трещина посередине
+      g.strokeStyle = '#2a1404';
+      g.lineWidth = 1.4;
+      g.beginPath();
+      g.moveTo(20, 15 + sag); g.lineTo(22.5, 18 + sag); g.lineTo(20.5, 20 + sag); g.lineTo(23, 22 + sag);
+      g.stroke();
+    }
+    if (k > 0) {
+      splinter(g, lp[3][0], lp[3][1], 1);
+      splinter(g, rp[0][0], rp[0][1], -1);
+      // щепки и брызги в момент щелчка
+      const f = (br - 0.35) / 0.4;
+      if (f > 0 && f < 1) {
+        const r = seeded(7);
+        for (let i = 0; i < 7; i++) {
+          const a = -Math.PI * (0.15 + r() * 0.7), v = 10 + r() * 12;
+          const x = 21 + Math.cos(a) * v * f, y = 18 + Math.sin(a) * v * f + 30 * f * f;
+          g.fillStyle = i % 2 ? '#f2d69c' : '#c8ecff';
+          g.globalAlpha = 1 - f;
+          g.fillRect(x - 1.5, y - 1, 3, 2);
+        }
+        g.globalAlpha = 1;
+      }
+    }
+    g.restore();
+  }
+
+  // ---------- Нажимная плита ----------
+  // load: 0 — пусто, 1 — мало веса (бревно, сук), 2 — прожата (ящик)
+  function drawPlate(g, px, py, load, t = 0) {
+    const sink = [0, 1.5, 3][load] + (load === 1 ? Math.sin(t * 9) * 0.6 : 0);
+    // углубление в земле
+    g.fillStyle = '#3e3022';
+    g.beginPath(); g.roundRect(px + 3, py + 4, 30, 29, 5); g.fill();
+    const x = px + 4, y = py + 3 + sink, w = 28, h = 27 - sink * 0.5;
+    if (load === 2) { g.save(); g.shadowColor = '#7cff4a'; g.shadowBlur = 10 + Math.sin(t * 4) * 3; }
+    const grd = g.createLinearGradient(0, y, 0, y + h);
+    grd.addColorStop(0, load === 2 ? '#a9b2a0' : '#c2c6cc');
+    grd.addColorStop(1, load === 2 ? '#6a7466' : '#7c828a');
+    g.fillStyle = grd;
+    g.beginPath(); g.roundRect(x, y, w, h, 4); g.fill();
+    if (load === 2) g.restore();
+    g.strokeStyle = OUT; g.lineWidth = 2;
+    g.beginPath(); g.roundRect(x, y, w, h, 4); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,.45)';
+    g.fillRect(x + 4, y + 2, w - 8, 1.5);
+    // вырезанная гирька в центре
+    g.fillStyle = 'rgba(30,20,12,.35)';
+    g.beginPath();
+    g.moveTo(px + 14, py + 12 + sink); g.lineTo(px + 22, py + 12 + sink);
+    g.lineTo(px + 25, py + 21 + sink); g.lineTo(px + 11, py + 21 + sink);
+    g.closePath(); g.fill();
+    g.beginPath(); g.arc(px + 18, py + 10 + sink, 2.5, 0, Math.PI * 2); g.lineWidth = 1.5; g.strokeStyle = 'rgba(30,20,12,.35)'; g.stroke();
+    // шкала веса: три деления
+    const lit = [0, 1, 3][load];
+    for (let i = 0; i < 3; i++) {
+      const bx = px + 9 + i * 7, by = y + h - 6;
+      g.fillStyle = i < lit ? (load === 2 ? '#8cff58' : '#ffb020') : '#4a4e54';
+      g.fillRect(bx, by, 5, 3);
+      g.strokeStyle = OUT; g.lineWidth = 1;
+      g.strokeRect(bx + 0.5, by + 0.5, 4, 2);
+    }
+  }
+  // ящик одного размера везде: на земле, на плите, в воде
+  const CRATE = 32;
+  function drawCrate(g, px, py, lift = 0) {
+    shadow(g, px + S / 2, py + S - 4, 14);
+    g.drawImage(sp.crate, px + (S - CRATE) / 2, py + S - CRATE - 3 - lift, CRATE, CRATE);
+  }
+  function drawLogOn(g, px, py, sink = 0) {
+    const y0 = py + 9 + sink, x0 = px + 2, len = S - 4, hgt = 18;
+    shadow(g, px + S / 2 + 2, py + S - 5, 16);
+    const grd = g.createLinearGradient(0, y0, 0, y0 + hgt);
+    grd.addColorStop(0, '#b07a3e'); grd.addColorStop(0.5, '#8a5826'); grd.addColorStop(1, '#5e3a16');
+    g.fillStyle = grd; g.fillRect(x0, y0, len, hgt);
+    g.strokeStyle = 'rgba(50,25,8,0.7)'; g.lineWidth = 1;
+    for (let i = 0; i < 5; i++) {
+      g.beginPath(); g.moveTo(x0 + 4 + i * 6, y0 + 3 + (i % 2) * 4); g.lineTo(x0 + 11 + i * 6, y0 + 3 + (i % 2) * 4); g.stroke();
+    }
+    g.strokeStyle = OUT; g.lineWidth = 1.5; g.strokeRect(x0 + 0.5, y0 + 0.5, len - 1, hgt - 1);
+    blob(g, x0 + len, y0 + hgt / 2, 5, hgt / 2, '#e0b878');
+    g.strokeStyle = OUT;
+    g.beginPath(); g.ellipse(x0 + len, y0 + hgt / 2, 5, hgt / 2, 0, 0, Math.PI * 2); g.stroke();
+  }
+  // предмет на плите: crate / log / branch
+  function plateWith(g, px, py, what, t) {
+    const load = what === 'crate' ? 2 : what ? 1 : 0;
+    drawPlate(g, px, py, load, t);
+    const sink = [0, 1.5, 3][load];
+    if (what === 'crate') drawCrate(g, px, py, 7 - sink);
+    if (what === 'log') drawLogOn(g, px, py - 6, sink); // повыше, чтобы шкала была видна
+    if (what === 'branch') drawBranch(g, px, py + sink - 2, false);
+  }
+
+  // ---------- Стрелка ----------
+  const DIR = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 };
+  function drawArrow(g, px, py, dir, t) {
+    // деревянная табличка, вбитая в тропинку
+    g.save();
+    shadow(g, px + S / 2, py + S - 3, 15);
+    const grd = g.createLinearGradient(0, py + 3, 0, py + 33);
+    grd.addColorStop(0, '#c48c4c'); grd.addColorStop(1, '#8a5626');
+    g.fillStyle = grd;
+    g.beginPath(); g.roundRect(px + 3, py + 3, 30, 30, 4); g.fill();
+    g.strokeStyle = 'rgba(60,30,10,.55)'; g.lineWidth = 1;
+    for (const yy of [13, 23]) { g.beginPath(); g.moveTo(px + 4, py + yy); g.lineTo(px + 32, py + yy); g.stroke(); }
+    g.fillStyle = '#3a2a1a';
+    for (const [a, b] of [[7, 7], [29, 7], [7, 29], [29, 29]]) { g.beginPath(); g.arc(px + a, py + b, 1.3, 0, Math.PI * 2); g.fill(); }
+    g.strokeStyle = OUT; g.lineWidth = 2;
+    g.beginPath(); g.roundRect(px + 3, py + 3, 30, 30, 4); g.stroke();
+    // стрелка краской
+    g.translate(px + S / 2, py + S / 2);
+    g.rotate(DIR[dir]);
+    const shape = () => {
+      g.beginPath();
+      g.moveTo(-11, -4); g.lineTo(1, -4); g.lineTo(1, -10); g.lineTo(12, 0);
+      g.lineTo(1, 10); g.lineTo(1, 4); g.lineTo(-11, 4); g.closePath();
+    };
+    shape();
+    g.fillStyle = '#ffc62a'; g.fill();
+    g.save();
+    shape(); g.clip();
+    // бегущий блик по направлению стрелки
+    const off = ((t * 24) % 30) - 15;
+    g.fillStyle = 'rgba(255,255,220,.75)';
+    g.beginPath(); g.moveTo(off - 3, -12); g.lineTo(off + 3, -12); g.lineTo(off + 9, 12); g.lineTo(off + 3, 12); g.fill();
+    g.fillStyle = '#d88a10';
+    g.fillRect(-12, 2, 26, 10);
+    g.restore();
+    shape();
+    g.strokeStyle = OUT; g.lineWidth = 2; g.stroke();
+    g.restore();
+  }
+  function noSign(g, cx, cy, t) {
+    const s = 1 + Math.sin(t * 8) * 0.06;
+    g.save();
+    g.translate(cx, cy); g.scale(s, s);
+    blob(g, 0, 0, 8, 8, OUT);
+    blob(g, 0, 0, 6.5, 6.5, '#e23a2a');
+    g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(-3, -3); g.lineTo(3, 3); g.moveTo(3, -3); g.lineTo(-3, 3); g.stroke();
+    g.restore();
+  }
+
+  // ======================= Лист: сучья =======================
+  card('s-branch', scene(['.W.', '.W.', '.W.'], (g) => drawBranch(g, S, S, true)),
+    'Сук в воде — мостик', 'Сук бывает только в воде — так он стоит на карте с самого начала, его не двигают. Пройти может только герой, и только один раз.');
+  // анимация: герой проходит по суку, сук ломается
+  card('s-branch', scene(['.....', '..W..', '.....'].map((r, i) => (i === 1 ? '..W..' : '..W..')), (g, t) => {
+    const T = t % 5;
+    const hx = Math.min(4, Math.max(0, (T - 0.3) * 2));
+    const left = T > 0.3 + 1.5; // герой ушёл с клетки с суком (x ≥ 3)
+    const br = left ? Math.min(1, (T - 1.8) / 1.8) || 0.001 : 0;
+    drawBranch(g, 2 * S, S, true, br, t);
+    hero(g, hx, 1);
+  }), 'Ломается после прохода', 'Герой сошёл с сука — тот трещит, щёлкает, ломается пополам и падает в воду: остаются два плавающих обломка.', true);
+  card('s-branch', scene(['.W.W.W.W.W.', '.W.W.W.W.W.', '.W.W.W.W.W.'], (g, t) => {
+    [0, 0.2, 0.45, 0.75, 1].forEach((b, i) => drawBranch(g, (1 + i * 2) * S, S, true, b, t));
+  }), 'Кадры', 'Целый → прогиб с трещиной → щелчок со щепками → падает в воду → обломки плавают.', true);
+  card('s-branch', scene(['.W.', '.W.', '.W.'], (g, t) => {
+    drawBranch(g, S, S, true, 1, t);
+    hero(g, 0, 1);
+    noSign(g, S * 1.5, S * 0.55, t);
+  }), 'Обломки — как стена', 'Два коротких обломка плавают в воде и покачиваются — моста больше нет. Клетка — стена: не пройти, бревно сюда не столкнуть.');
+
+  // предмет съезжает в воду и тонет: k 0..1
+  function sinking(g, px, py, img, size, k) {
+    const ks = ease(k);
+    g.save();
+    g.beginPath(); g.rect(px, py - 10, S, S + 10); g.clip();
+    g.globalAlpha = 1 - ks * 0.9;
+    const dy = ks * 16;
+    // часть под водой — темнее и прозрачнее
+    g.drawImage(img, px + (S - size) / 2, py + S - size - 3 + dy, size, size);
+    g.fillStyle = 'rgba(30,90,170,' + (0.25 + ks * 0.5) + ')';
+    g.fillRect(px, py + S - 14 + dy * 0.2, S, 14);
+    g.restore();
+    if (k > 0) {
+      ripple(g, px + S / 2, py + S / 2 + 4, 5 + ks * 10, 0.8 * (1 - ks));
+      const r = seeded(3);
+      for (let i = 0; i < 4; i++) {
+        const bx = px + 8 + r() * 20, by = py + S - 6 - ((k * 30 + r() * 20) % 24);
+        g.strokeStyle = 'rgba(230,248,255,' + (1 - ks) + ')'; g.lineWidth = 1;
+        g.beginPath(); g.arc(bx, by, 1.5 + r() * 1.5, 0, Math.PI * 2); g.stroke();
+      }
+    }
+  }
+  const sinkCard = (img, size, title, sub) => card('s-branch', scene(['.W.', '.W.', '.W.'], (g, t) => {
+    const T = t % 3.5;
+    if (T < 1) {
+      // герой толкает предмет к воде
+      const x = T;
+      hero(g, x - 1 + 0.0, 1);
+      g.drawImage(img, x * S + (S - size) / 2, S + S - size - 3, size, size);
+    } else {
+      hero(g, 0, 1);
+      sinking(g, S, S, img, size, Math.min(1, (T - 1) / 1.5));
+    }
+  }), title, sub);
+  sinkCard(sp.crate, CRATE, 'Ящик в воде — тонет', 'Слишком тяжёлый: уходит на дно с пузырями. Мостика не будет.');
+  sinkCard(sp.dynamite, S, 'Шашка в воде — тонет', 'Тоже на дно. Через воду шашку везут только по бревну.');
+
+  card('s-branch', scene(['.W.', '.W.', '.W.'], (g, t) => {
+    drawBranch(g, S, S, true);
+    const T = t % 1.6;
+    const bump = T < 0.5 ? Math.sin((T / 0.5) * Math.PI) * 0.15 : 0;
+    drawCrate(g, bump * S - 2, S);
+    noSign(g, S * 1.5, S * 0.4, t);
+  }), 'Предметы по суку — нельзя', 'Ящик, шашку, бревно на сук не столкнуть: упираются в него, как в стену.');
+
+  // ======================= Лист: плита =======================
+  const plateCard = (what, title, sub) =>
+    card('s-plate', scene(['...', '...', '...'], (g, t) => plateWith(g, S, S, what, t)), title, sub);
+  plateCard(null, 'Плита пустая', 'Каменная плита в земле. Шкала из трёх делений погашена.');
+  plateCard('crate', 'Ящик — прожата', 'Плита утоплена до конца, все три деления горят зелёным, вокруг свечение.');
+  plateCard('log', 'Бревно — мало веса', 'Плита чуть просела и подрагивает, горит одно деление оранжевым. Не сработала.');
+
+  // ======================= Лист: стрелки =======================
+  card('s-arrow', scene(['...', '...', '...'], (g, t) => {
+    drawArrow(g, S, 0, 'up', t);
+    drawArrow(g, 2 * S, S, 'right', t);
+    drawArrow(g, S, 2 * S, 'down', t);
+    drawArrow(g, 0, S, 'left', t);
+  }), 'Четыре направления', 'Конвейер. Деревянная табличка с жёлтой стрелкой; по стрелке бежит блик.');
+  // конвейер: герой/ящик заходит на стрелки и едет до конца ленты
+  const ride = (T) => (T < 0.6 ? T / 0.6 : Math.min(4, 1 + (T - 0.6) * 2.4));
+  card('s-arrow', scene(['....', '....', '....'], (g, t) => {
+    drawArrow(g, S, S, 'right', t);
+    const T = t % 2.6;
+    hero(g, T < 0.6 ? T / 0.6 : Math.min(2, 1 + (T - 0.6) * 2.4), 1);
+  }), 'Одна стрелка', 'Стрелка бывает одна: переносит на одну клетку дальше по направлению.');
+  card('s-arrow', scene(['.....', '.....', '.....'], (g, t) => {
+    for (let x = 1; x <= 3; x++) drawArrow(g, x * S, S, 'right', t);
+    hero(g, ride(t % 3.2), 1);
+  }), 'Несколько подряд', 'Ступил на стрелку — едешь по ней, пока лента не кончится. Управление в это время не работает.', true);
+  card('s-arrow', scene(['.....', '.....', '.....'], (g, t) => {
+    for (let x = 1; x <= 3; x++) drawArrow(g, x * S, S, 'right', t);
+    const T = t % 3.6;
+    const cx = T < 0.6 ? T / 0.6 : Math.min(4, 1 + (T - 0.6) * 2.4);
+    hero(g, T < 0.6 ? T / 0.6 - 1 : 0, 1);
+    drawCrate(g, cx * S, S);
+  }), 'Везёт предметы', 'Ящик, бревно, шашку — всё, что попало на стрелку, тоже уезжает по ней.', true);
+  card('s-arrow', scene(['...', '...', '...'], (g, t) => {
+    drawArrow(g, S, S, 'left', t);
+    const T = t % 2.2;
+    const x = T < 0.6 ? T / 0.6 : T < 1.2 ? 1 - (T - 0.6) / 0.6 : 0;
+    hero(g, x, 1);
+  }), 'Против стрелки', 'Можно ступить, но лента тут же унесёт обратно.');
+
+  // ======================= Сцена уровня =======================
+  const MAP = [
+    'HHHHHHHHHHHHHH',
+    'H.....W......H',
+    'H.....W......H',
+    'H.....W......H',
+    'H.....W......H',
+    'H.....W......H',
+    'HHHHHHHHHHHHHH',
+  ];
+  document.getElementById('scene').replaceWith(Object.assign(scene(MAP, (g, t) => {
+    drawBranch(g, 6 * S, 2 * S, true);     // целый сук — мостик
+    drawBranch(g, 6 * S, 4 * S, true, 1, t);  // обломки — стена
+    for (let x = 1; x <= 4; x++) drawArrow(g, x * S, 5 * S, 'right', t);
+    drawArrow(g, 8 * S, 2 * S, 'down', t); // одиночная стрелка
+    plateWith(g, 10 * S, 1 * S, 'crate', t);
+    plateWith(g, 10 * S, 3 * S, 'log', t);
+    plateWith(g, 11 * S, 4 * S, null, t);
+    drawCrate(g, 8 * S, 4 * S);
+    hero(g, 2, 3);
+  }, 1.5), { id: 'scene' }));
+
+  // ---------- Цикл анимации ----------
+  const t0 = performance.now();
+  (function loop() {
+    const t = (performance.now() - t0) / 1000;
+    for (const f of scenes) f(t);
+    requestAnimationFrame(loop);
+  })();
+})();
+</script>
+</body>
+</html>
