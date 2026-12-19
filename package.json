@@ -7,6 +7,7 @@
   "scripts": {
     "start": "electron .",
     "check": "node --max-old-space-size=4096 tools/check-levels.js",
+    "serve": "node tools/serve.js",
     "postinstall": "node scripts/ensure-electron.js"
   },
   "devDependencies": {
