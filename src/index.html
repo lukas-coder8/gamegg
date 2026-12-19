@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+  <title>Gamegg</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="stage">
+    <div class="cloud c1"></div>
+    <div class="cloud c2"></div>
+    <div class="cloud c3"></div>
+
+    <header id="topbar">
+      <div class="sign"><span id="levelTitle" class="outlined">Уровень 1</span></div>
+    </header>
+
+    <div id="boardFrame">
+      <canvas id="board" width="720" height="576"></canvas>
+    </div>
+
+    <aside id="panel">
+      <div class="plate">
+        <div class="plateLabel">Ходы</div>
+        <div id="moves" class="plateValue outlined">0</div>
+      </div>
+      <div class="plate">
+        <div class="plateLabel">Друзья</div>
+        <div id="friends" class="plateValue outlined">0 / 0</div>
+      </div>
+
+      <button id="btnUndo" class="btn">Отмена хода</button>
+      <button id="btnRestart" class="btn">Заново</button>
+      <div class="btnRow">
+        <button id="btnPrev" class="btn small" title="Предыдущий уровень">&#9664;</button>
+        <button id="btnNext" class="btn small" title="Следующий уровень">&#9654;</button>
+      </div>
+
+      <div class="help">
+        <b>Стрелки / WASD</b> — ходить<br>
+        <b>Z</b> — отменить ход<br>
+        <b>R</b> — заново<br>
+        <b>F11</b> — во весь экран
+      </div>
+    </aside>
+
+    <div id="overlay" hidden>
+      <div class="bigMessage">
+        <div id="overlayTitle" class="outlined">Ура!</div>
+        <div id="overlayText"></div>
+        <button id="overlayBtn" class="btn">Дальше</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="levels/levels.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/sprites.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
