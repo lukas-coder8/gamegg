@@ -55,6 +55,35 @@
   const ARROW_DIR = { '^': 'up', '>': 'right', v: 'down', '<': 'left' };
   const GRASS = ',123fGX';
 
+  const PALETTES = [
+    { path: ['#c29a5e', '#d2ad72', '#a8814a', '#7e6040', '#e9d2a4'],
+      grass: ['#6aa93c', '#5d9e34', '#77b848', '#4f8a2a', '#8fcc5a', '#3e7420'],
+      water: ['#2c74c4', '#2464ae', 'rgba(150,205,255,0.7)'], bank: ['#6b4e26', '#9a7840'],
+      hedge: ['#112a0a', '#2f7420', '#24601a', '#3f8e2c', '#5cae3c', 'rgba(160,230,110,0.35)'],
+      brick: ['#c0603a', '#d97a4c', '#8e3e22', '#e6c08a'], stone: ['#8d8a80', '#b3afa3', '#5d5a52'],
+      item: null, light: 'rgba(255,240,170,0.10)' },
+    { path: ['#d9a866', '#e8bf80', '#b4834a', '#8a5a30', '#f6dcae'],
+      grass: ['#c89058', '#b88048', '#d8a46a', '#9a6a3a', '#ecc08a', '#7a4a26'],
+      water: ['#3f8f9a', '#2d6f7c', 'rgba(170,230,220,0.7)'], bank: ['#7a4826', '#b07a46'],
+      hedge: ['#3a1e0c', '#a86a3a', '#7a4826', '#c4844c', '#dca066', 'rgba(255,200,140,0.35)'],
+      brick: ['#b0502c', '#cc6a3c', '#7a3216', '#f0c890'], stone: ['#a88a6a', '#ccae88', '#6e543c'],
+      item: 'rgba(255,150,60,0.12)', light: 'rgba(255,150,60,0.14)' },
+    { path: ['#5e6478', '#727a90', '#474c5e', '#30343f', '#9aa2b8'],
+      grass: ['#3e5444', '#36493b', '#4b5e4e', '#28342b', '#5f7662', '#1e2820'],
+      water: ['#1c3b6c', '#142c56', 'rgba(120,160,230,0.55)'], bank: ['#2a2e3a', '#4a5064'],
+      hedge: ['#0c140e', '#2a3a2e', '#1e2a22', '#3a4a3e', '#4b5e4e', 'rgba(140,170,220,0.25)'],
+      brick: ['#7a4a46', '#925a54', '#4e2c2a', '#b8a2a0'], stone: ['#5a5e6c', '#7a7f90', '#363944'],
+      item: 'rgba(40,60,140,0.18)', light: 'rgba(40,60,140,0.22)' },
+  ];
+  let PAL = PALETTES[0];
+  function chapterIndex(name) {
+    if (typeof name === 'number') return Math.max(0, Math.min(2, name));
+    const list = window.CHAPTERS || [];
+    const i = list.findIndex((c) => c.name === name);
+    return i < 0 ? 0 : Math.min(2, i);
+  }
+  function palette(ch) { return PALETTES[chapterIndex(ch)]; }
+
   // ---------- Рисование карты ----------
   function render(cv, map, opts = {}) {
     const g = cv.getContext('2d');
@@ -63,28 +92,30 @@
     const at = (x, y) => (y < 0 || y >= h || x < 0 || x >= w ? 'H' : map[y][x]);
     const isW = (c) => c === 'W' || c === 'B' || c === 'K' || c === 'k';
     const r = seeded(w * 31 + h);
+    PAL = palette(opts.chapter || 0);
+    const P = PAL;
 
     // 1. Пол: тропинка и трава
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const c = at(x, y), px = x * S, py = y * S;
       if (PATH.includes(c) || c === 'H') {
-        g.fillStyle = '#c29a5e';
+        g.fillStyle = P.path[0];
         g.fillRect(px, py, S, S);
         const rr = seeded(hash(x, y) % 1000);
-        for (let i = 0; i < 9; i++) blob(g, px + rr() * S, py + rr() * S, 2 + rr() * 4, 1 + rr() * 2, rr() < 0.5 ? '#d2ad72' : '#a8814a');
+        for (let i = 0; i < 9; i++) blob(g, px + rr() * S, py + rr() * S, 2 + rr() * 4, 1 + rr() * 2, rr() < 0.5 ? P.path[1] : P.path[2]);
         for (let i = 0; i < 4; i++) {
           const sx = px + rr() * S, sy = py + rr() * S;
-          blob(g, sx, sy, 1.6, 1.2, '#7e6040');
-          g.fillStyle = '#e9d2a4';
+          blob(g, sx, sy, 1.6, 1.2, P.path[3]);
+          g.fillStyle = P.path[4];
           g.fillRect(sx - 1, sy - 1, 1, 1);
         }
       } else if (GRASS.includes(c)) {
-        g.fillStyle = c === ',' || c >= '1' && c <= '9' ? '#6aa93c' : '#5d9e34';
+        g.fillStyle = c === ',' || c >= '1' && c <= '9' ? P.grass[0] : P.grass[1];
         g.fillRect(px, py, S, S);
         const rr = seeded(hash(x, y) % 1000 + 7);
-        for (let i = 0; i < 12; i++) blob(g, px + rr() * S, py + rr() * S, 2 + rr() * 4, 1.5 + rr() * 2, rr() < 0.5 ? '#77b848' : '#4f8a2a');
+        for (let i = 0; i < 12; i++) blob(g, px + rr() * S, py + rr() * S, 2 + rr() * 4, 1.5 + rr() * 2, rr() < 0.5 ? P.grass[2] : P.grass[3]);
         for (let i = 0; i < 22; i++) {
-          g.fillStyle = rr() < 0.5 ? '#8fcc5a' : '#3e7420';
+          g.fillStyle = rr() < 0.5 ? P.grass[4] : P.grass[5];
           g.fillRect(px + Math.floor(rr() * S), py + Math.floor(rr() * S), 1, 2);
         }
       }
@@ -95,12 +126,12 @@
       if (!isW(at(x, y))) continue;
       const px = x * S, py = y * S;
       const grd = g.createLinearGradient(px, py, px, py + S);
-      grd.addColorStop(0, '#2c74c4');
-      grd.addColorStop(1, '#2464ae');
+      grd.addColorStop(0, P.water[0]);
+      grd.addColorStop(1, P.water[1]);
       g.fillStyle = grd;
       g.fillRect(px, py, S, S);
       const rr = seeded(hash(x, y) % 1000 + 3);
-      g.strokeStyle = 'rgba(150,205,255,0.7)';
+      g.strokeStyle = P.water[2];
       g.lineWidth = 1;
       for (let i = 0; i < 4; i++) {
         const wx = px + 4 + rr() * (S - 14), wy = py + 5 + rr() * (S - 10);
@@ -112,9 +143,9 @@
       }
       // берег там, где сосед — не вода
       const bank = (bx, by, bw, bh) => {
-        g.fillStyle = '#6b4e26';
+        g.fillStyle = P.bank[0];
         g.fillRect(bx, by, bw, bh);
-        g.fillStyle = '#9a7840';
+        g.fillStyle = P.bank[1];
         for (let i = 0; i < (bw + bh) / 3; i++) g.fillRect(bx + rr() * bw, by + rr() * bh, 2, 1);
       };
       if (!isW(at(x, y - 1))) { bank(px, py, S, 4); g.fillStyle = 'rgba(10,30,70,0.45)'; g.fillRect(px, py + 4, S, 3); }
@@ -147,24 +178,24 @@
     g.globalAlpha = 0.35;
     g.drawImage(tint(mask, '#000'), 3, 5);
     g.globalAlpha = 1;
-    const dark = tint(mask, '#112a0a');
+    const dark = tint(mask, P.hedge[0]);
     for (const [ox, oy] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) g.drawImage(dark, ox, oy);
     const leaves = canvas(cv.width, cv.height);
     const lg = leaves.getContext('2d');
     lg.drawImage(mask, 0, 0);
     lg.globalCompositeOperation = 'source-in';
-    lg.fillStyle = '#2f7420';
+    lg.fillStyle = P.hedge[1];
     lg.fillRect(0, 0, cv.width, cv.height);
     lg.globalCompositeOperation = 'source-atop';
     const lr = seeded(17);
     for (let i = 0; i < (cv.width * cv.height) / 22; i++) {
       const x = lr() * cv.width, y = lr() * cv.height;
       const t = lr();
-      blob(lg, x, y, 2 + lr() * 3, 1.5 + lr() * 2, t < 0.35 ? '#24601a' : t < 0.75 ? '#3f8e2c' : '#5cae3c');
+      blob(lg, x, y, 2 + lr() * 3, 1.5 + lr() * 2, t < 0.35 ? P.hedge[2] : t < 0.75 ? P.hedge[3] : P.hedge[4]);
     }
     // светлые верхушки — свет сверху
     lg.globalCompositeOperation = 'source-atop';
-    lg.drawImage(tint(mask, 'rgba(160,230,110,0.35)'), 0, 2, cv.width, cv.height);
+    lg.drawImage(tint(mask, P.hedge[5]), 0, 2, cv.width, cv.height);
     lg.globalCompositeOperation = 'destination-in';
     lg.drawImage(mask, 0, 0);
     g.drawImage(leaves, 0, 0);
@@ -200,6 +231,8 @@
       else if (c === '@') drawCritter(g, px, py, null, { helmet: true });
     }
 
+    g.fillStyle = P.light;
+    g.fillRect(0, 0, cv.width, cv.height);
     addNoise(cv, 10, 5);
   }
 
@@ -858,7 +891,7 @@
     g.restore();
   }
 
-  window.Terrain = { S, OUT, sp, render, seeded, hash, canvas, addNoise, tint, blob, shadow,
+  window.Terrain = { S, OUT, sp, render, PALETTES, palette, chapterIndex, seeded, hash, canvas, addNoise, tint, blob, shadow,
     drawIronCage, drawGate, drawFence, drawCritter, drawLog, drawCoin, drawGem, drawBush,
     drawDetonator, drawEntrance, drawBranch, drawPlate, drawArrow, drawCrate };
 })();

@@ -286,7 +286,7 @@
         }
         const g = this.board.getContext('2d');
         g.clearRect(0, 0, this.board.width, this.board.height);
-        Terrain.render(this.board, this.rows(), { draw });
+        Terrain.render(this.board, this.rows(), { draw, chapter: $('edChapter').value });
         this.dirty = false;
         this.check();
         this.status();
@@ -380,7 +380,7 @@
       $('edW').onchange = sizeInput;
       $('edH').onchange = sizeInput;
       $('edName').oninput = () => this.status();
-      $('edChapter').onchange = () => this.status();
+      $('edChapter').onchange = () => { this.dirty = true; this.status(); };
       $('edNew').onclick = () => this.askNew();
       $('edSave').onclick = () => this.saveDraft();
       $('edRecord').onclick = () => this.record();
