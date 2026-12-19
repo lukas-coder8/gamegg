@@ -38,6 +38,7 @@
       this.shake = 0;
       this.terrainKey = null;
       this.breaks.clear();
+      this.sinkStart = null;
     }
 
     // Герой сошёл с сука: трещит → щелчок → падает в воду.
@@ -85,6 +86,11 @@
         this.shake = Math.max(this.shake, 0.4);
       }
       for (const d of ev.drained || []) if (Math.random() < 0.3) this.debris(d.x, d.y, 3, ['#b8e0ff', '#6ab0f0', '#ffffff']);
+      for (const r of ev.rocks || []) {
+        this.effects.push({ kind: 'rock', x: r.x, y: r.y, t: 0, life: 0.45 });
+        this.debris(r.x, r.y, 8, ['#8a7a6a', '#5a4a3a', '#c8b8a0']);
+        this.shake = Math.max(this.shake, 0.3);
+      }
       for (const b of ev.bricks) this.debris(b.x, b.y, 6, ['#c4572a', '#8e3a18', '#e08850']);
       for (const b of ev.gates || []) this.debris(b.x, b.y, 8, ['#4a4c54', '#b8bcc6', '#e0b020']);
       for (const c of ev.destroyed) this.debris(c.x, c.y, 8, ['#a86e34', '#6b3f15', '#7d7f84']);
@@ -247,6 +253,14 @@
         }
       }
       if (!state.classic) {
+        const ci = Terrain.chapterIndex(state.chapter);
+        if (ci) {
+          g.save();
+          g.globalCompositeOperation = 'multiply';
+          g.fillStyle = ci === 1 ? '#d89a5a' : '#4a5878';
+          g.fillRect(-T * 2, -T * 2, vw + T * 4, vh + T * 4);
+          g.restore();
+        }
         g.drawImage(this.terrainFor(state), ox, oy, lw, lh);
         this.drawMechanics(g, state, ox, oy);
         // монетки и кристаллы лежат на земле и чуть покачиваются
@@ -280,6 +294,22 @@
         }
         if (o.type === 'cage' && o.kind !== 'old') {
           this.drawFriend(g, px, py, o);
+          continue;
+        }
+        if (o.type === 'cart') {
+          const p0 = this.pos.get(o.id) || o;
+          const moving = p0.x !== o.x || p0.y !== o.y;
+          inCell36(g, px, py, (gg) => Terrain.drawCart(gg, 0, 0, moving ? Math.sin(this.time * 30) * 0.04 : 0));
+          continue;
+        }
+        if (o.type === 'barrel') {
+          const glow = o.fuse != null ? 0.5 + Math.random() * 0.5 : 0;
+          const j = o.fuse != null ? Math.round((Math.random() - 0.5) * 3) : 0;
+          inCell36(g, px + j, py, (gg) => Terrain.drawBarrel(gg, 0, 0, glow));
+          continue;
+        }
+        if (o.type === 'hero' && state.lostBy === 'sand') {
+          this.drawSinking(g, px, py, state);
           continue;
         }
         drawShadow(g, px + T / 2, py + T - 5, o.type === 'hero' ? 15 : 18);
@@ -374,6 +404,9 @@
             inCell36(g, px, py, (gg) => Terrain.drawArrow(gg, 0, 0, Game.ARROWS[tile], t));
           } else if (Game.CURRENTS[tile]) {
             inCell36(g, px, py, (gg) => Terrain.drawCurrent(gg, 0, 0, Game.CURRENTS[tile], t));
+          } else if (tile === 'sand') {
+            const hero = state.hero.x === x && state.hero.y === y;
+            inCell36(g, px, py, (gg) => Terrain.drawSand(gg, 0, 0, hash(x, y) % 9973 + 1, hero ? 0.5 + Math.sin(t * 6) * 0.2 : 0));
           } else if (tile === 'pool') {
             inCell36(g, px, py, (gg) => Terrain.drawPool(gg, 0, 0, t));
           } else if (tile === 'branch') {
@@ -385,6 +418,17 @@
           }
         }
       }
+    }
+
+    drawSinking(g, px, py, state) {
+      if (this.sinkStart == null) this.sinkStart = this.time;
+      const k = Math.min(1, (this.time - this.sinkStart) / 1.2);
+      g.save();
+      g.beginPath();
+      g.rect(px - 10, py - 30, T + 20, T + 22 - 4);
+      g.clip();
+      Sprites.drawFurball(g, px + T / 2, py + T - 4 + k * 30, Sprites.HERO, { helmet: true, armsUp: true, wave: this.time * 12 });
+      g.restore();
     }
 
     // Друг в железной клетке или в загоне за решёткой — машет лапами «спасите».
@@ -498,6 +542,9 @@
           g.beginPath();
           g.arc(cx, cy, r, 0, Math.PI * 2);
           g.fill();
+        } else if (e.kind === 'rock') {
+          const k = Math.min(1, p * 1.6);
+          inCell36(g, cx - T / 2, cy - T / 2 - (1 - k) * T * 1.4, (gg) => Terrain.drawStone(gg, 0, 0, 7));
         } else if (e.kind === 'splash') {
           // расходящиеся круги на воде
           g.strokeStyle = `rgba(220,240,255,${1 - p})`;

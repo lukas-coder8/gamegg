@@ -51,7 +51,7 @@
     g.fill();
   }
 
-  const PATH = '.@dL$oTEYA*cP^>v<#%_';
+  const PATH = '.@dL$oTEYA*cP^>v<#%_RmbO0';
   const ARROW_DIR = { '^': 'up', '>': 'right', v: 'down', '<': 'left' };
   const GRASS = ',123fGX';
   const CUR_DIR = { I: 'up', J: 'right', M: 'down', N: 'left' };
@@ -124,6 +124,7 @@
 
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       if (at(x, y) === 'z') drawDry(g, x * S, y * S, hash(x, y) % 9973 + 1);
+      else if (at(x, y) === 'S') drawSand(g, x * S, y * S, hash(x, y) % 9973 + 1, 0);
     }
 
     // 2. Вода с илистыми берегами
@@ -212,6 +213,9 @@
       if (c === '%') drawBrick(g, px, py, sd);
       else if (c === '#') drawStone(g, px, py, sd);
       else if (c === '_') drawRubble(g, px, py, sd);
+      else if (c === 'R' || c === 'm') drawRails(g, px, py, at, x, y);
+      else if (c === 'O') drawScree(g, px, py, sd);
+      else if (c === '0') drawBoulder(g, px, py, sd);
     }
 
     // 4. Предметы на клетках
@@ -243,6 +247,8 @@
       else if (c === 'd') { shadow(g, px + S / 2, py + S - 4, 12); g.drawImage(sp.dynamite, px, py - 2, S, S); }
       else if (c === 'T') drawDetonator(g, px, py);
       else if (c === 'c') drawCrate(g, px, py);
+      else if (c === 'm') drawCart(g, px, py);
+      else if (c === 'b') drawBarrel(g, px, py, 0);
       else if (c >= '1' && c <= '9') drawCritter(g, px, py, Sprites.FRIENDS[Number(c) - 1], { armsUp: true, wave: x + y });
       else if (c === 'A') drawIronCage(g, px, py, Sprites.FRIENDS[0], x + y);
       else if (c === '@') drawCritter(g, px, py, null, { helmet: true });
@@ -388,6 +394,104 @@
     }
     g.fillStyle = '#5a5e66';
     for (const [a, b] of [[6, 6], [30, 6], [6, 30], [30, 30]]) { blob(g, x + a, y + b, 2.5, 2.5, OUT); blob(g, x + a, y + b, 1.5, 1.5, '#b8bcc4'); }
+  }
+
+  function drawSand(g, x, y, seed, sink) {
+    g.fillStyle = '#c9934a'; g.fillRect(x, y, S, S);
+    const r = rnd(seed);
+    for (let i = 0; i < 10; i++) blob(g, x + r() * S, y + r() * S, 2 + r() * 4, 1 + r() * 2, r() < 0.5 ? '#ddae66' : '#a87436');
+    const cx = x + 18, cy = y + 18;
+    for (let i = 3; i >= 1; i--) {
+      g.strokeStyle = i % 2 ? 'rgba(90,50,16,0.55)' : 'rgba(255,225,160,0.5)';
+      g.lineWidth = 1.5;
+      g.beginPath(); g.ellipse(cx, cy, 4 + i * 4, (4 + i * 4) * 0.6, 0, 0, 6.29); g.stroke();
+    }
+    blob(g, cx, cy, 4 + sink * 4, 2.6 + sink * 2, 'rgba(70,36,10,0.7)');
+  }
+  function drawRails(g, x, y, at, gx, gy) {
+    const isR = (c) => c === 'R' || c === 'm';
+    const hz = isR(at(gx - 1, gy)) || isR(at(gx + 1, gy));
+    const vt = isR(at(gx, gy - 1)) || isR(at(gx, gy + 1));
+    const dirs = [];
+    if (hz || !vt) dirs.push('h');
+    if (vt) dirs.push('v');
+    for (const d of dirs) {
+      for (let i = 0; i < 4; i++) {
+        const o = 2 + i * 9;
+        g.fillStyle = OUT;
+        if (d === 'h') g.fillRect(x + o - 1, y + 5, 7, 26); else g.fillRect(x + 5, y + o - 1, 26, 7);
+        g.fillStyle = '#7a5230';
+        if (d === 'h') g.fillRect(x + o, y + 6, 5, 24); else g.fillRect(x + 6, y + o, 24, 5);
+      }
+    }
+    for (const d of dirs) {
+      for (const k of [10, 24]) {
+        g.fillStyle = OUT;
+        if (d === 'h') g.fillRect(x, y + k - 2, S, 5); else g.fillRect(x + k - 2, y, 5, S);
+        g.fillStyle = '#9aa0a8';
+        if (d === 'h') g.fillRect(x, y + k - 1, S, 3); else g.fillRect(x + k - 1, y, 3, S);
+        g.fillStyle = '#e0e4e8';
+        if (d === 'h') g.fillRect(x, y + k - 1, S, 1); else g.fillRect(x + k - 1, y, 1, S);
+      }
+    }
+  }
+  function drawScree(g, x, y, seed) {
+    const c = PAL.stone;
+    const r = rnd(seed + 7);
+    g.fillStyle = OUT;
+    g.beginPath(); g.moveTo(x - 1, y + 34); g.lineTo(x + 6, y + 2); g.lineTo(x + 30, y + 1); g.lineTo(x + 37, y + 34); g.closePath(); g.fill();
+    g.fillStyle = c[2];
+    g.beginPath(); g.moveTo(x + 1, y + 32); g.lineTo(x + 7, y + 4); g.lineTo(x + 29, y + 3); g.lineTo(x + 35, y + 32); g.closePath(); g.fill();
+    for (let i = 0; i < 9; i++) {
+      const bx = x + 6 + r() * 24, by = y + 6 + r() * 22, rr = 3 + r() * 4;
+      blob(g, bx, by, rr + 1.2, rr * 0.8 + 1.2, OUT);
+      blob(g, bx, by, rr, rr * 0.8, r() < 0.5 ? c[0] : c[1]);
+      blob(g, bx - rr * 0.3, by - rr * 0.3, rr * 0.35, rr * 0.25, 'rgba(255,255,255,0.45)');
+    }
+    g.fillStyle = 'rgba(255,230,150,0.8)';
+    g.beginPath(); g.moveTo(x + 18, y + 33); g.lineTo(x + 14, y + 27); g.lineTo(x + 22, y + 27); g.closePath(); g.fill();
+    g.strokeStyle = OUT; g.lineWidth = 1; g.stroke();
+  }
+  function drawBoulder(g, x, y, seed) {
+    drawStone(g, x, y, seed + 101);
+    g.fillStyle = 'rgba(120,90,60,0.35)';
+    const r = rnd(seed);
+    for (let i = 0; i < 10; i++) g.fillRect(x + 2 + r() * 32, y + 26 + r() * 9, 2, 1);
+  }
+  function drawCart(g, px, py, tilt = 0) {
+    shadow(g, px + S / 2, py + S - 4, 15);
+    g.save();
+    g.translate(px + 18, py + 20);
+    g.rotate(tilt);
+    g.fillStyle = OUT;
+    g.beginPath(); g.moveTo(-16, -11); g.lineTo(16, -11); g.lineTo(13, 8); g.lineTo(-13, 8); g.closePath(); g.fill();
+    g.fillStyle = '#6a6e78';
+    g.beginPath(); g.moveTo(-14, -9); g.lineTo(14, -9); g.lineTo(11.5, 6); g.lineTo(-11.5, 6); g.closePath(); g.fill();
+    g.fillStyle = '#9aa0ac'; g.fillRect(-14, -9, 28, 3);
+    g.fillStyle = '#4a4e58'; g.fillRect(-12, 1, 24, 2);
+    for (const bx of [-9, 0, 9]) { blob(g, bx, -3, 1.4, 1.4, OUT); blob(g, bx, -3, 0.8, 0.8, '#d0d4dc'); }
+    g.fillStyle = '#8a5a2c'; g.fillRect(-11, -14, 7, 5); g.fillRect(-2, -15, 8, 6); g.fillRect(6, -13, 5, 4);
+    for (const wx of [-9, 9]) { blob(g, wx, 9, 4.5, 4.5, OUT); blob(g, wx, 9, 3.2, 3.2, '#3a3c44'); blob(g, wx, 9, 1.2, 1.2, '#b8bcc4'); }
+    g.restore();
+  }
+  function drawBarrel(g, px, py, glow) {
+    shadow(g, px + S / 2, py + S - 4, 12);
+    const x = px + 18, y = py + 18;
+    g.fillStyle = OUT;
+    g.beginPath(); g.ellipse(x, y + 1, 12, 15, 0, 0, 6.29); g.fill();
+    const gr = g.createLinearGradient(x - 11, 0, x + 11, 0);
+    gr.addColorStop(0, '#6a3014'); gr.addColorStop(0.35, '#b85a28'); gr.addColorStop(1, '#5a240c');
+    g.fillStyle = gr;
+    g.beginPath(); g.ellipse(x, y + 1, 10.5, 13.5, 0, 0, 6.29); g.fill();
+    g.fillStyle = '#3a3c44';
+    for (const by of [-7, 8]) { g.fillRect(x - 10, y + by, 20, 3); }
+    g.fillStyle = '#9aa0a8';
+    for (const by of [-7, 8]) { g.fillRect(x - 9, y + by, 18, 1); }
+    g.fillStyle = OUT; g.fillRect(x - 6, y - 3, 12, 9);
+    g.fillStyle = '#f0e0b0'; g.fillRect(x - 5, y - 2, 10, 7);
+    g.fillStyle = '#c02010'; g.font = 'bold 7px Arial'; g.textAlign = 'center'; g.fillText('ПОР', x, y + 4);
+    blob(g, x - 4, y - 9, 2, 3, 'rgba(255,220,170,0.45)');
+    if (glow) blob(g, x, y, 14, 16, `rgba(255,120,30,${0.35 * glow})`);
   }
 
   // ---------- Новые механики (перенесено из design/mehaniki.html) ----------
@@ -1045,7 +1149,7 @@
     g.restore();
   }
 
-  window.Terrain = { S, OUT, sp, render, PALETTES, palette, chapterIndex, drawBrick, drawStone, drawRubble, rnd, drawLily, drawReeds, drawPool, drawCurrent, drawDam, drawDry, seeded, hash, canvas, addNoise, tint, blob, shadow,
+  window.Terrain = { S, OUT, sp, render, PALETTES, palette, chapterIndex, drawBrick, drawStone, drawRubble, rnd, drawSand, drawRails, drawScree, drawBoulder, drawCart, drawBarrel, drawLily, drawReeds, drawPool, drawCurrent, drawDam, drawDry, seeded, hash, canvas, addNoise, tint, blob, shadow,
     drawIronCage, drawGate, drawFence, drawCritter, drawLog, drawCoin, drawGem, drawBush,
     drawDetonator, drawEntrance, drawBranch, drawPlate, drawArrow, drawCrate };
 })();

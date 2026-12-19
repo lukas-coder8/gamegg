@@ -73,6 +73,10 @@
     D: 'dam',
     z: 'dry',
     h: 'pool',
+    S: 'sand',
+    R: 'rails',
+    O: 'scree',
+    0: 'boulder',
   };
   // Обратно: клетка → символ (для рисования поля новых уровней).
   const CHAR_BY_TILE = {};
@@ -80,13 +84,14 @@
 
   // По каким клеткам можно ходить и катить предметы.
   const WALKABLE = {
-    floor: true, grass: true, bridge: true, broken: true, plate: true, rubble: true, dry: true,
+    floor: true, grass: true, bridge: true, broken: true, plate: true, rubble: true, dry: true, rails: true,
     arrowU: true, arrowR: true, arrowD: true, arrowL: true,
   };
   // Стрелки: куда везут.
   const ARROWS = { arrowU: 'up', arrowR: 'right', arrowD: 'down', arrowL: 'left' };
   const CURRENTS = { curU: 'up', curR: 'right', curD: 'down', curL: 'left' };
   const WATERY = { water: true, lily: true, pool: true, curU: true, curR: true, curD: true, curL: true };
+  const SINKS = { ...WATERY, sand: true };
   const DRAINS = { ...WATERY, bridge: true, branch: true, snapped: true };
   // Клетки, которые рисуются поверх воды или пола отдельно (с анимацией) — в карте поля их нет.
   const DRAWN_APART = {
@@ -94,7 +99,8 @@
   };
 
   // Что герой может двигать.
-  const PUSHABLE = { crate: true, dynamite: true, log: true };
+  const PUSHABLE = { crate: true, dynamite: true, log: true, cart: true, barrel: true };
+  const FUSED = { dynamite: true, barrel: true };
 
   const DETONATE_DELAY = 0.45; // секунд от нажатия до взрыва (по проводам бежит искра)
   const CHAIN_TIME = 0.25; // через сколько взрывается динамит, задетый соседним взрывом
@@ -134,6 +140,11 @@
           else if (ch === 'c') objects.push({ id: nextId++, type: 'crate', x, y });
           else if (ch === 'd') objects.push({ id: nextId++, type: 'dynamite', x, y });
           else if (ch === 'L' && !classic) objects.push({ id: nextId++, type: 'log', x, y });
+          else if (ch === 'b' && !classic) objects.push({ id: nextId++, type: 'barrel', x, y });
+          else if (ch === 'm' && !classic) {
+            tile = 'rails';
+            objects.push({ id: nextId++, type: 'cart', x, y });
+          }
           else if (ch === 'T') objects.push({ id: nextId++, type: 'detonator', x, y, pressed: false });
           else if (ch === '$' && !classic) items.push({ id: nextId++, type: 'coin', x, y });
           else if (ch === 'o' && !classic) items.push({ id: nextId++, type: 'gem', x, y });
@@ -225,6 +236,8 @@
       gems: 0,
       lost: false,
       lostBy: null,
+      sandSteps: 0,
+      turn: 0,
       history: [],
     };
   }
@@ -241,7 +254,7 @@
   // Герой ходит ещё и по суку (предметы — нет).
   function heroCanStand(s, x, y) {
     const t = tileAt(s, x, y);
-    return isWalkableTile(s, x, y) || t === 'branch' || t === 'lily' || t === 'pool';
+    return isWalkableTile(s, x, y) || t === 'branch' || t === 'lily' || t === 'pool' || t === 'sand';
   }
 
   function lose(s, by, res) {
@@ -278,6 +291,8 @@
         gems: s.gems,
         lost: s.lost,
         lostBy: s.lostBy,
+        sandSteps: s.sandSteps,
+        turn: s.turn,
       })
     );
     if (s.history.length > 500) s.history.shift();
@@ -294,8 +309,9 @@
   // Куда можно закатить предмет: на пол, а шашку и бревно — ещё и в воду.
   function canPushInto(s, obj, x, y) {
     if (objectAt(s, x, y)) return false;
+    if (obj.type === 'cart') return tileAt(s, x, y) === 'rails';
     if (isWalkableTile(s, x, y)) return true;
-    return !!WATERY[tileAt(s, x, y)] && (obj.type === 'dynamite' || obj.type === 'log' || obj.type === 'crate');
+    return !!SINKS[tileAt(s, x, y)];
   }
 
   // Герой перешёл на клетку (сам или его привезла стрелка): сук под ним ломается,
@@ -324,7 +340,7 @@
     obj.x = x;
     obj.y = y;
     obj.floating = false;
-    if (WATERY[tileAt(s, x, y)]) obj.sinking = true;
+    if (SINKS[tileAt(s, x, y)]) obj.sinking = true;
   }
 
   // Попытка шагнуть в направлении dir. Возвращает, что произошло,
@@ -352,8 +368,46 @@
       saveHistory(s);
     }
     moveHero(s, nx, ny, res);
+    if (obj && obj.type === 'cart') {
+      res.ev = res.ev || newEvents();
+      roll(s, obj, d, res.ev);
+      if (res.ev.heroHit) res.lostBy = s.lostBy;
+    }
     s.moves++;
+    afterTurn(s, res);
     return res;
+  }
+
+  function roll(s, cart, d, ev) {
+    cart.from = { x: cart.x, y: cart.y };
+    for (let i = 0; i < 100; i++) {
+      const nx = cart.x + d.x;
+      const ny = cart.y + d.y;
+      if (tileAt(s, nx, ny) !== 'rails') break;
+      if (s.hero.x === nx && s.hero.y === ny) {
+        cart.x = nx;
+        cart.y = ny;
+        lose(s, 'cart');
+        ev.heroHit = true;
+        break;
+      }
+      const o = objectAt(s, nx, ny);
+      if (o && o.type === 'crate') {
+        s.objects = s.objects.filter((q) => q !== o);
+        ev.destroyed.push(o);
+      } else if (o) break;
+      cart.x = nx;
+      cart.y = ny;
+    }
+    (ev.rolled = ev.rolled || []).push(cart);
+  }
+
+  function afterTurn(s, res) {
+    s.turn++;
+    if (tileAt(s, s.hero.x, s.hero.y) === 'sand') {
+      s.sandSteps++;
+      if (s.sandSteps >= 2) lose(s, 'sand', res);
+    } else s.sandSteps = 0;
   }
 
   // Один шаг конвейера: всех, кто стоит на стрелках (героя и предметы), сдвигает на клетку
@@ -440,14 +494,16 @@
     const ev = { bridges: [], sank: [] };
     for (const o of s.objects) {
       if (!o.sinking) continue;
-      if (o.type === 'log' && CURRENTS[tileAt(s, o.x, o.y)]) {
+      if (o.type === 'log' && tileAt(s, o.x, o.y) === 'sand') {
+        ev.sank.push({ x: o.x, y: o.y, type: o.type, sand: true });
+      } else if (o.type === 'log' && CURRENTS[tileAt(s, o.x, o.y)]) {
         o.sinking = false;
         o.floating = true;
       } else if (o.type === 'log') {
         s.tiles[o.y][o.x] = 'bridge';
         ev.bridges.push({ x: o.x, y: o.y });
       } else {
-        ev.sank.push({ x: o.x, y: o.y, type: o.type });
+        ev.sank.push({ x: o.x, y: o.y, type: o.type, sand: tileAt(s, o.x, o.y) === 'sand' });
       }
     }
     if (ev.bridges.length || ev.sank.length) {
@@ -466,6 +522,7 @@
       if (o.type === 'dynamite') o.fuse = DETONATE_DELAY;
     }
     s.moves++;
+    afterTurn(s, {});
     return true;
   }
 
@@ -488,7 +545,7 @@
   }
 
   function hasLitDynamite(s) {
-    return s.objects.some((o) => o.type === 'dynamite' && o.fuse != null);
+    return s.objects.some((o) => FUSED[o.type] && o.fuse != null);
   }
 
   // Динамит кончился, а друзья ещё сидят — уровень уже не пройти.
@@ -502,10 +559,10 @@
     const ev = newEvents();
     if (s.lost) return ev;
     for (const o of s.objects) {
-      if (o.type === 'dynamite' && o.fuse != null) o.fuse -= dt;
+      if (FUSED[o.type] && o.fuse != null) o.fuse -= dt;
     }
     let boom;
-    while ((boom = s.objects.find((o) => o.type === 'dynamite' && o.fuse != null && o.fuse <= 0))) {
+    while ((boom = s.objects.find((o) => FUSED[o.type] && o.fuse != null && o.fuse <= 0))) {
       explode(s, boom, ev);
     }
     // Когда всё отгремело, ручка возвращается наверх.
@@ -516,8 +573,8 @@
   }
 
   // Клетки, которые задевает взрыв: квадрат 3×3 (старые уровни) или крест.
-  function blastCells(s, x, y) {
-    if (s.blast === 'cross') {
+  function blastCells(s, x, y, shape) {
+    if ((shape || s.blast) === 'cross') {
       return [[x, y], [x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]];
     }
     const cells = [];
@@ -526,7 +583,7 @@
   }
 
   function newEvents() {
-    return { explosions: [], bricks: [], gates: [], destroyed: [], freed: [], drained: [], heroHit: false };
+    return { explosions: [], bricks: [], gates: [], destroyed: [], freed: [], drained: [], rocks: [], rolled: [], heroHit: false };
   }
 
   function drain(s, x, y, ev) {
@@ -555,14 +612,18 @@
 
   function explode(s, dyn, ev) {
     s.objects = s.objects.filter((o) => o !== dyn);
-    ev.explosions.push({ x: dyn.x, y: dyn.y, shape: s.blast });
+    const shape = dyn.type === 'barrel' ? 'square' : s.blast;
+    ev.explosions.push({ x: dyn.x, y: dyn.y, shape, type: dyn.type });
+    const falls = [];
 
-    for (const [x, y] of blastCells(s, dyn.x, dyn.y)) {
+    for (const [x, y] of blastCells(s, dyn.x, dyn.y, shape)) {
       const tile = tileAt(s, x, y);
       if (tile === 'brick') {
         s.tiles[y][x] = s.classic ? 'floor' : 'rubble';
         s.tilesVersion++;
         ev.bricks.push({ x, y });
+      } else if (tile === 'scree') {
+        falls.push([x, y + 1]);
       } else if (tile === 'dam') {
         ev.drained.push({ x, y });
         drain(s, x, y, ev);
@@ -584,8 +645,10 @@
           ev.destroyed.push(obj);
         } else if (obj.type === 'cage') {
           free(s, obj, ev);
-        } else if (obj.type === 'dynamite' && (obj.fuse == null || obj.fuse > CHAIN_TIME)) {
-          obj.fuse = CHAIN_TIME; // цепная реакция
+        } else if (FUSED[obj.type] && (obj.fuse == null || obj.fuse > CHAIN_TIME)) {
+          obj.fuse = CHAIN_TIME;
+        } else if (obj.type === 'cart' && (x === dyn.x) !== (y === dyn.y)) {
+          roll(s, obj, { x: Math.sign(x - dyn.x), y: Math.sign(y - dyn.y) }, ev);
         }
       }
 
@@ -593,6 +656,25 @@
         lose(s, 'blast');
         ev.heroHit = true;
       }
+    }
+    for (const [x, y] of falls) rockfall(s, x, y, ev);
+  }
+
+  function rockfall(s, x, y, ev) {
+    const t = tileAt(s, x, y);
+    if (!isWalkableTile(s, x, y) && t !== 'sand') return;
+    const o = objectAt(s, x, y);
+    if (o && (o.type === 'cage' || o.type === 'detonator')) return;
+    if (o) {
+      s.objects = s.objects.filter((q) => q !== o);
+      ev.destroyed.push(o);
+    }
+    s.tiles[y][x] = 'boulder';
+    s.tilesVersion++;
+    (ev.rocks = ev.rocks || []).push({ x, y });
+    if (s.hero.x === x && s.hero.y === y) {
+      lose(s, 'rock');
+      ev.heroHit = true;
     }
   }
 
@@ -603,6 +685,7 @@
   window.Game = {
     DIRS,
     isClassic,
+    newEvents,
     createState,
     tileAt,
     objectAt,

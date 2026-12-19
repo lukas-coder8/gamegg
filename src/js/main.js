@@ -368,6 +368,11 @@
       if (res.pushed) Sfx.push();
       else Sfx.step();
       moveEvents(res);
+      if (res.ev) {
+        renderer.spawn(res.ev);
+        if (res.ev.explosions.length) Sfx.explosion();
+        if (res.ev.freed.length) Sfx.freed();
+      }
       updateHud();
     }
   }
@@ -405,7 +410,8 @@
   function settleWater() {
     const ev = Game.settle(state);
     for (const p of [...ev.bridges, ...ev.sank]) {
-      renderer.splash(p.x, p.y);
+      if (p.sand) renderer.debris(p.x, p.y, 6, ['#ddae66', '#a87436', '#c9934a']);
+      else renderer.splash(p.x, p.y);
       Sfx.splash();
     }
     if (ev.sank.length) updateHud();
