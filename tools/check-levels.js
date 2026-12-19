@@ -222,6 +222,7 @@ function clone(s) {
     objects: s.objects.map((o) => ({ ...o })),
     items: s.items.slice(),
     lamps: s.lamps.map((l) => ({ ...l })),
+    placed: s.placed.slice(),
     hero: { ...s.hero },
     history: [],
   };
@@ -238,9 +239,11 @@ function solveNew(def) {
   const all = def.map.join('');
   if (!/[@E]/.test(all)) errors.push('нет героя');
   const nT = (all.match(/T/g) || []).length;
-  if (nT !== 1) errors.push(nT ? 'ТНТ не один' : 'нет ТНТ');
+  const hasX = /x/.test(all);
+  if (nT > 1 || (!nT && !hasX)) errors.push(nT ? 'ТНТ не один' : 'нет ТНТ');
   if (s0.friendsTotal !== 3) errors.push('друзей ' + s0.friendsTotal);
-  if (!nT) return { ok: false, reason: 'нет ящика ТНТ', errors };
+  const nX = (all.match(/x/g) || []).length;
+  if (!nT && !nX) return { ok: false, reason: 'нет ящика ТНТ', errors };
   if (!s0.friendsTotal) return { ok: false, reason: 'нет друзей', errors };
   Game.resolve(s0);
 
@@ -259,7 +262,9 @@ function solveNew(def) {
   }
   // Оценка: сколько шагов шашкам ещё ехать до своих друзей (по прямой).
   const h = (s) => {
-    const dyn = s.objects.filter((o) => o.type === 'dynamite' && !o.sinking);
+    const dyn = s.objects.filter((o) => (o.type === 'dynamite' || o.type === 'single') && !o.sinking)
+      .concat(s.items.filter((i) => i.type === 'stick'));
+    if (s.sticks) dyn.push(s.hero);
     let sum = 0;
     for (const o of s.objects) {
       if (o.type !== 'cage') continue;
@@ -274,6 +279,7 @@ function solveNew(def) {
   const W = s0.w;
   function reach(s) {
     const occ = new Set(s.objects.map((o) => o.y * W + o.x));
+    for (const i of s.items) if (i.type === 'stick') occ.add(i.y * W + i.x);
     const start = s.hero.y * W + s.hero.x;
     const seen = new Map([[start, null]]);
     // стоит на суке или на стрелке — любой шаг с последствиями, перебираем его отдельно
@@ -304,9 +310,9 @@ function solveNew(def) {
       const t = s.tiles[y][x];
       if (t !== s0.tiles[y][x]) tiles.push(t[0] + x + ',' + y);
     }
-    return Math.min(...r.keys()) + '|' + objs + '|' + tiles.join(';') + (s.spots.length ? '|' + (s.turn % 4) : '') + (s.sandSteps ? '|s' : '');
+    return Math.min(...r.keys()) + '|' + s.sticks + '|' + s.placed.join(',') + '|' + s.items.length + '|' + objs + '|' + tiles.join(';') + (s.spots.length ? '|' + (s.turn % 4) : '') + (s.sandSteps ? '|s' : '');
   };
-  const det = s0.objects.find((o) => o.type === 'detonator');
+  const det = s0.objects.find((o) => o.type === 'detonator') || { x: -9, y: -9 };
   // Встать вплотную к ТНТ, нажать пробел и досмотреть все взрывы.
   const boom = (s, cell) => {
     const c = clone(s);
@@ -352,7 +358,42 @@ function solveNew(def) {
         if (!Game.tryMove(c, dir).moved) continue;
         if (!Game.resolve(c)) continue; // кружит по стрелкам
         // все шашки утонули, а друзья ещё сидят — дальше смысла нет
-        if (c.lost || !Game.dynamiteLeft(c)) continue;
+        if (c.lost || !Game.boomsLeft(c)) continue;
+        const nk = key(c, reach(c));
+        if (seen.has(nk)) continue;
+        seen.set(nk, { prev: k, m: walk(r, cell) + m });
+        heap.push(g + 1 + 5 * h(c), { s: c, g: g + 1, k: nk });
+      }
+      const extra = [];
+      if (s.sticks) for (const [, , m] of DIR) extra.push(['c' + m, (c) => Game.place(c, MOVES.find((mv) => mv[1] === m)[0])]);
+      if (Math.abs(x - det.x) + Math.abs(y - det.y) === 1 && Game.dynamiteLeft(s)) extra.push(['!', (c) => {
+        if (!Game.use(c)) return false;
+        for (let i = 0; i < 200 && Game.hasLitDynamite(c); i++) Game.tick(c, 0.05);
+        Game.resolve(c);
+        return true;
+      }]);
+      if (Game.lastPlaced(s)) extra.push(['*', (c) => {
+        if (!Game.remote(c)) return false;
+        for (let i = 0; i < 200 && Game.hasLitDynamite(c); i++) Game.tick(c, 0.05);
+        Game.resolve(c);
+        return true;
+      }]);
+      for (const [m, doIt] of extra) {
+        const c = clone(s);
+        c.hero.x = x;
+        c.hero.y = y;
+        if (!doIt(c) || c.lost) continue;
+        if (Game.isWon(c)) {
+          let plan = walk(r, cell) + m;
+          let cur = k;
+          while (seen.get(cur)) {
+            const v = seen.get(cur);
+            plan = v.m + plan;
+            cur = v.prev;
+          }
+          return { ok: true, pushes: g + 1, moves: plan.length, plan, states: seen.size, errors };
+        }
+        if (!Game.boomsLeft(c)) continue;
         const nk = key(c, reach(c));
         if (seen.has(nk)) continue;
         seen.set(nk, { prev: k, m: walk(r, cell) + m });
@@ -369,8 +410,19 @@ function replay(def, plan) {
   const s = Game.createState(def);
   Game.resolve(s);
   const M = { U: 'up', D: 'down', L: 'left', R: 'right' };
-  for (const ch of plan) {
-    if (ch === '!') Game.use(s);
+  for (let i = 0; i < plan.length; i++) {
+    const ch = plan[i];
+    if (ch === '!') {
+      Game.use(s);
+      for (let t = 0; t < 3 && Game.hasLitDynamite(s); t += 0.05) Game.tick(s, 0.05);
+      Game.resolve(s);
+    }
+    else if (ch === '*') {
+      Game.remote(s);
+      for (let t = 0; t < 3 && Game.hasLitDynamite(s); t += 0.05) Game.tick(s, 0.05);
+      Game.resolve(s);
+    }
+    else if (ch === 'c') Game.place(s, M[plan[++i]]);
     else {
       Game.tryMove(s, M[ch]);
       Game.resolve(s);
