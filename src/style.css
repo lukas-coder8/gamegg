@@ -662,3 +662,38 @@ body.edBusy #editorScreen .edBtn, body.edBusy #edExit { pointer-events: none; op
   pointer-events: none;
 }
 #edToast.show { transform: translate(-50%, 0); }
+
+#edSidebar { overflow-y: auto; overflow-x: hidden; padding-right: 4px; }
+#edSidebar > * { flex: none; }
+#edSidebar .edDraftsPanel { flex: none; display: flex; flex-direction: column; }
+#edSidebar .edList { flex: none; height: 150px; }
+#edChecks { display: grid; grid-template-columns: 1fr; }
+#edChecks li { padding: 0; line-height: 15px; }
+#edSidebar::-webkit-scrollbar, .edList::-webkit-scrollbar { width: 12px; }
+#edSidebar::-webkit-scrollbar-track, .edList::-webkit-scrollbar-track {
+  background: #2e1a0a;
+  border-radius: 6px;
+  box-shadow: inset 0 2px 4px rgba(0,0,0,.7);
+}
+#edSidebar::-webkit-scrollbar-thumb, .edList::-webkit-scrollbar-thumb {
+  background: repeating-linear-gradient(0deg, #b07a3e 0 3px, #9a6430 3px 5px), #a86f36;
+  border: 2px solid #1e140c;
+  border-radius: 6px;
+  box-shadow: inset 0 1px 0 rgba(255,220,160,.5);
+}
+#edSidebar::-webkit-scrollbar-thumb:hover, .edList::-webkit-scrollbar-thumb:hover { filter: brightness(1.2); background-color: #c88a48; }
+.lvlEdit {
+  position: absolute;
+  left: -4px;
+  bottom: -4px;
+  width: 24px;
+  height: 24px;
+  border: 2px solid #1e140c;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffe08a, #b07a10 70%);
+  color: #2a1404;
+  font: normal 15px/20px Arial, sans-serif;
+  text-shadow: none;
+  font-style: normal;
+}
+.lvlEdit:hover { filter: brightness(1.2); }

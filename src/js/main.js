@@ -10,7 +10,7 @@
 
   const renderer = new Renderer($('board'));
   const menu = new Menu($('menuCanvas'), $('menuButtons'), onMenuAction, $('tntSecret'));
-  const levelSelect = new LevelSelect((i) => startLevel(i));
+  const levelSelect = new LevelSelect((i) => startLevel(i), (name) => openInEditor(name));
 
   let screen = null;
   let levelIndex = 0;
@@ -131,6 +131,13 @@
   function restart() {
     if (testLevel) startTest(testLevel);
     else startLevel(levelIndex);
+  }
+
+  async function openInEditor(name) {
+    if (!editor) return;
+    if (!(await editor.leaveOk())) return;
+    showScreen('editor');
+    await editor.editLevel(name);
   }
 
   function backToEditor() {

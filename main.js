@@ -4,11 +4,12 @@ const { app, BrowserWindow, Menu, ipcMain } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { execFile } = require('child_process');
+const LevelsFile = require('./tools/levels-file.js');
 
 // Редактору разрешено трогать только эти два файла.
 const FILES = {
   chernoviki: path.join(__dirname, 'src', 'levels', 'chernoviki.json'),
-  zapisannye: path.join(__dirname, 'src', 'levels', 'zapisannye.json'),
+  levels: path.join(__dirname, 'src', 'levels', 'levels.js'),
 };
 
 function createWindow() {
@@ -49,6 +50,7 @@ function createWindow() {
 
 function readList(which) {
   try {
+    if (which === 'levels') return LevelsFile.read(FILES.levels).levels;
     const list = JSON.parse(fs.readFileSync(FILES[which], 'utf8'));
     return Array.isArray(list) ? list : [];
   } catch (e) {
@@ -58,6 +60,7 @@ function readList(which) {
 
 // Пишем так, чтобы каждая строка карты была на своей строке — удобно смотреть изменения в git.
 function writeList(which, list) {
+  if (which === 'levels') return LevelsFile.write(FILES.levels, list, LevelsFile.read(FILES.levels).chapters);
   const q = JSON.stringify;
   const body = list
     .map(
@@ -95,7 +98,7 @@ function applyChange(list, op) {
 
 function commitMessage(op) {
   const name = op.action === 'delete' ? op.name : op.level.name;
-  if (op.file === 'zapisannye') return `Редактор: записан уровень „${name}“`;
+  if (op.file === 'levels') return `Редактор: записан уровень „${name}“`;
   if (op.action === 'delete') return `Редактор: удалён черновик „${name}“`;
   return `Редактор: черновик „${name}“`;
 }

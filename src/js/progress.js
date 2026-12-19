@@ -97,5 +97,6 @@
     levelsOfChapter,
     best: (i) => data.best[nameOf(i)],
     reset,
+    dev: DEV_ALL_OPEN,
   };
 })();

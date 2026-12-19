@@ -1,6 +1,5 @@
 // Проверка уровней на проходимость: npm run check (или node tools/check-levels.js 3 — только уровень 3).
-// Проверяет уровни из levels.js. С ключом --all — ещё и записанные из редактора
-// (src/levels/zapisannye.json), с ключом --drafts — черновики (src/levels/chernoviki.json).
+// Проверяет уровни из levels.js, с ключом --drafts — черновики (src/levels/chernoviki.json).
 // Большие уровни нового вида перебор может не осилить — тогда пишет «не досчитал».
 // Старые уровни (с '#'): перебор толчков шашек и ящиков.
 // Уровни нового вида: перебор шагов настоящим движком игры (вода, брёвна, сук, ящики,
@@ -13,7 +12,6 @@ const root = path.join(__dirname, '..');
 require(path.join(root, 'src/js/game.js'));
 const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const withDrafts = process.argv.includes('--drafts');
-const withRecorded = process.argv.includes('--all');
 // Можно указать свой файл уровней: node tools/check-levels.js 3 мой-файл.js
 require(path.resolve(args[1] || path.join(root, 'src/levels/levels.js')));
 if (!args[1]) {
@@ -24,7 +22,6 @@ if (!args[1]) {
       return [];
     }
   };
-  if (withRecorded) for (const lv of load('zapisannye.json')) LEVELS.push({ ...lv, from: 'записан' });
   if (withDrafts) for (const lv of load('chernoviki.json')) LEVELS.push({ ...lv, from: 'черновик' });
 }
 const only = args[0] ? Number(args[0]) - 1 : null;

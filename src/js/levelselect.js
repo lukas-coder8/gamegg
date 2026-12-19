@@ -2,8 +2,9 @@
 // Закрытые уровни — с замком, пройденные — со звёздочкой.
 (function () {
   class LevelSelect {
-    constructor(onPick) {
+    constructor(onPick, onEdit) {
       this.onPick = onPick;
+      this.onEdit = onEdit;
       this.chapter = 0;
       const title = document.getElementById('levelsTitle').getContext('2d');
       UI.fuzzyText(title, 'ВЫБЕРИ УРОВЕНЬ', 320, 78, 52, '#f0a020', '#9a5a08', '#fff2a8');
@@ -45,6 +46,17 @@
         b.innerHTML = open ? `<span>${i + 1}</span>` : '';
         b.title = open ? LEVELS[i].name : 'Сначала пройди предыдущий уровень';
         if (open) b.onclick = () => this.onPick(i);
+        if (Progress.dev && this.onEdit) {
+          const p = document.createElement('i');
+          p.className = 'lvlEdit';
+          p.title = 'Править в редакторе';
+          p.textContent = '✎';
+          p.onclick = (e) => {
+            e.stopPropagation();
+            this.onEdit(LEVELS[i].name);
+          };
+          b.appendChild(p);
+        }
         grid.appendChild(b);
       }
     }

@@ -44,6 +44,10 @@
       ['@', 'Герой', 'Откуда начинает Фитиль. Один на уровень.'],
       ['E', 'Вход', 'Табличка-стрелка на краю карты.'],
     ]],
+    ['Старый вид', [
+      ['#', 'Камень', 'Стена старых уровней, взрыв не ломает.'],
+      ['%', 'Кирпич', 'Стена старых уровней, ломается взрывом.'],
+    ]],
   ];
   // Горячие клавиши палитры. Без B, R, F, G — это инструменты и сетка, без Z — отмена.
   const KEYS = '1234567890qwetyuiopasdhjklxcvn';
@@ -499,8 +503,8 @@
         if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => free.includes((this.map[y + dy] || [])[x + dx]))) reach++;
       }
       const rows = [
-        [n('@') === 1, 'Герой', n('@')],
-        [n('E') >= 1, 'Вход', n('E')],
+        [n('@') === 1 || (n('@') === 0 && n('E') >= 1), 'Герой или вход', n('@') || (n('E') ? 'вход' : 0)],
+        [n('@') ? null : n('E') >= 1, 'Вход', n('E')],
         [n('T') === 1, 'Ящик ТНТ — ровно один', n('T')],
         [friends === 3, 'Друзей — три', friends],
         [pens <= n('G'), 'Решётки у загонов', `${n('G')}/${pens}`],
@@ -526,7 +530,7 @@
     // Списки «Мои черновики» и «Уровни игры» (записанные из редактора).
     showDrafts() {
       this.fillList($('edDrafts'), LevelStore.drafts(), 'draft');
-      this.fillList($('edLevels'), LevelStore.recorded(), 'level');
+      this.fillList($('edLevels'), LevelStore.levels(), 'level');
     }
 
     fillList(box, list, kind) {
@@ -551,8 +555,15 @@
     }
 
     // Открыть черновик или записанный уровень на поле.
-    async openLevel(lv, kind) {
-      if (!(await this.leaveOk())) return;
+    async editLevel(name) {
+      const lv = LEVELS.find((l) => l.name === name);
+      if (!lv) return;
+      this.mode = this.mode || { kind: 'new' };
+      await this.openLevel(lv, 'level', true);
+    }
+
+    async openLevel(lv, kind, force) {
+      if (!force && !(await this.leaveOk())) return;
       this.remember();
       $('edName').value = lv.name;
       $('edChapter').value = CHAPTERS.some((c) => c.name === lv.chapter) ? lv.chapter : CHAPTERS[0].name;
@@ -587,22 +598,19 @@
     async record() {
       const lv = this.level();
       $('edName').value = lv.name;
-      if (LevelStore.builtinNames().includes(lv.name)) {
-        this.toast('Такое название уже у уровня игры — придумай другое');
-        return;
-      }
       // правка записанного уровня — заменяем его на месте (даже если название поменяли)
       const editing = this.mode.kind === 'level' ? this.mode.name : null;
-      const replacing = LevelStore.recorded().find((r) => r.name === (editing || lv.name));
-      if (editing && editing !== lv.name && LevelStore.recorded().some((r) => r.name === lv.name)) {
+      const replacing = LevelStore.levels().find((r) => r.name === (editing || lv.name));
+      if (editing && editing !== lv.name && LevelStore.levels().some((r) => r.name === lv.name)) {
         this.toast('Уровень с таким названием уже есть в игре');
         return;
       }
       if (replacing &&
         !(await this.hooks.ask('Заменить?', `Уровень «${replacing.name}» уже записан в игру.`, 'Заменить', 'Отмена'))) return;
       // записал черновик — он переезжает в игру и из черновиков удаляется
-      const draft = this.mode.kind === 'draft' && LevelStore.drafts().some((d) => d.name === this.mode.name) ? this.mode.name : null;
-      if (draft && !(await this.hooks.ask('Записать в игру?', 'Черновик будет удалён.', 'Записать', 'Отмена'))) return;
+      const draft = this.mode.kind === 'draft' && LevelStore.drafts().some((d) => d.name === this.mode.name) ? this.mode.name
+        : LevelStore.drafts().some((d) => d.name === lv.name) ? lv.name : null;
+      if (draft && !replacing && !(await this.hooks.ask('Записать в игру?', 'Черновик будет удалён.', 'Записать', 'Отмена'))) return;
       const ok = await this.send(() => LevelStore.record(lv, replacing && replacing.name), `Уровень «${lv.name}» записан в игру`);
       if (!ok) return;
       if (draft) await this.send(() => LevelStore.deleteDraft(draft), `Уровень «${lv.name}» записан в игру`);
