@@ -1,41 +1,92 @@
-// Точка входа: игровой цикл, управление, панель и переход между уровнями.
+// Точка входа: экраны (меню, выбор уровня, игра), игровой цикл и управление.
 (function () {
   const STAGE_W = 960;
   const STAGE_H = 720;
-  const SAVE_KEY = 'gamegg.level';
 
   const $ = (id) => document.getElementById(id);
   const stage = $('stage');
-  const renderer = new Renderer($('board'));
 
-  let levelIndex = clampLevel(Number(localStorage.getItem(SAVE_KEY)) || 0);
-  let state = null;
+  UI.installTextures();
+
+  const renderer = new Renderer($('board'));
+  const menu = new Menu($('menuCanvas'), $('menuButtons'), onMenuAction);
+  const levelSelect = new LevelSelect((i) => startLevel(i));
+
+  let screen = null;
+  let levelIndex = 0;
+  let state = Game.createState(LEVELS[0]);
   let finished = false; // уровень пройден или проигран — ходить нельзя
   let endTimer = 0; // пауза перед сообщением, чтобы досмотреть взрыв
+  let menuChapterOverride = null; // для просмотра меню других глав
 
-  // ---------- Уровни ----------
+  // Маленький логотип на игровой панели.
+  $('panelLogo').getContext('2d').drawImage(UI.logo.canvas, 0, 0, 320, 115);
 
-  function clampLevel(i) {
-    return Math.max(0, Math.min(LEVELS.length - 1, i));
+  // ---------- Экраны ----------
+
+  function showScreen(name) {
+    screen = name;
+    for (const s of ['menu', 'levels', 'game']) $(`${s}Screen`).hidden = s !== name;
+    hideOverlay();
+    held.length = 0;
+    queued = null;
+    if (name === 'menu') {
+      const ch = menuChapterOverride ?? Progress.reachedChapter();
+      menu.show(ch);
+    } else {
+      menu.hide();
+    }
   }
 
-  function loadLevel(i) {
-    levelIndex = clampLevel(i);
-    localStorage.setItem(SAVE_KEY, String(levelIndex));
+  function onMenuAction(id) {
+    if (id === 'play') startLevel(Progress.current());
+    else if (id === 'levels') openLevels();
+    else if (id === 'help') showHelp();
+    else if (id === 'sound') toggleSound();
+    else if (id === 'exit') window.close();
+  }
+
+  function openLevels() {
+    showScreen('levels');
+    levelSelect.show(Progress.chapterOf(Progress.current()));
+  }
+
+  function showHelp() {
+    showOverlay(
+      'Как играть',
+      'Друзья заперты в клетках — освободи их всех!\n\n' +
+        'Стрелки или WASD — ходить и толкать ящики и динамит.\n' +
+        'Пробел — поджечь динамит перед собой. Фитиль горит 3 секунды.\n' +
+        'Взрыв ломает кирпич, ящики и клетки вокруг шашки. Каменные стены не ломаются.\n' +
+        'Отбегай подальше — взрыв опасен и для тебя!\n\n' +
+        'Z — отменить ход, R — заново, M — звук, F11 — во весь экран.',
+      [['Понятно', hideOverlay]]
+    );
+  }
+
+  // ---------- Уровень ----------
+
+  function startLevel(i) {
+    levelIndex = Math.max(0, Math.min(LEVELS.length - 1, i));
     state = Game.createState(LEVELS[levelIndex]);
     finished = false;
     endTimer = 0;
-    queued = null;
     renderer.snap(state);
-    hideOverlay();
+    showScreen('game');
     updateHud();
   }
 
   function updateHud() {
-    $('levelTitle').textContent = `Уровень ${levelIndex + 1}. ${state.name}`;
+    $('levelTitle').textContent = state.name;
+    $('levelNumber').textContent = levelIndex + 1;
     $('moves').textContent = state.moves;
-    $('friends').textContent = `${state.friendsFreed} / ${state.friendsTotal}`;
-    $('btnSound').textContent = Sfx.isMuted() ? 'Звук: выкл' : 'Звук: вкл';
+    $('friends').textContent = `${state.friendsFreed}/${state.friendsTotal}`;
+    $('btnSound').textContent = soundLabel();
+    menu.refreshSound();
+  }
+
+  function soundLabel() {
+    return Sfx.isMuted() ? 'Звук: выкл' : 'Звук: вкл';
   }
 
   // ---------- Сообщения ----------
@@ -74,14 +125,19 @@
       Sfx.lose();
       showOverlay('Бабах!', 'Фитиль попал под взрыв. Отбегай подальше от динамита!', [
         ['Отменить ход', doUndo],
-        ['Заново', () => loadLevel(levelIndex)],
+        ['Заново', () => startLevel(levelIndex)],
       ]);
     } else {
       Sfx.win();
+      Progress.markDone(levelIndex, state.moves);
       const last = levelIndex === LEVELS.length - 1;
-      showOverlay('Ура!', `Все друзья на свободе! Ходов: ${state.moves}.`, [
-        [last ? 'Сначала' : 'Дальше', () => loadLevel(last ? 0 : levelIndex + 1)],
-      ]);
+      showOverlay(
+        'Ура!',
+        last
+          ? `Все друзья на свободе! Ходов: ${state.moves}.\nЭто последний уровень — новые скоро будут!`
+          : `Все друзья на свободе! Ходов: ${state.moves}.`,
+        [last ? ['В меню', () => showScreen('menu')] : ['Дальше', () => startLevel(levelIndex + 1)]]
+      );
     }
   }
 
@@ -100,6 +156,38 @@
   let queued = null;
 
   window.addEventListener('keydown', (e) => {
+    // Сообщение на экране: Enter/пробел — главная кнопка, Esc — закрыть справку.
+    if (!$('overlay').hidden) {
+      if (e.code === 'Enter' || e.code === 'Space') {
+        e.preventDefault();
+        if (!e.repeat) $('overlayBtn').click();
+      }
+      if (e.code === 'KeyZ' && screen === 'game') doUndo();
+      return;
+    }
+
+    if (e.code === 'KeyM' && !e.repeat) {
+      toggleSound();
+      return;
+    }
+
+    if (screen === 'menu') {
+      // Ctrl+1/2/3 — посмотреть меню другой главы (для проверки).
+      if (e.ctrlKey && ['Digit1', 'Digit2', 'Digit3'].includes(e.code)) {
+        menuChapterOverride = Number(e.code.slice(-1)) - 1;
+        menu.show(menuChapterOverride);
+      } else if (e.code === 'Enter' || e.code === 'Space') {
+        onMenuAction('play');
+      }
+      return;
+    }
+
+    if (screen === 'levels') {
+      if (e.code === 'Escape') showScreen('menu');
+      return;
+    }
+
+    // экран игры
     const dir = KEY_DIRS[e.code];
     if (dir) {
       e.preventDefault();
@@ -110,12 +198,8 @@
     if (e.repeat && e.code !== 'KeyZ') return;
     switch (e.code) {
       case 'Space':
-      case 'Enter':
-        e.preventDefault();
-        if (!$('overlay').hidden) $('overlayBtn').click();
-        else if (e.code === 'Space') queued = 'light';
-        break;
       case 'KeyE':
+        e.preventDefault();
         queued = 'light';
         break;
       case 'KeyZ':
@@ -123,16 +207,16 @@
         doUndo();
         break;
       case 'KeyR':
-        loadLevel(levelIndex);
+        startLevel(levelIndex);
         break;
-      case 'KeyM':
-        toggleSound();
+      case 'Escape':
+        showScreen('menu');
         break;
       case 'PageUp':
-        loadLevel(levelIndex - 1);
+        if (Progress.isUnlocked(levelIndex - 1)) startLevel(levelIndex - 1);
         break;
       case 'PageDown':
-        loadLevel(levelIndex + 1);
+        if (Progress.isUnlocked(levelIndex + 1)) startLevel(levelIndex + 1);
         break;
     }
   });
@@ -151,6 +235,7 @@
   });
 
   function doUndo() {
+    if (screen !== 'game') return;
     if (Game.undo(state)) {
       finished = false;
       endTimer = 0;
@@ -183,14 +268,15 @@
   }
 
   $('btnUndo').onclick = doUndo;
-  $('btnRestart').onclick = () => loadLevel(levelIndex);
-  $('btnPrev').onclick = () => loadLevel(levelIndex - 1);
-  $('btnNext').onclick = () => loadLevel(levelIndex + 1);
+  $('btnRestart').onclick = () => startLevel(levelIndex);
+  $('btnLevels').onclick = openLevels;
+  $('btnMenu').onclick = () => showScreen('menu');
   $('btnSound').onclick = toggleSound;
+  $('btnBackToMenu').onclick = () => showScreen('menu');
   // Кнопки не должны забирать фокус клавиатуры (пробел нажимал бы их снова).
-  for (const b of document.querySelectorAll('button')) {
-    b.addEventListener('mousedown', (e) => e.preventDefault());
-  }
+  document.addEventListener('mousedown', (e) => {
+    if (e.target.closest('button')) e.preventDefault();
+  });
 
   // ---------- Масштаб под окно ----------
 
@@ -207,27 +293,29 @@
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
 
-    if (!finished && !state.lost && renderer.isIdle(state)) {
-      const action = queued || held[held.length - 1];
-      queued = null;
-      if (action) act(action);
-    }
+    if (screen === 'game') {
+      if (!finished && !state.lost && renderer.isIdle(state)) {
+        const action = queued || held[held.length - 1];
+        queued = null;
+        if (action) act(action);
+      }
 
-    const ev = Game.tick(state, dt);
-    if (ev.explosions.length) {
-      Sfx.explosion();
-      renderer.spawn(ev);
-      if (ev.freed.length) Sfx.freed();
-      updateHud();
-    }
+      const ev = Game.tick(state, dt);
+      if (ev.explosions.length) {
+        Sfx.explosion();
+        renderer.spawn(ev);
+        if (ev.freed.length) Sfx.freed();
+        updateHud();
+      }
 
-    renderer.update(state, dt);
-    renderer.draw(state);
-    checkEnd(dt);
+      renderer.update(state, dt);
+      renderer.draw(state);
+      checkEnd(dt);
+    }
     requestAnimationFrame(frame);
   }
 
-  loadLevel(levelIndex);
   fit();
+  showScreen('menu');
   requestAnimationFrame(frame);
 })();

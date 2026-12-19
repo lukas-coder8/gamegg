@@ -2,58 +2,63 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
-  <title>Gamegg</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'">
+  <title>Лохматый подрыв</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div id="stage">
-    <div class="cloud c1"></div>
-    <div class="cloud c2"></div>
-    <div class="cloud c3"></div>
 
-    <header id="topbar">
-      <div class="sign"><span id="levelTitle" class="outlined">Уровень 1</span></div>
-    </header>
+    <!-- Главное меню -->
+    <section id="menuScreen" class="screen">
+      <canvas id="menuCanvas" width="960" height="720"></canvas>
+      <div id="menuButtons" class="menuButtons"></div>
+    </section>
 
-    <div id="boardFrame">
-      <canvas id="board" width="720" height="576"></canvas>
-    </div>
+    <!-- Выбор уровня -->
+    <section id="levelsScreen" class="screen" hidden>
+      <canvas id="levelsTitle" width="640" height="110"></canvas>
+      <div id="chapterTabs"></div>
+      <div id="levelGrid"></div>
+      <button id="btnBackToMenu" class="plankBtn">В меню</button>
+    </section>
 
-    <aside id="panel">
-      <div class="plate">
-        <div class="plateLabel">Ходы</div>
-        <div id="moves" class="plateValue outlined">0</div>
+    <!-- Игра -->
+    <section id="gameScreen" class="screen" hidden>
+      <header id="topbar">
+        <div class="sign plankBtn"><span id="levelTitle">Уровень 1</span></div>
+      </header>
+
+      <div id="boardFrame">
+        <canvas id="board" width="720" height="576"></canvas>
       </div>
-      <div class="plate">
-        <div class="plateLabel">Друзья</div>
-        <div id="friends" class="plateValue outlined">0 / 0</div>
-      </div>
 
-      <button id="btnUndo" class="btn">Отмена хода</button>
-      <button id="btnRestart" class="btn">Заново</button>
-      <div class="btnRow">
-        <button id="btnPrev" class="btn small" title="Предыдущий уровень">&#9664;</button>
-        <button id="btnNext" class="btn small" title="Следующий уровень">&#9654;</button>
-      </div>
-      <button id="btnSound" class="btn">Звук: вкл</button>
+      <aside id="panel">
+        <div class="levelPlate">
+          <div class="levelLabel">Уровень</div>
+          <div id="levelNumber" class="levelNumber">1</div>
+        </div>
+        <div class="counter"><i class="icon cage"></i><span id="friends">0/0</span></div>
+        <div class="counter"><i class="icon steps"></i><span id="moves">0</span></div>
 
-      <div class="help">
-        <b>Стрелки / WASD</b> — ходить<br>
-        <b>Пробел</b> — поджечь динамит<br>
-        <b>Z</b> — отменить ход<br>
-        <b>R</b> — заново, <b>M</b> — звук<br>
-        <b>F11</b> — во весь экран
-      </div>
-    </aside>
+        <button id="btnUndo" class="plankBtn small"><kbd>Z</kbd>Отмена</button>
+        <button id="btnRestart" class="plankBtn small"><kbd>R</kbd>Заново</button>
+        <button id="btnLevels" class="plankBtn small">Уровни</button>
+        <button id="btnMenu" class="plankBtn small">Меню</button>
+        <button id="btnSound" class="plankBtn small">Звук: вкл</button>
 
+        <canvas id="panelLogo" width="320" height="115"></canvas>
+      </aside>
+    </section>
+
+    <!-- Сообщения поверх всего -->
     <div id="overlay" hidden>
       <div class="bigMessage">
-        <div id="overlayTitle" class="outlined">Ура!</div>
+        <div id="overlayTitle">Ура!</div>
         <div id="overlayText"></div>
         <div class="overlayButtons">
-          <button id="overlayBtn" class="btn">Дальше</button>
-          <button id="overlayBtn2" class="btn" hidden>Заново</button>
+          <button id="overlayBtn" class="plankBtn">Дальше</button>
+          <button id="overlayBtn2" class="plankBtn" hidden>Заново</button>
         </div>
       </div>
     </div>
@@ -63,7 +68,11 @@
   <script src="js/game.js"></script>
   <script src="js/sprites.js"></script>
   <script src="js/sfx.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/progress.js"></script>
   <script src="js/render.js"></script>
+  <script src="js/menu.js"></script>
+  <script src="js/levelselect.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

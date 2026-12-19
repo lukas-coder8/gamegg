@@ -10,7 +10,7 @@ function createWindow() {
     minWidth: 640,
     minHeight: 480,
     backgroundColor: '#3d8fd6',
-    title: 'Gamegg',
+    title: 'Лохматый подрыв',
     autoHideMenuBar: true,
     webPreferences: {
       contextIsolation: true,
