@@ -38,7 +38,7 @@
   const TNT_SPOTS = [
     [318, 630],
     [40, 652],
-    [430, 662],
+    [214, 584],
   ];
   // Прямоугольник надписи «ТНТ» относительно корпуса рубильника.
   const TNT_LABEL = { x: 6, y: 12, w: 34, h: 16 };
@@ -442,20 +442,6 @@
     beam(g, 338, 238, 24, 432, true, 21);
     beam(g, 598, 238, 24, 432, true, 22);
     beam(g, 320, 236, 320, 24, false, 23);
-    // верёвки между табличками
-    const lay = LAYOUTS[1];
-    g.strokeStyle = '#d8c090';
-    g.lineWidth = 3;
-    for (let i = 0; i < lay.length; i++) {
-      const top = i === 0 ? 258 : lay[i - 1].y + lay[i - 1].h - 8;
-      for (const rx of [lay[i].x + 30, lay[i].x + lay[i].w - 30]) {
-        g.beginPath();
-        g.moveTo(rx, top);
-        g.lineTo(rx, lay[i].y + 6);
-        g.stroke();
-      }
-    }
-
     // фонарь на камне
     g.fillStyle = '#6a6a72';
     g.beginPath();
@@ -622,27 +608,53 @@
     g.fillStyle = '#4a2a10';
     g.fill();
     g.stroke();
-    // старое объявление «Разыскивается»
     g.save();
-    g.translate(560, 600);
-    g.rotate(0.08);
-    g.fillStyle = '#e8dcb8';
-    g.fillRect(-36, -24, 72, 44);
-    g.fillStyle = '#5a4020';
-    g.font = `900 9px ${UI.FONT}`;
+    g.translate(790, 590);
+    g.rotate(-0.05);
+    g.fillStyle = 'rgba(0,0,0,0.35)';
+    g.fillRect(-58, -72, 124, 156);
+    g.fillStyle = '#e8dcb0';
+    g.fillRect(-62, -78, 124, 156);
+    const pr = seeded(77);
+    for (let i = 0; i < 160; i++) {
+      g.fillStyle = pr() < 0.5 ? 'rgba(150,110,60,0.25)' : 'rgba(255,250,220,0.3)';
+      g.fillRect(-62 + pr() * 124, -78 + pr() * 156, 2, 2);
+    }
+    g.strokeStyle = '#8a6a3a';
+    g.lineWidth = 2;
+    g.strokeRect(-56, -72, 112, 144);
+    g.strokeStyle = OUTLINE;
+    g.strokeRect(-62, -78, 124, 156);
+    g.fillStyle = '#5a2010';
     g.textAlign = 'center';
-    g.fillText('РАЗЫСКИВАЕТСЯ', 0, -10);
-    g.fillRect(-14, -4, 28, 18);
-    g.restore();
-
-    // рубильник под доской объявлений
-    plunger(g, ...TNT_SPOTS[2]);
-    g.strokeStyle = '#2a2a2a';
-    g.lineWidth = 3;
+    g.font = `900 11px ${UI.FONT}`;
+    g.fillText('РАЗЫСКИВАЕТСЯ', 0, -56);
+    g.fillStyle = '#c8b890';
+    g.fillRect(-38, -48, 76, 70);
+    g.strokeStyle = '#5a4020';
+    g.strokeRect(-38, -48, 76, 70);
+    g.save();
     g.beginPath();
-    g.moveTo(476, 686);
-    g.bezierCurveTo(520, 716, 580, 680, 640, 706);
-    g.stroke();
+    g.rect(-38, -48, 76, 70);
+    g.clip();
+    drawChar(g, 0, 40, 1.9, Sprites.HERO, { helmet: true });
+    g.fillStyle = 'rgba(120,80,30,0.25)';
+    g.fillRect(-38, -48, 76, 70);
+    g.restore();
+    g.fillStyle = '#5a2010';
+    g.font = `900 12px ${UI.FONT}`;
+    g.fillText('ФИТИЛЬ', 0, 38);
+    g.font = `900 9px ${UI.FONT}`;
+    g.fillText('НАГРАДА: 100 МОНЕТ', 0, 54);
+    g.strokeStyle = OUTLINE;
+    for (const [nx, ny] of [[-54, -70], [54, -70], [-54, 70], [54, 70]]) {
+      g.fillStyle = '#8a8a90';
+      g.beginPath();
+      g.arc(nx, ny, 3, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+    }
+    g.restore();
   }
 
   function liveNight(g, t) {
@@ -689,6 +701,11 @@
     // Фитиль крадётся за кустом, фонарик на каске светит
     const peek = Math.sin(t * 1.2) * 6;
     drawChar(g, 190 + peek, 622, 2.6, Sprites.HERO, { helmet: true, look: { x: 1, y: 0.2 } });
+    g.save();
+    g.translate(TNT_SPOTS[2][0] + peek, TNT_SPOTS[2][1]);
+    g.scale(0.8, 0.8);
+    plunger(g, 0, 0);
+    g.restore();
     const lamp = g.createRadialGradient(205 + peek, 497, 4, 205 + peek, 497, 60);
     lamp.addColorStop(0, 'rgba(255,250,200,0.7)');
     lamp.addColorStop(1, 'rgba(255,250,200,0)');

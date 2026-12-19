@@ -71,7 +71,13 @@
 
   // Глава, до которой дошёл игрок, — по ней выбирается вид меню.
   function reachedChapter() {
-    return chapterOf(current());
+    let last = -1;
+    for (let i = 0; i < LEVELS.length; i++) if (isDone(i)) last = i;
+    if (last < 0) return 0;
+    const ch = chapterOf(last);
+    const list = levelsOfChapter(ch);
+    if (list[list.length - 1] === last && ch + 1 < CHAPTERS.length) return ch + 1;
+    return ch;
   }
 
   function levelsOfChapter(ch) {
