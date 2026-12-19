@@ -4,6 +4,9 @@
   const { T } = Sprites;
   const MOVE_SPEED = 4.5; // клеток в секунду — спокойный шаг, а не бег
   const GRAVITY = 14; // клеток в секунду² — для осколков
+  // Большие карты уменьшаются целиком, но клетка не мельче 0,6 от обычной (около 29 px);
+  // если и так не влезает — камера едет за героем.
+  const MIN_SCALE = 0.6;
 
   class Renderer {
     constructor(canvas) {
@@ -18,6 +21,11 @@
       this.shake = 0;
       this.time = 0;
       this.walkPhase = 0;
+      this.scale = 1;
+      // Поле уровней нового вида рисуется целиком в отдельный холст и обновляется,
+      // только когда меняются клетки (мостик, сломанная решётка).
+      this.terrain = null;
+      this.terrainKey = null;
     }
 
     // Мгновенно поставить всех на их места (после загрузки или отмены хода).
@@ -27,6 +35,25 @@
       for (const o of state.objects) this.pos.set(o.id, { x: o.x, y: o.y });
       this.effects = [];
       this.shake = 0;
+      this.terrainKey = null;
+    }
+
+    // Поле нового уровня: земля, вода, изгородь, решётки — по текущим клеткам.
+    terrainFor(state) {
+      const key = state.tilesVersion + '|' + state.w + 'x' + state.h;
+      if (this.terrainKey === key && this.terrainState === state) return this.terrain;
+      const S = Terrain.S;
+      const c = this.terrain && this.terrain.width === state.w * S && this.terrain.height === state.h * S
+        ? this.terrain
+        : Terrain.canvas(state.w * S, state.h * S);
+      c.getContext('2d').clearRect(0, 0, c.width, c.height);
+      const skip = {};
+      for (let i = 1; i <= 9; i++) skip[String(i)] = () => {}; // друзей рисуем отдельно
+      Terrain.render(c, Game.terrainMap(state), { draw: skip });
+      this.terrain = c;
+      this.terrainKey = key;
+      this.terrainState = state;
+      return c;
     }
 
     // ---------- Эффекты ----------
@@ -34,7 +61,7 @@
     // Реакция на события из Game.tick.
     spawn(ev) {
       for (const b of ev.explosions) {
-        this.effects.push({ kind: 'blast', x: b.x, y: b.y, t: 0, life: 0.7 });
+        this.effects.push({ kind: 'blast', x: b.x, y: b.y, shape: b.shape, t: 0, life: 0.7 });
         for (let i = 0; i < 7; i++) {
           this.effects.push({
             kind: 'smoke',
@@ -51,6 +78,7 @@
         this.shake = Math.max(this.shake, 0.4);
       }
       for (const b of ev.bricks) this.debris(b.x, b.y, 6, ['#c4572a', '#8e3a18', '#e08850']);
+      for (const b of ev.gates || []) this.debris(b.x, b.y, 8, ['#4a4c54', '#b8bcc6', '#e0b020']);
       for (const c of ev.destroyed) this.debris(c.x, c.y, 8, ['#a86e34', '#6b3f15', '#7d7f84']);
       for (const f of ev.freed) {
         this.debris(f.x, f.y, 6, ['#6c7079', '#b9bdc6', '#e0b020']);
@@ -66,6 +94,27 @@
             life: 1,
           });
         }
+      }
+    }
+
+    // Предмет упал в воду: круги и брызги.
+    splash(x, y) {
+      this.effects.push({ kind: 'splash', x, y, t: 0, life: 0.7 });
+      this.debris(x, y, 6, ['#b8e0ff', '#6ab0f0', '#ffffff']);
+    }
+
+    // Подобрал монетку или кристалл: звёздочки.
+    collected(item) {
+      for (let i = 0; i < 5; i++) {
+        this.effects.push({
+          kind: 'star',
+          x: item.x + (Math.random() - 0.5) * 0.6,
+          y: item.y,
+          vx: (Math.random() - 0.5) * 1.5,
+          vy: -1.2 - Math.random(),
+          t: 0,
+          life: 0.7,
+        });
       }
     }
 
@@ -160,21 +209,43 @@
         g.translate(Math.round((Math.random() - 0.5) * k), Math.round((Math.random() - 0.5) * k));
       }
 
+      // Масштаб: уровень целиком в поле, если влезает; иначе — камера за героем.
+      const lw = state.w * T;
+      const lh = state.h * T;
+      const k = Math.max(MIN_SCALE, Math.min(1, this.viewW / lw, this.viewH / lh));
+      this.scale = k;
+      g.scale(k, k);
+      const vw = this.viewW / k;
+      const vh = this.viewH / k;
+      const hp = this.pos.get('hero') || state.hero;
+      const place = (view, size, at) =>
+        size <= view ? Math.floor((view - size) / 2) : Math.round(clamp(view / 2 - (at + 0.5) * T, view - size, 0));
       // Уровень по центру поля, вокруг — заросли (с запасом под тряску).
-      const ox = Math.floor((this.viewW - state.w * T) / 2);
-      const oy = Math.floor((this.viewH - state.h * T) / 2);
+      const ox = place(vw, lw, hp.x);
+      const oy = place(vh, lh, hp.y);
       this.ox = ox;
       this.oy = oy;
 
-      for (let y = -Math.ceil(oy / T) - 1; y * T + oy < this.viewH + T; y++) {
-        for (let x = -Math.ceil(ox / T) - 1; x * T + ox < this.viewW + T; x++) {
+      for (let y = -Math.ceil(oy / T) - 1; y * T + oy < vh + T; y++) {
+        for (let x = -Math.ceil(ox / T) - 1; x * T + ox < vw + T; x++) {
           const tile = Game.tileAt(state, x, y);
           const px = ox + x * T;
           const py = oy + y * T;
           if (tile === 'void') g.drawImage(sp.void[hash(x, y) % 4], px, py);
+          else if (!state.classic) continue; // поле нового вида рисуется целиком ниже
           else if (tile === 'stone') g.drawImage(sp.stone[hash(x, y) % 2], px, py);
           else if (tile === 'brick') g.drawImage(sp.brick, px, py);
           else g.drawImage(sp.grass[grassVariant(x, y)], px, py);
+        }
+      }
+      if (!state.classic) {
+        g.drawImage(this.terrainFor(state), ox, oy, lw, lh);
+        // монетки и кристаллы лежат на земле и чуть покачиваются
+        for (const it of state.items) {
+          const bob = Math.sin(this.time * 3 + it.x + it.y) * 1.5;
+          inCell36(g, ox + it.x * T, oy + it.y * T + bob, (gg) =>
+            it.type === 'coin' ? Terrain.drawCoin(gg, 0, 0) : Terrain.drawGem(gg, 0, 0)
+          );
         }
       }
 
@@ -191,6 +262,14 @@
         const py = Math.round(oy + p.y * T);
         if (o.kind === 'freed') {
           this.drawFreed(g, px, py, o);
+          continue;
+        }
+        if (o.type === 'log') {
+          inCell36(g, px, py, (gg) => Terrain.drawLog(gg, 0, 0, false));
+          continue;
+        }
+        if (o.type === 'cage' && o.kind !== 'old') {
+          this.drawFriend(g, px, py, o);
           continue;
         }
         drawShadow(g, px + T / 2, py + T - 5, o.type === 'hero' ? 15 : 18);
@@ -268,6 +347,18 @@
       Sprites.drawFurball(g, 0, 0, friend, { armsUp: true, wave: this.time * 6 + o.id });
       g.restore();
       g.drawImage(this.sprites.cageBars, px, py);
+    }
+
+    // Друг в железной клетке или в загоне за решёткой — машет лапами «спасите».
+    drawFriend(g, px, py, o) {
+      const friend = Sprites.FRIENDS[o.friend % Sprites.FRIENDS.length];
+      const wave = this.time * 6 + o.id;
+      if (o.kind === 'iron') {
+        inCell36(g, px, py, (gg) => Terrain.drawIronCage(gg, 0, 0, friend, wave));
+        return;
+      }
+      drawShadow(g, px + T / 2, py + T - 5, 14);
+      Sprites.drawFurball(g, px + T / 2, py + T - 4, friend, { armsUp: true, wave });
     }
 
     // Освобождённый друг радостно прыгает и исчезает.
@@ -352,7 +443,12 @@
           // вспышка на всю зону 3×3
           if (p < 0.3) {
             g.fillStyle = `rgba(255,240,160,${0.5 * (1 - p / 0.3)})`;
-            g.fillRect(cx - T * 1.5, cy - T * 1.5, T * 3, T * 3);
+            if (e.shape === 'cross') {
+              g.fillRect(cx - T * 1.5, cy - T / 2, T * 3, T);
+              g.fillRect(cx - T / 2, cy - T * 1.5, T, T * 3);
+            } else {
+              g.fillRect(cx - T * 1.5, cy - T * 1.5, T * 3, T * 3);
+            }
           }
           const r = T * 2.1 * (1 - Math.pow(1 - p, 3));
           const grd = g.createRadialGradient(cx, cy, 0, cx, cy, r);
@@ -364,6 +460,16 @@
           g.beginPath();
           g.arc(cx, cy, r, 0, Math.PI * 2);
           g.fill();
+        } else if (e.kind === 'splash') {
+          // расходящиеся круги на воде
+          g.strokeStyle = `rgba(220,240,255,${1 - p})`;
+          g.lineWidth = 2;
+          for (const r0 of [0, 0.35]) {
+            const r = T * (0.15 + (p + r0) * 0.5);
+            g.beginPath();
+            g.ellipse(cx, cy + 4, r, r * 0.5, 0, 0, Math.PI * 2);
+            g.stroke();
+          }
         } else if (e.kind === 'debris') {
           g.save();
           g.translate(cx, cy);
@@ -379,6 +485,19 @@
         }
       }
     }
+  }
+
+  function clamp(v, a, b) {
+    return Math.max(a, Math.min(b, v));
+  }
+
+  // Рисунки поля нового вида сделаны под клетку 36 px — растягиваем их под клетку игры.
+  function inCell36(g, px, py, draw) {
+    g.save();
+    g.translate(px, py);
+    g.scale(T / Terrain.S, T / Terrain.S);
+    draw(g);
+    g.restore();
   }
 
   function approach(v, target, step) {

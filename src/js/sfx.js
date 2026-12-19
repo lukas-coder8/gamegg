@@ -78,6 +78,15 @@
       noiseBurst({ dur: 1.2, from: 1800, to: 60, vol: 1.6 });
       tone({ freq: 90, to: 30, dur: 0.6, type: 'sine', vol: 0.9 });
     },
+    collect() {
+      // звонкое «дзынь» монетки
+      tone({ freq: 988, dur: 0.07, type: 'square', vol: 0.12 });
+      tone({ freq: 1319, dur: 0.16, type: 'square', vol: 0.12, delay: 0.06 });
+    },
+    splash() {
+      noiseBurst({ dur: 0.35, from: 1200, to: 250, type: 'bandpass', vol: 0.8, q: 1.5 });
+      tone({ freq: 420, to: 180, dur: 0.15, type: 'sine', vol: 0.2 });
+    },
     freed() {
       // весёлое «ура» — короткая восходящая мелодия
       [523, 659, 784].forEach((f, i) =>
