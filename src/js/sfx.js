@@ -68,10 +68,11 @@
     bump() {
       tone({ freq: 110, to: 80, dur: 0.08, type: 'triangle', vol: 0.2 });
     },
-    light() {
-      // чирк спичкой и шипение фитиля
-      noiseBurst({ dur: 0.08, from: 3000, to: 1500, type: 'bandpass', vol: 0.8, q: 2 });
-      noiseBurst({ dur: 0.5, from: 6000, to: 4000, type: 'highpass', vol: 0.25 });
+    detonate() {
+      // ручка с лязгом уходит вниз, по проводам трещит искра
+      tone({ freq: 160, to: 70, dur: 0.12, type: 'square', vol: 0.25 });
+      noiseBurst({ dur: 0.06, from: 2500, to: 900, type: 'bandpass', vol: 0.7, q: 3 });
+      noiseBurst({ dur: 0.4, from: 7000, to: 5000, type: 'highpass', vol: 0.2 });
     },
     explosion() {
       noiseBurst({ dur: 1.2, from: 1800, to: 60, vol: 1.6 });

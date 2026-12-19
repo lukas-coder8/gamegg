@@ -252,6 +252,41 @@
     g.stroke();
   }
 
+  // Подрывной ящик «ТНТ» (без ручки: ручку рисует render.js,
+  // потому что она опускается при нажатии).
+  function drawDetonator(g) {
+    const x = 6;
+    const y = 22;
+    const w = T - 12;
+    const h = 22;
+    g.fillStyle = '#b62a14';
+    g.fillRect(x, y, w, h);
+    g.fillStyle = '#e4583a';
+    g.fillRect(x, y, w, 3);
+    g.fillStyle = '#7a1a0a';
+    g.fillRect(x, y + h - 3, w, 3);
+    // заклёпки
+    g.fillStyle = '#e8c070';
+    for (const [rx, ry] of [[x + 3, y + 5], [x + w - 5, y + 5], [x + 3, y + h - 6], [x + w - 5, y + h - 6]]) {
+      g.fillRect(rx, ry, 2, 2);
+    }
+    // гнездо ручки
+    g.fillStyle = '#2c2c32';
+    g.fillRect(T / 2 - 5, y - 2, 10, 4);
+    g.strokeStyle = OUTLINE;
+    g.lineWidth = 2;
+    g.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+    // надпись
+    g.font = '900 11px "Arial Black", Arial, sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.lineWidth = 3;
+    g.strokeStyle = OUTLINE;
+    g.strokeText('ТНТ', T / 2, y + h / 2 + 1);
+    g.fillStyle = '#ffd23a';
+    g.fillText('ТНТ', T / 2, y + h / 2 + 1);
+  }
+
   // Клетка рисуется в два слоя: пол позади друга и прутья перед ним,
   // чтобы друг внутри мог шевелиться.
   function drawCageBack(g) {
@@ -536,6 +571,7 @@
       void: [0, 1, 2, 3].map((v) => tile((g) => drawVoid(g, v), 22, v + 31)),
       crate: tile(drawCrate, 22, 41),
       dynamite: tile(drawDynamite, 14, 51),
+      detonator: tile(drawDetonator, 10, 81),
       cageBack: tile(drawCageBack, 16, 61),
       cageBars: tile(drawCageBars, 10, 71),
     };

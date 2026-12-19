@@ -56,9 +56,10 @@
       'Как играть',
       'Друзья заперты в клетках — освободи их всех!\n\n' +
         'Стрелки или WASD — ходить и толкать ящики и динамит.\n' +
-        'Пробел — поджечь динамит перед собой. Фитиль горит 3 секунды.\n' +
+        'Расставь динамит у клеток, потом подойди к ящику «ТНТ»\n' +
+        'и толкни его ручку (или нажми пробел) — взорвутся ВСЕ шашки разом.\n' +
         'Взрыв ломает кирпич, ящики и клетки вокруг шашки. Каменные стены не ломаются.\n' +
-        'Отбегай подальше — взрыв опасен и для тебя!\n\n' +
+        'Не стой рядом с динамитом — взрыв опасен и для тебя!\n\n' +
         'Z — отменить ход, R — заново, M — звук, F11 — во весь экран.',
       [['Понятно', hideOverlay]]
     );
@@ -113,7 +114,8 @@
   function checkEnd(dt) {
     if (finished) return;
     const won = Game.isWon(state);
-    if (!won && !state.lost) return;
+    const stuck = Game.isStuck(state);
+    if (!won && !state.lost && !stuck) return;
     // Ждём, пока закончатся взрывы и прыжки, и ещё чуть-чуть.
     if (renderer.isBusy() || Game.hasLitDynamite(state)) return;
     endTimer += dt;
@@ -122,7 +124,13 @@
     finished = true;
     if (state.lost) {
       Sfx.lose();
-      showOverlay('Бабах!', 'Фитиль попал под взрыв. Отбегай подальше от динамита!', [
+      showOverlay('Бабах!', 'Фитиль попал под взрыв. Не стой рядом с динамитом!', [
+        ['Отменить ход', doUndo],
+        ['Заново', () => startLevel(levelIndex)],
+      ]);
+    } else if (stuck) {
+      Sfx.lose();
+      showOverlay('Ой!', 'Динамит кончился, а друзья ещё сидят в клетках.\nРасставь шашки по-другому.', [
         ['Отменить ход', doUndo],
         ['Заново', () => startLevel(levelIndex)],
       ]);
@@ -199,7 +207,7 @@
       case 'Space':
       case 'KeyE':
         e.preventDefault();
-        queued = 'light';
+        queued = 'use';
         break;
       case 'KeyZ':
       case 'Backspace':
@@ -249,16 +257,15 @@
     updateHud();
   }
 
-  // Одно действие героя: шаг или поджог.
+  // Одно действие героя: шаг или нажатие на подрывной ящик.
   function act(action) {
-    if (action === 'light') {
-      if (Game.light(state)) {
-        Sfx.light();
-        updateHud();
-      }
+    const res = action === 'use' ? { detonated: Game.use(state) } : Game.tryMove(state, action);
+    if (res.detonated) {
+      Sfx.detonate();
+      renderer.detonated(state);
+      updateHud();
       return;
     }
-    const res = Game.tryMove(state, action);
     if (res.moved) {
       if (res.pushed) Sfx.push();
       else Sfx.step();

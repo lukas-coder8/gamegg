@@ -1,5 +1,5 @@
 // Отрисовка игрового поля, плавная анимация перемещений и эффекты:
-// искры фитиля, взрывы, дым, осколки, тряска экрана, радость освобождённых.
+// искры по проводам, взрывы, дым, осколки, тряска экрана, радость освобождённых.
 (function () {
   const { T } = Sprites;
   const MOVE_SPEED = 4.5; // клеток в секунду — спокойный шаг, а не бег
@@ -66,6 +66,16 @@
             life: 1,
           });
         }
+      }
+    }
+
+    // Нажали на ручку: от ящика к каждой шашке бежит искра по проводу.
+    detonated(state) {
+      const det = state.objects.find((o) => o.type === 'detonator' && o.pressed);
+      if (!det) return;
+      for (const o of state.objects) {
+        if (o.type !== 'dynamite') continue;
+        this.effects.push({ kind: 'zap', x: det.x, y: det.y, tx: o.x, ty: o.y, t: 0, life: 0.45 });
       }
     }
 
@@ -186,6 +196,7 @@
         drawShadow(g, px + T / 2, py + T - 5, o.type === 'hero' ? 15 : 18);
         if (o.type === 'crate') g.drawImage(sp.crate, px, py);
         else if (o.type === 'dynamite') this.drawDynamite(g, px, py, o);
+        else if (o.type === 'detonator') this.drawDetonator(g, px, py, o);
         else if (o.type === 'cage') this.drawCage(g, px, py, o);
         else if (o.type === 'hero') this.drawHero(g, px, py, state);
       }
@@ -219,9 +230,28 @@
         g.fillRect(sx + (Math.random() - 0.5) * 12, sy + (Math.random() - 0.5) * 10, 1, 1);
       }
 
-      // Обратный отсчёт над шашкой.
-      outlinedText(g, String(Math.max(1, Math.ceil(o.fuse))), px + T / 2 - 6, py - 4, 16,
-        o.fuse < 1 ? '#ff4a2a' : '#ffe040');
+    }
+
+    // Подрывной ящик «ТНТ»: ручка вверху, при нажатии уходит вниз.
+    drawDetonator(g, px, py, o) {
+      g.drawImage(this.sprites.detonator, px, py);
+      const down = o.pressed ? 9 : 0;
+      const cx = px + T / 2;
+      const top = py + 6 + down;
+      // шток
+      g.fillStyle = '#3a3a40';
+      g.fillRect(cx - 2, top, 4, 16 - down);
+      g.fillStyle = '#8a8a94';
+      g.fillRect(cx - 2, top, 1, 16 - down);
+      // перекладина-ручка
+      g.fillStyle = '#5a5a62';
+      g.fillRect(cx - 12, top - 3, 24, 6);
+      g.fillStyle = '#9a9aa4';
+      g.fillRect(cx - 12, top - 3, 24, 2);
+      g.strokeStyle = '#1e140c';
+      g.lineWidth = 1.5;
+      g.strokeRect(cx - 12, top - 3, 24, 6);
+      g.strokeRect(cx - 2, top + 3, 4, 13 - down);
     }
 
     // Клетка: пол, друг внутри машет лапами, прутья поверх.
@@ -286,7 +316,30 @@
         const cy = oy + e.y * T + T / 2;
         const p = e.t / e.life;
 
-        if (e.kind === 'smoke') {
+        if (e.kind === 'zap') {
+          // искра бежит по проводу от ящика к шашке
+          const tx = ox + e.tx * T + T / 2;
+          const ty = oy + e.ty * T + T / 2;
+          g.strokeStyle = 'rgba(40,30,20,0.6)';
+          g.lineWidth = 2;
+          g.setLineDash([4, 3]);
+          g.beginPath();
+          g.moveTo(cx, cy);
+          g.lineTo(tx, ty);
+          g.stroke();
+          g.setLineDash([]);
+          const k = Math.min(1, p * 1.1);
+          const sx = cx + (tx - cx) * k;
+          const sy = cy + (ty - cy) * k;
+          const grd = g.createRadialGradient(sx, sy, 0, sx, sy, 9);
+          grd.addColorStop(0, 'rgba(255,255,220,1)');
+          grd.addColorStop(0.4, 'rgba(255,210,50,0.9)');
+          grd.addColorStop(1, 'rgba(255,90,0,0)');
+          g.fillStyle = grd;
+          g.beginPath();
+          g.arc(sx, sy, 9, 0, Math.PI * 2);
+          g.fill();
+        } else if (e.kind === 'smoke') {
           g.fillStyle = `rgba(90,85,80,${0.55 * (1 - p)})`;
           g.beginPath();
           g.arc(cx, cy, e.r * (0.6 + p), 0, Math.PI * 2);
