@@ -697,3 +697,12 @@ body.edBusy #editorScreen .edBtn, body.edBusy #edExit { pointer-events: none; op
   font-style: normal;
 }
 .lvlEdit:hover { filter: brightness(1.2); }
+
+#loadCanvas {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  width: 960px;
+  height: 720px;
+  transition: opacity 0.6s;
+}

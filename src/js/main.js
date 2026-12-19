@@ -466,9 +466,12 @@
 
   fit();
   // Сначала подгружаем записанные уровни и черновики, потом показываем меню.
+  Loading.start();
   LevelStore.init().then(() => {
     editor = new Editor({ ask, play: startTest, exit: () => showScreen('menu') });
-    showScreen('menu');
-    requestAnimationFrame(frame);
+    Loading.finish(() => {
+      showScreen('menu');
+      requestAnimationFrame(frame);
+    });
   });
 })();
