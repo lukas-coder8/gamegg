@@ -176,6 +176,12 @@ html, body {
   height: 24px;
   background: var(--iconStar);
 }
+.lvl.medal1::after, .lvl.medal2::after, .lvl.medal3::after { width: 30px; height: 40px; top: -14px; background-size: 100% 100%; }
+.lvl.medal1::after { background-image: var(--medal1); }
+.lvl.medal2::after { background-image: var(--medal2); }
+.lvl.medal3::after { background-image: var(--medal3); }
+#overlayMedal { display: block; margin: -6px auto 4px; }
+#overlayMedal[hidden] { display: none; }
 .soon {
   grid-column: 1 / -1;
   padding-top: 120px;

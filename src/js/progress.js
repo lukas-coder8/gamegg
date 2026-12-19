@@ -46,11 +46,20 @@
     return DEV_ALL_OPEN || i === 0 || isDone(i) || isDone(i - 1);
   }
 
-  function markDone(i, moves) {
+  function markDone(i, moves, medal) {
     const n = nameOf(i);
     if (n == null) return;
     if (data.best[n] == null || moves < data.best[n]) data.best[n] = moves;
+    data.medals = data.medals || {};
+    if (medal && (data.medals[n] || 0) < medal) data.medals[n] = medal;
     save();
+  }
+
+  function medalFor(s) {
+    if (!s.friendsTotal || s.friendsFreed < s.friendsTotal) return 0;
+    const coins = s.coins >= s.coinsTotal;
+    const gems = s.gems >= s.gemsTotal;
+    return coins && gems ? 3 : coins || gems ? 2 : 1;
   }
 
   // С какого уровня продолжать: первый открытый и ещё не пройденный.
@@ -100,6 +109,8 @@
     current,
     chapterOf,
     reachedChapter,
+    medalFor,
+    medal: (i) => (data.medals && data.medals[nameOf(i)]) || 0,
     levelsOfChapter,
     best: (i) => data.best[nameOf(i)],
     reset,

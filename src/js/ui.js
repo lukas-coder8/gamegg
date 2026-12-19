@@ -446,7 +446,38 @@
 
   const logo = buildLogo();
 
+  const MEDAL = [null, ['#e09a5a', '#a8602a', '#ffd0a0'], ['#d8dce4', '#8a909c', '#ffffff'], ['#ffd040', '#c08a10', '#fff6b0']];
+  function drawMedal(g, cx, cy, r, kind) {
+    const [base, dark, light] = MEDAL[kind];
+    g.save();
+    g.lineJoin = 'round';
+    for (const [dx, col] of [[-1, '#c83020'], [1, '#2a6ad0']]) {
+      g.fillStyle = '#2a1404';
+      g.beginPath(); g.moveTo(cx + dx * r * 0.15, cy - r * 0.6); g.lineTo(cx + dx * r * 0.75, cy - r * 1.9); g.lineTo(cx + dx * r * 0.15 + dx * r * 0.7, cy - r * 1.9); g.lineTo(cx + dx * r * 0.55, cy - r * 0.6); g.closePath(); g.fill();
+      g.fillStyle = col;
+      g.beginPath(); g.moveTo(cx + dx * r * 0.22, cy - r * 0.7); g.lineTo(cx + dx * r * 0.8, cy - r * 1.8); g.lineTo(cx + dx * r * 1.15, cy - r * 1.8); g.lineTo(cx + dx * r * 0.5, cy - r * 0.7); g.closePath(); g.fill();
+    }
+    g.fillStyle = '#2a1404';
+    g.beginPath(); g.arc(cx, cy, r + 2, 0, Math.PI * 2); g.fill();
+    const gr = g.createRadialGradient(cx - r * 0.35, cy - r * 0.35, r * 0.1, cx, cy, r);
+    gr.addColorStop(0, light); gr.addColorStop(0.45, base); gr.addColorStop(1, dark);
+    g.fillStyle = gr;
+    g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = dark; g.lineWidth = Math.max(1, r * 0.12);
+    g.beginPath(); g.arc(cx, cy, r * 0.72, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = light;
+    g.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + (i * Math.PI) / 5, rr = i % 2 ? r * 0.22 : r * 0.5;
+      g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
+    }
+    g.closePath(); g.fill();
+    g.strokeStyle = dark; g.lineWidth = 1; g.stroke();
+    g.restore();
+  }
+
   window.UI = {
+    drawMedal,
     FONT,
     plank,
     darkWood,

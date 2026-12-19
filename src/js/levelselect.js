@@ -42,7 +42,8 @@
       for (const i of list) {
         const b = document.createElement('button');
         const open = Progress.isUnlocked(i);
-        b.className = 'lvl' + (open ? '' : ' locked') + (Progress.isDone(i) ? ' done' : '');
+        const medal = Progress.medal(i);
+        b.className = 'lvl' + (open ? '' : ' locked') + (Progress.isDone(i) ? ' done' : '') + (medal ? ' medal' + medal : '');
         b.innerHTML = open ? `<span>${i + 1}</span>` : '';
         b.title = open ? LEVELS[i].name : 'Сначала пройди предыдущий уровень';
         if (open) b.onclick = () => this.onPick(i);

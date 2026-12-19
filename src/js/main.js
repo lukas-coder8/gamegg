@@ -29,6 +29,21 @@
     document.documentElement.style.setProperty(name, `url(${c.toDataURL()})`);
   }
 
+  for (let m = 1; m <= 3; m++) {
+    const c = Terrain.canvas(60, 80);
+    UI.drawMedal(c.getContext('2d'), 30, 52, 24, m);
+    document.documentElement.style.setProperty('--medal' + m, `url(${c.toDataURL()})`);
+  }
+  const MEDAL_NAME = ['', 'Бронзовая медаль', 'Серебряная медаль', 'Золотая медаль'];
+  function showMedal(m) {
+    const c = $('overlayMedal');
+    c.hidden = !m;
+    if (!m) return;
+    const g = c.getContext('2d');
+    g.clearRect(0, 0, c.width, c.height);
+    UI.drawMedal(g, 45, 70, 32, m);
+  }
+
   // Маленький логотип на игровой панели.
   $('panelLogo').getContext('2d').drawImage(UI.logo.canvas, 0, 0, 320, 115);
 
@@ -167,7 +182,8 @@
   // ---------- Сообщения ----------
 
   // buttons: [[текст, действие], ...] — одна или две кнопки.
-  function showOverlay(title, text, buttons) {
+  function showOverlay(title, text, buttons, medal) {
+    showMedal(medal || 0);
     $('overlayTitle').textContent = title;
     $('overlayText').textContent = text;
     const [b1, b2] = buttons;
@@ -218,22 +234,26 @@
         ['Заново', restart],
       ]);
     } else if (testLevel) {
-      // проба из редактора: прогресс и звёзды не записываются
+      const medal = Progress.medalFor(state);
       Sfx.win();
-      showOverlay('Ура!', 'Все друзья на свободе!' + treasureText(), [
+      if (Sfx.medal) Sfx.medal(medal);
+      showOverlay('Ура!', 'Все друзья на свободе!' + treasureText() + '\n' + MEDAL_NAME[medal] + '.', [
         ['В редактор', backToEditor],
         ['Заново', restart],
-      ]);
+      ], medal);
     } else {
+      const medal = Progress.medalFor(state);
       Sfx.win();
-      Progress.markDone(levelIndex, state.moves);
+      if (Sfx.medal) Sfx.medal(medal);
+      Progress.markDone(levelIndex, state.moves, medal);
       const last = levelIndex === LEVELS.length - 1;
       showOverlay(
         'Ура!',
         (last
           ? `Все друзья на свободе!\nЭто последний уровень — новые скоро будут!`
-          : `Все друзья на свободе!`) + treasureText(),
-        [last ? ['В меню', () => showScreen('menu')] : ['Дальше', () => startLevel(levelIndex + 1)]]
+          : `Все друзья на свободе!`) + treasureText() + '\n' + MEDAL_NAME[medal] + '.',
+        [last ? ['В меню', () => showScreen('menu')] : ['Дальше', () => startLevel(levelIndex + 1)]],
+        medal
       );
     }
   }
