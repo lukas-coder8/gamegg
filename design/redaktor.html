@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Макет: Генерация уровня — Лохматый подрыв</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 18px;
+    background: #2a1a0e radial-gradient(ellipse at 50% 0, #4a2e16 0, #2a1a0e 70%);
+    color: #fff3d0;
+    font: bold 15px "Trebuchet MS", Verdana, sans-serif;
+    user-select: none;
+  }
+  .title {
+    font: 900 28px "Arial Black", Arial, sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    text-shadow: -2px -2px 0 #2a1404, 2px -2px 0 #2a1404, -2px 2px 0 #2a1404, 2px 2px 0 #2a1404, 0 4px 0 rgba(0,0,0,.45);
+  }
+  .note { color: #e8d2a0; font-weight: normal; margin: 4px 0 14px; max-width: 1200px; line-height: 1.4; }
+
+  /* Деревянная доска — общий вид панелей и кнопок */
+  .wood {
+    background:
+      repeating-linear-gradient(0deg, rgba(0,0,0,.07) 0 2px, transparent 2px 9px),
+      linear-gradient(#b47a3c, #7a4a1c);
+    border: 3px solid #1e140c;
+    border-radius: 8px;
+    box-shadow: inset 0 2px 0 rgba(255,220,160,.35), inset 0 -3px 0 rgba(0,0,0,.25), 0 5px 0 rgba(0,0,0,.4);
+  }
+  .dark {
+    background: linear-gradient(#5a3616, #3a2210);
+    border: 3px solid #1e140c;
+    border-radius: 6px;
+    box-shadow: inset 0 3px 6px rgba(0,0,0,.5);
+  }
+  .txt { color: #fff3d0; text-shadow: -1px -1px 0 #2a1404, 1px -1px 0 #2a1404, -1px 1px 0 #2a1404, 1px 1px 0 #2a1404, 0 2px 0 rgba(0,0,0,.5); }
+  button.btn {
+    font: 900 14px "Trebuchet MS", Verdana, sans-serif;
+    padding: 7px 12px;
+    cursor: pointer;
+    color: #fff3d0;
+    text-shadow: -1px -1px 0 #2a1404, 1px -1px 0 #2a1404, -1px 1px 0 #2a1404, 1px 1px 0 #2a1404;
+  }
+  button.btn:hover { filter: brightness(1.12); }
+  button.btn:active { transform: translateY(2px); box-shadow: inset 0 2px 0 rgba(255,220,160,.35), 0 2px 0 rgba(0,0,0,.4); }
+  button.btn.green { background: linear-gradient(#7cc33e, #3f7a16); }
+  button.btn.red { background: linear-gradient(#d85a3a, #8a2a14); }
+  button.btn.on { background: linear-gradient(#ffcf4a, #c0821a); color: #3a1e06; text-shadow: 0 1px 0 rgba(255,255,255,.4); }
+
+  .layout { display: grid; grid-template-columns: 230px minmax(0, 900px) 250px; gap: 16px; align-items: start; }
+
+  /* Левая панель — палитра элементов */
+  .palette { padding: 10px; }
+  .group { margin-bottom: 10px; }
+  .group h3 { margin: 0 0 6px; font-size: 14px; text-transform: uppercase; letter-spacing: .5px; }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .tile {
+    position: relative;
+    aspect-ratio: 1;
+    padding: 0;
+    cursor: pointer;
+    border: 3px solid #1e140c;
+    border-radius: 6px;
+    background: #3a2210;
+    overflow: hidden;
+  }
+  .tile canvas { width: 100%; height: 100%; display: block; }
+  .tile:hover { outline: 3px solid #ffe08a; outline-offset: -1px; }
+  .tile.sel { outline: 4px solid #ffcf4a; outline-offset: -2px; box-shadow: 0 0 12px #ffcf4a; }
+  .tile .key {
+    position: absolute; right: 2px; bottom: 1px;
+    font-size: 11px; color: #fff3d0;
+    text-shadow: -1px -1px 0 #000, 1px 1px 0 #000;
+  }
+  .hint { margin-top: 6px; padding: 8px; font-weight: normal; font-size: 13px; line-height: 1.35; color: #f0dcb0; }
+  .hint b { color: #ffe08a; }
+
+  /* Центр — поле */
+  .toolbar { display: flex; gap: 6px; align-items: center; padding: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+  .toolbar .sep { width: 3px; height: 28px; background: #1e140c; opacity: .5; margin: 0 4px; }
+  .boardwrap { position: relative; padding: 12px; }
+  .boardwrap canvas { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; border: 3px solid #1e140c; cursor: crosshair; }
+  #over { position: absolute; left: 12px; top: 12px; width: calc(100% - 24px) !important; border-color: transparent !important; pointer-events: none; }
+  .status { margin-top: 8px; padding: 6px 10px; font-weight: normal; font-size: 13px; display: flex; justify-content: space-between; }
+
+  /* Правая панель — уровень и проверка */
+  .side { display: flex; flex-direction: column; gap: 12px; }
+  .side .wood { padding: 10px; }
+  .side h3 { margin: 0 0 8px; font-size: 15px; text-transform: uppercase; }
+  label.f { display: block; font-size: 13px; margin: 6px 0 3px; }
+  input.f, select.f {
+    width: 100%;
+    font: bold 15px "Trebuchet MS", Verdana, sans-serif;
+    color: #fff3d0;
+    padding: 6px 8px;
+    background: #2e1a0a;
+    border: 3px solid #1e140c;
+    border-radius: 5px;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,.6);
+  }
+  .checks { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+  .checks li { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+  .checks .m {
+    flex: none; width: 20px; height: 20px; border-radius: 50%;
+    border: 2px solid #1e140c; display: grid; place-items: center; font-size: 13px; color: #fff;
+  }
+  .checks .ok .m { background: radial-gradient(circle at 35% 30%, #b6f07a, #3f8a16); }
+  .checks .bad .m { background: radial-gradient(circle at 35% 30%, #ff9a7a, #b0281a); }
+  .checks .opt .m { background: radial-gradient(circle at 35% 30%, #ffe08a, #b07a10); }
+  .checks .v { margin-left: auto; color: #ffe08a; }
+  .btncol { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .btncol .wide { grid-column: span 2; }
+  .saved { display: flex; flex-direction: column; gap: 5px; max-height: 150px; overflow: auto; }
+  .saved div { padding: 5px 8px; font-size: 13px; cursor: pointer; display: flex; justify-content: space-between; }
+  .saved div:hover { filter: brightness(1.2); }
+  .saved span { color: #d8c090; font-weight: normal; }
+
+  .toast {
+    position: fixed; left: 50%; top: 26px; transform: translate(-50%, -120px);
+    padding: 12px 22px; font-size: 18px; transition: transform .25s; z-index: 5;
+  }
+  .toast.show { transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<div class="title">Макет: вкладка «Генерация уровня»</div>
+<p class="note">Набросок редактора. Слева выбираешь элемент, на поле рисуешь левой кнопкой мыши, правой — стираешь (ставит тропинку). Цифры 1–9 и буквы — горячие клавиши.
+  Справа — название, глава и проверка уровня. «Сохранить» кладёт уровень в список (в макете — в память браузера) и показывает карту символами, как в <code>levels.js</code>.
+  Кнопки «Проверить решение» и «Сыграть» здесь только для вида — их подключит чат логики.</p>
+
+<div class="layout">
+  <!-- Палитра -->
+  <div class="wood palette" id="palette"></div>
+
+  <!-- Поле -->
+  <div>
+    <div class="wood toolbar">
+      <button class="btn wood on" data-tool="brush" title="Кисть (B)">✎ Кисть</button>
+      <button class="btn wood" data-tool="rect" title="Прямоугольник (R)">▭ Прямоугольник</button>
+      <button class="btn wood" data-tool="fill" title="Заливка (F)">◉ Заливка</button>
+      <div class="sep"></div>
+      <button class="btn wood" id="undo" title="Ctrl+Z">↶ Назад</button>
+      <button class="btn wood" id="redo" title="Ctrl+Y">↷ Вперёд</button>
+      <div class="sep"></div>
+      <button class="btn wood on" id="grid">▦ Сетка</button>
+      <button class="btn wood red" id="clear">Очистить</button>
+    </div>
+    <div class="wood boardwrap">
+      <canvas id="board" width="720" height="540"></canvas>
+      <canvas id="over" width="900" height="675"></canvas>
+    </div>
+    <div class="dark status"><span id="pos">Клетка: —</span><span id="cur">Элемент: —</span></div>
+  </div>
+
+  <!-- Уровень -->
+  <div class="side">
+    <div class="wood">
+      <h3 class="txt">Уровень</h3>
+      <label class="f txt">Название</label>
+      <input class="f" id="name" value="Мой уровень">
+      <label class="f txt">Глава</label>
+      <select class="f" id="chapter"><option>Луг</option><option>Карьер</option><option>Ночная тюрьма</option></select>
+    </div>
+    <div class="wood">
+      <h3 class="txt">Проверка</h3>
+      <ul class="checks" id="checks"></ul>
+    </div>
+    <div class="wood btncol">
+      <button class="btn wood" id="new">Новый</button>
+      <button class="btn wood" id="example">Пример</button>
+      <button class="btn wood green wide" id="save">💾 Сохранить уровень</button>
+      <button class="btn wood" id="solve" title="Подключит чат логики">Проверить решение</button>
+      <button class="btn wood" id="play" title="Подключит чат логики">▶ Сыграть</button>
+    </div>
+    <div class="wood">
+      <h3 class="txt">Мои уровни</h3>
+      <div class="saved" id="saved"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast wood txt" id="toast"></div>
+
+<script src="../src/js/sprites.js"></script>
+<script src="../src/js/ui.js"></script>
+<script src="maket.js"></script>
+<script>
+(function () {
+  const { S, render, canvas } = Maket;
+  const W = 20, H = 15;
+
+  // ---------- Палитра ----------
+  // символы — те же, что в макете уровня (design/mockup.html)
+  const GROUPS = [
+    ['Земля и стены', [
+      ['.', 'Тропинка', 'Тут ходит герой.'],
+      [',', 'Трава', 'Пол внутри загончика или на острове.'],
+      ['H', 'Изгородь', 'Стена. Соседние клетки сливаются в один массив.'],
+      ['W', 'Вода', 'Не пройти. Шашка в воде тонет, бревно — становится мостиком.'],
+      ['Y', 'Куст', 'Стена-украшение на одну клетку.'],
+      ['*', 'Клумба', 'Стена-украшение, сливается из нескольких клеток.'],
+      ['f', 'Ограда', 'Стенка загончика.'],
+    ]],
+    ['Тюрьмы и друзья', [
+      ['A', 'Железная клетка', 'Тюрьма на 1 клетку, друг уже внутри.'],
+      ['2', 'Друг', 'Ставь в нишу изгороди или в загончик — тюрьма на 2–3 клетки.'],
+      ['G', 'Решётка', 'Её ломает взрыв. Шашка — вплотную, не по диагонали.'],
+    ]],
+    ['Предметы', [
+      ['d', 'Шашка', 'Динамит. Толкается, взрывается крестом.'],
+      ['L', 'Бревно', 'Толкается; в воде становится мостиком.'],
+      ['T', 'Ящик ТНТ', 'Один на уровень. Взрывает все шашки разом.'],
+      ['$', 'Монетка', 'Для прохождения на 100 %.'],
+      ['o', 'Кристалл', 'Для прохождения на 100 %.'],
+    ]],
+    ['Старт', [
+      ['@', 'Герой', 'Откуда начинает Фитиль. Один на уровень.'],
+      ['E', 'Вход', 'Табличка-стрелка на краю карты.'],
+    ]],
+  ];
+  const KEYS = '1234567890qwertyuio';
+  const INFO = {};
+  let brush = 'H';
+
+  const pal = document.getElementById('palette');
+  let k = 0;
+  for (const [gname, items] of GROUPS) {
+    const gr = document.createElement('div');
+    gr.className = 'group';
+    gr.innerHTML = `<h3 class="txt">${gname}</h3>`;
+    const tiles = document.createElement('div');
+    tiles.className = 'tiles';
+    for (const [ch, title, sub] of items) {
+      const key = KEYS[k++];
+      INFO[ch] = { title, sub, key };
+      const b = document.createElement('button');
+      b.className = 'tile';
+      b.dataset.ch = ch;
+      b.title = `${title} (${key})`;
+      // иконка: элемент в центре клетки 3×3, вокруг — тропинка
+      const big = canvas(S * 3, S * 3);
+      const mid = ch === '2' ? 'H2H' : '.' + ch + '.';
+      render(big, [ch === '2' ? 'HHH' : '...', mid, '...']);
+      const ic = canvas(S * 1.5, S * 1.5);
+      ic.getContext('2d').drawImage(big, S * 0.75, S * 0.75, S * 1.5, S * 1.5, 0, 0, ic.width, ic.height);
+      b.appendChild(ic);
+      b.insertAdjacentHTML('beforeend', `<span class="key">${key}</span>`);
+      b.onclick = () => pick(ch);
+      tiles.appendChild(b);
+    }
+    gr.appendChild(tiles);
+    pal.appendChild(gr);
+  }
+  const hint = document.createElement('div');
+  hint.className = 'dark hint';
+  pal.appendChild(hint);
+
+  function pick(ch) {
+    brush = ch;
+    for (const t of pal.querySelectorAll('.tile')) t.classList.toggle('sel', t.dataset.ch === ch);
+    hint.innerHTML = `<b>${INFO[ch].title}</b><br>${INFO[ch].sub}`;
+    document.getElementById('cur').textContent = 'Элемент: ' + INFO[ch].title;
+  }
+
+  // ---------- Карта ----------
+  const EXAMPLE = [
+    'HHHHHHHHHHHHHHHHHHHH',
+    'HHHHHHHH..$$..HHH2HH',
+    'HH.A.HHH......HHHGHH',
+    'H.....HH..d........H',
+    'HHH.HH....WWWW..HHHH',
+    'H..d.Y....WooW.L...H',
+    'H...HHH...WWWW..Y..H',
+    'H.@.H..............H',
+    'E...H..HHHH........H',
+    'H...H..H**H....$...H',
+    'H.T....HHHH...WWWWWH',
+    'H..YY.......$$W,,ffH',
+    'H.....d..L....W,,G3H',
+    'HYY*****......W,,fHH',
+    'HHHHHHHHHHHHHHHHHHHH',
+  ];
+  const blank = () => Array.from({ length: H }, (_, y) =>
+    Array.from({ length: W }, (_, x) => (x === 0 || y === 0 || x === W - 1 || y === H - 1 ? 'H' : '.')));
+  let map = blank();
+  const undo = [], redo = [];
+  const snap = () => map.map((r) => r.join(''));
+  const load = (rows) => { map = rows.map((r) => r.split('')); };
+  function remember() { undo.push(snap()); if (undo.length > 100) undo.shift(); redo.length = 0; }
+
+  // друзья получают разные цвета по порядку: 1, 2, 3 …
+  function forRender() {
+    let n = 0;
+    return map.map((row) => row.map((c) => (c === '2' ? String((n++ % 6) + 1) : c)).join(''));
+  }
+
+  const board = document.getElementById('board');
+  const over = document.getElementById('over');
+  const og = over.getContext('2d');
+  const K = 900 / 720;
+  let gridOn = true, hover = null, drag = null, tool = 'brush', dirty = true;
+
+  function draw() {
+    if (dirty) { render(board, forRender()); dirty = false; check(); }
+    og.clearRect(0, 0, over.width, over.height);
+    if (gridOn) {
+      og.strokeStyle = 'rgba(255,240,200,.18)';
+      og.lineWidth = 1;
+      og.beginPath();
+      for (let x = 1; x < W; x++) { og.moveTo(x * S * K + .5, 0); og.lineTo(x * S * K + .5, over.height); }
+      for (let y = 1; y < H; y++) { og.moveTo(0, y * S * K + .5); og.lineTo(over.width, y * S * K + .5); }
+      og.stroke();
+    }
+    let box = null;
+    if (drag && drag.tool === 'rect') {
+      box = [Math.min(drag.x0, drag.x1), Math.min(drag.y0, drag.y1), Math.max(drag.x0, drag.x1), Math.max(drag.y0, drag.y1)];
+    } else if (hover) box = [hover.x, hover.y, hover.x, hover.y];
+    if (box) {
+      const [a, b, c, d] = box;
+      og.fillStyle = 'rgba(255,207,74,.18)';
+      og.fillRect(a * S * K, b * S * K, (c - a + 1) * S * K, (d - b + 1) * S * K);
+      og.strokeStyle = '#ffcf4a';
+      og.lineWidth = 3;
+      og.strokeRect(a * S * K + 1.5, b * S * K + 1.5, (c - a + 1) * S * K - 3, (d - b + 1) * S * K - 3);
+    }
+    requestAnimationFrame(draw);
+  }
+
+  function cell(e) {
+    const r = over.getBoundingClientRect();
+    const x = Math.floor((e.clientX - r.left) / r.width * W);
+    const y = Math.floor((e.clientY - r.top) / r.height * H);
+    return x >= 0 && y >= 0 && x < W && y < H ? { x, y } : null;
+  }
+  function put(x, y, ch) {
+    if (map[y][x] === ch) return;
+    // герой и ящик ТНТ — по одному на уровень
+    if (ch === '@' || ch === 'T') for (const row of map) for (let i = 0; i < W; i++) if (row[i] === ch) row[i] = '.';
+    map[y][x] = ch;
+    dirty = true;
+  }
+  function fill(x, y, ch) {
+    const from = map[y][x];
+    if (from === ch) return;
+    const st = [[x, y]];
+    while (st.length) {
+      const [a, b] = st.pop();
+      if (a < 0 || b < 0 || a >= W || b >= H || map[b][a] !== from) continue;
+      map[b][a] = ch;
+      st.push([a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]);
+    }
+    dirty = true;
+  }
+
+  board.addEventListener('contextmenu', (e) => e.preventDefault());
+  board.addEventListener('mousedown', (e) => {
+    const c = cell(e); if (!c) return;
+    const ch = e.button === 2 ? '.' : brush;
+    remember();
+    if (tool === 'fill') { fill(c.x, c.y, ch); return; }
+    drag = { tool, ch, x0: c.x, y0: c.y, x1: c.x, y1: c.y };
+    if (tool === 'brush') put(c.x, c.y, ch);
+  });
+  addEventListener('mousemove', (e) => {
+    const c = cell(e);
+    hover = c;
+    document.getElementById('pos').textContent = c ? `Клетка: ${c.x + 1} × ${c.y + 1}` : 'Клетка: —';
+    if (drag && c) { drag.x1 = c.x; drag.y1 = c.y; if (drag.tool === 'brush') put(c.x, c.y, drag.ch); }
+  });
+  addEventListener('mouseup', () => {
+    if (drag && drag.tool === 'rect') {
+      for (let y = Math.min(drag.y0, drag.y1); y <= Math.max(drag.y0, drag.y1); y++)
+        for (let x = Math.min(drag.x0, drag.x1); x <= Math.max(drag.x0, drag.x1); x++) put(x, y, drag.ch);
+    }
+    drag = null;
+  });
+
+  // ---------- Инструменты ----------
+  const toolBtns = document.querySelectorAll('[data-tool]');
+  function setTool(t) { tool = t; toolBtns.forEach((b) => b.classList.toggle('on', b.dataset.tool === t)); }
+  toolBtns.forEach((b) => (b.onclick = () => setTool(b.dataset.tool)));
+  function doUndo() { if (undo.length) { redo.push(snap()); load(undo.pop()); dirty = true; } }
+  function doRedo() { if (redo.length) { undo.push(snap()); load(redo.pop()); dirty = true; } }
+  document.getElementById('undo').onclick = doUndo;
+  document.getElementById('redo').onclick = doRedo;
+  document.getElementById('grid').onclick = (e) => { gridOn = !gridOn; e.currentTarget.classList.toggle('on', gridOn); };
+  document.getElementById('clear').onclick = document.getElementById('new').onclick = () => {
+    remember(); map = blank(); dirty = true; document.getElementById('name').value = 'Новый уровень';
+  };
+  document.getElementById('example').onclick = () => {
+    remember(); load(EXAMPLE); dirty = true; document.getElementById('name').value = 'Пример с макета';
+  };
+  addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.ctrlKey && e.code === 'KeyZ') { doUndo(); e.preventDefault(); return; }
+    if (e.ctrlKey && e.code === 'KeyY') { doRedo(); e.preventDefault(); return; }
+    if (e.code === 'KeyB') return setTool('brush');
+    if (e.code === 'KeyR') return setTool('rect');
+    if (e.code === 'KeyF') return setTool('fill');
+    if (e.code === 'KeyG') return document.getElementById('grid').click();
+    const ch = Object.keys(INFO).find((c) => INFO[c].key === e.key.toLowerCase());
+    if (ch) pick(ch);
+  });
+
+  // ---------- Проверка (простая, по карте) ----------
+  function check() {
+    const cnt = {};
+    for (const row of map) for (const c of row) cnt[c] = (cnt[c] || 0) + 1;
+    const n = (c) => cnt[c] || 0;
+    const friends = n('2') + n('A');
+    // у каждой решётки и клетки должна быть хотя бы одна свободная соседняя клетка для шашки
+    const free = '.,$o';
+    let reach = 0, cages = 0;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (map[y][x] === 'G' || map[y][x] === 'A') {
+      cages++;
+      if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => free.includes((map[y + dy] || [])[x + dx]))) reach++;
+    }
+    const rows = [
+      [n('@') === 1, 'Герой', n('@')],
+      [n('E') >= 1, 'Вход', n('E')],
+      [n('T') === 1, 'Ящик ТНТ — ровно один', n('T')],
+      [friends === 3, 'Друзей — три', friends],
+      [n('2') <= n('G'), 'У каждого друга в загоне — решётка', `${n('G')}/${n('2')}`],
+      [n('d') >= cages && cages > 0, 'Шашек хватает на все решётки', `${n('d')}/${cages}`],
+      [reach === cages && cages > 0, 'К решёткам можно подойти вплотную', `${reach}/${cages}`],
+      [null, 'Монетки', n('$')],
+      [null, 'Кристаллы', n('o')],
+    ];
+    document.getElementById('checks').innerHTML = rows.map(([ok, t, v]) =>
+      `<li class="${ok === null ? 'opt' : ok ? 'ok' : 'bad'} txt"><span class="m">${ok === null ? '★' : ok ? '✓' : '!'}</span>${t}<span class="v">${v}</span></li>`).join('');
+    return rows.every(([ok]) => ok !== false);
+  }
+
+  // ---------- Сохранение ----------
+  const STORE = 'lohmaty-redaktor';
+  const list = () => JSON.parse(localStorage.getItem(STORE) || '[]');
+  function showSaved() {
+    const box = document.getElementById('saved');
+    const l = list();
+    box.innerHTML = l.length ? '' : '<span style="font-weight:normal;color:#d8c090">Пока пусто</span>';
+    l.forEach((lv) => {
+      const d = document.createElement('div');
+      d.className = 'dark txt';
+      d.innerHTML = `${lv.name}<span>${lv.chapter}</span>`;
+      d.onclick = () => { remember(); load(lv.map); dirty = true; document.getElementById('name').value = lv.name; document.getElementById('chapter').value = lv.chapter; };
+      box.appendChild(d);
+    });
+  }
+  function toast(t) {
+    const el = document.getElementById('toast');
+    el.textContent = t; el.classList.add('show');
+    clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+  document.getElementById('save').onclick = () => {
+    const name = document.getElementById('name').value.trim() || 'Без названия';
+    const lv = { name, chapter: document.getElementById('chapter').value, map: snap() };
+    const l = list().filter((x) => x.name !== name);
+    l.unshift(lv);
+    localStorage.setItem(STORE, JSON.stringify(l));
+    showSaved();
+    console.log(`// ${name}\n[\n${lv.map.map((r) => `  '${r}',`).join('\n')}\n]`);
+    toast(check() ? `Уровень «${name}» сохранён!` : `«${name}» сохранён, но проверка не пройдена`);
+  };
+  document.getElementById('solve').onclick = () => toast('Решатель подключит чат логики');
+  document.getElementById('play').onclick = () => toast('Запуск уровня подключит чат логики');
+
+  load(EXAMPLE);
+  pick('H');
+  showSaved();
+  draw();
+})();
+</script>
+</body>
+</html>
