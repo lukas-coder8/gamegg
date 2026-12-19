@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head><meta charset="utf-8"><title>Меню главы</title>
+<link rel="stylesheet" href="../src/style.css">
+<style>body{margin:0;overflow:hidden;background:#000}#wrap{position:relative;width:960px;height:720px;transform:scale(.5);transform-origin:0 0}</style>
+</head>
+<body>
+<div id="wrap"><canvas id="c" width="960" height="720"></canvas><div id="b" class="menuButtons"></div></div>
+<script src="../src/js/sfx.js"></script>
+<script src="../src/js/sprites.js"></script>
+<script src="../src/js/ui.js"></script>
+<script src="../src/js/menu.js"></script>
+<script>
+const m = new Menu(document.getElementById('c'), document.getElementById('b'), () => {});
+m.show(+location.hash.slice(1) || 0);
+</script>
+</body>
+</html>
