@@ -28,6 +28,22 @@ if errorlevel 1 (
     goto deps
 )
 
+rem Подстраховка для редактора уровней: если есть неотправленные коммиты
+rem (уровни сохранялись без интернета) — сначала забираем новое и отправляем.
+set "AHEAD=0"
+for /f %%i in ('git rev-list --count "@{u}..HEAD" 2^>nul') do set "AHEAD=%%i"
+if "%AHEAD%"=="0" goto compare
+echo Отправляю на GitHub неотправленные уровни...
+set "BEFORE="
+for /f %%i in ('git rev-parse HEAD 2^>nul') do set "BEFORE=%%i"
+git pull --no-rebase --no-edit --quiet
+git push --quiet
+if errorlevel 1 echo Не удалось отправить, попробую при следующем запуске.
+set "AFTER="
+for /f %%i in ('git rev-parse HEAD 2^>nul') do set "AFTER=%%i"
+if not "%BEFORE%"=="%AFTER%" set "UPDATED=1"
+
+:compare
 set "LOCAL="
 set "REMOTE="
 for /f %%i in ('git rev-parse HEAD 2^>nul') do set "LOCAL=%%i"

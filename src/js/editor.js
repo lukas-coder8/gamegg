@@ -1,0 +1,621 @@
+// Редактор уровней «Генерация уровня». Вход — нажать на надпись «ТНТ» в главном меню.
+// Слева палитра, в центре поле и инструменты, справа уровень, проверка, кнопки и черновики.
+// Поле рисуется тем же кодом, что и уровень в игре (Terrain.render).
+// Хранение черновиков и записанных уровней — в storage.js (LevelStore).
+(function () {
+  const S = 36; // клетка поля в холсте (как у Terrain); на экране — от 20 до 36 px
+  const MIN_W = 8, MIN_H = 6, MAX_W = 40, MAX_H = 30;
+  const NEW_W = 20, NEW_H = 15;
+  const MIN_CELL = 20;
+
+  // Палитра: [символ, название, что делает]. Окончательная легенда — в game.js.
+  const GROUPS = [
+    ['Земля и стены', [
+      ['.', 'Тропинка', 'Тут ходит герой. Повторный щелчок любым элементом тоже ставит тропинку.'],
+      [',', 'Трава', 'Пол внутри загончика или на острове.'],
+      ['H', 'Изгородь', 'Стена. Соседние клетки сливаются в один массив.'],
+      ['W', 'Вода', 'Не пройти. Шашка в воде тонет, бревно становится мостиком.'],
+      ['Y', 'Куст', 'Стена-украшение на одну клетку.'],
+      ['*', 'Клумба', 'Стена-украшение, сливается из нескольких клеток.'],
+      ['f', 'Ограда', 'Стенка загончика.'],
+    ]],
+    ['Тюрьмы и друзья', [
+      ['A', 'Железная клетка', 'Тюрьма на 1 клетку, друг уже внутри. Ломается взрывом рядом.'],
+      ['2', 'Друг', 'Ставь в нишу изгороди или в загончик — тюрьма на 2–3 клетки.'],
+      ['G', 'Решётка', 'Её ломает взрыв. Шашка — вплотную, не по диагонали.'],
+    ]],
+    ['Предметы', [
+      ['d', 'Шашка', 'Динамит. Толкается, взрывается крестом.'],
+      ['L', 'Бревно', 'Толкается; в воде становится мостиком.'],
+      ['T', 'Ящик ТНТ', 'Один на уровень. Взрывает все шашки разом.'],
+      ['$', 'Монетка', 'Для прохождения на 100 %.'],
+      ['o', 'Кристалл', 'Для прохождения на 100 %.'],
+    ]],
+    ['Старт', [
+      ['@', 'Герой', 'Откуда начинает Фитиль. Один на уровень.'],
+      ['E', 'Вход', 'Табличка-стрелка на краю карты.'],
+    ]],
+  ];
+  // Горячие клавиши палитры. Без B, R, F, G — это инструменты и сетка.
+  const KEYS = '1234567890qwetyuio';
+  const INFO = {};
+  const isFriend = (c) => c >= '1' && c <= '9';
+  // «Тот же элемент»: любой друг считается одним элементом.
+  const same = (a, b) => a === b || (isFriend(a) && isFriend(b));
+  const IMPORTANT = (c) => c === '@' || c === 'T' || c === 'A' || isFriend(c);
+
+  const $ = (id) => document.getElementById(id);
+
+  class Editor {
+    // hooks: { ask(title, text, yes, no) → Promise<bool>, play(level), exit() }
+    constructor(hooks) {
+      this.hooks = hooks;
+      this.map = [];
+      this.undoStack = [];
+      this.redoStack = [];
+      this.brush = '.';
+      this.tool = 'brush';
+      this.gridOn = true;
+      this.hover = null;
+      this.drag = null;
+      this.dirty = true;
+      this.cell = S;
+      this.savedKey = null;
+      this.board = $('edBoard');
+      this.over = $('edOver');
+      this.og = this.over.getContext('2d');
+      this.buildPalette();
+      this.bind();
+      this.newLevel();
+    }
+
+    // ---------- Палитра ----------
+
+    buildPalette() {
+      const pal = $('edPalette');
+      pal.innerHTML = '';
+      let k = 0;
+      for (const [gname, items] of GROUPS) {
+        const gr = document.createElement('div');
+        gr.className = 'edGroup';
+        gr.innerHTML = `<h3>${gname}</h3>`;
+        const tiles = document.createElement('div');
+        tiles.className = 'edTiles';
+        for (const [ch, title, sub] of items) {
+          const key = KEYS[k++];
+          INFO[ch] = { title, sub, key };
+          const b = document.createElement('button');
+          b.className = 'edTile';
+          b.dataset.ch = ch;
+          b.title = `${title} (${key.toUpperCase()})`;
+          b.appendChild(icon(ch));
+          b.insertAdjacentHTML('beforeend', `<span class="key">${key.toUpperCase()}</span>`);
+          b.onclick = () => this.pick(ch);
+          tiles.appendChild(b);
+        }
+        gr.appendChild(tiles);
+        pal.appendChild(gr);
+      }
+      const hint = document.createElement('div');
+      hint.className = 'edHint';
+      hint.id = 'edHint';
+      pal.appendChild(hint);
+    }
+
+    pick(ch) {
+      this.brush = ch;
+      for (const t of document.querySelectorAll('#edPalette .edTile')) t.classList.toggle('sel', t.dataset.ch === ch);
+      $('edHint').innerHTML = `<b>${INFO[ch].title}</b><br>${INFO[ch].sub}`;
+      this.status();
+    }
+
+    // ---------- Карта ----------
+
+    get w() {
+      return this.map[0].length;
+    }
+    get h() {
+      return this.map.length;
+    }
+    rows() {
+      return this.map.map((r) => r.join(''));
+    }
+    load(rows) {
+      const w = Math.max(...rows.map((r) => r.length));
+      this.map = rows.map((r) => Array.from({ length: w }, (_, x) => r[x] || '.'));
+      this.changed(true);
+    }
+    blank(w = NEW_W, h = NEW_H) {
+      return Array.from({ length: h }, (_, y) =>
+        Array.from({ length: w }, (_, x) => (x === 0 || y === 0 || x === w - 1 || y === h - 1 ? 'H' : '.')).join('')
+      );
+    }
+    remember() {
+      this.undoStack.push(this.rows());
+      if (this.undoStack.length > 200) this.undoStack.shift();
+      this.redoStack.length = 0;
+    }
+    undo() {
+      if (!this.undoStack.length) return;
+      this.redoStack.push(this.rows());
+      this.load(this.undoStack.pop());
+    }
+    redo() {
+      if (!this.redoStack.length) return;
+      this.undoStack.push(this.rows());
+      this.load(this.redoStack.pop());
+    }
+
+    // sized — поменялся размер карты: пересчитать масштаб поля.
+    changed(sized) {
+      this.dirty = true;
+      if (sized) this.layout();
+    }
+
+    put(x, y, ch) {
+      if (this.map[y][x] === ch) return;
+      // герой и ящик ТНТ — по одному на уровень
+      if (ch === '@' || ch === 'T') {
+        for (const row of this.map) for (let i = 0; i < row.length; i++) if (row[i] === ch) row[i] = '.';
+      }
+      this.map[y][x] = ch;
+      this.changed();
+    }
+
+    fill(x, y, ch) {
+      const from = this.map[y][x];
+      if (from === ch) return;
+      if (ch === '@' || ch === 'T') return this.put(x, y, ch);
+      const st = [[x, y]];
+      while (st.length) {
+        const [a, b] = st.pop();
+        if (a < 0 || b < 0 || a >= this.w || b >= this.h || this.map[b][a] !== from) continue;
+        this.map[b][a] = ch;
+        st.push([a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]);
+      }
+      this.changed();
+    }
+
+    // ---------- Размер карты ----------
+
+    // side: 'top' | 'bottom' | 'left' | 'right'; delta: +1 или -1
+    async resize(side, delta) {
+      const horiz = side === 'left' || side === 'right';
+      const size = horiz ? this.w : this.h;
+      const next = size + delta;
+      if (next < (horiz ? MIN_W : MIN_H) || next > (horiz ? MAX_W : MAX_H)) {
+        this.toast(horiz ? `Ширина — от ${MIN_W} до ${MAX_W} клеток` : `Высота — от ${MIN_H} до ${MAX_H} клеток`);
+        return;
+      }
+      if (delta < 0) {
+        const lost = side === 'top' ? this.map[0]
+          : side === 'bottom' ? this.map[this.h - 1]
+          : this.map.map((r) => r[side === 'left' ? 0 : r.length - 1]);
+        if (lost.some(IMPORTANT) && !(await this.hooks.ask('Удалить ряд с предметами?',
+          'В этом ряду есть друзья, герой или ящик ТНТ — они пропадут.', 'Удалить', 'Отмена'))) return;
+      }
+      this.remember();
+      const W = this.w;
+      if (side === 'top') delta > 0 ? this.map.unshift(Array(W).fill('.')) : this.map.shift();
+      if (side === 'bottom') delta > 0 ? this.map.push(Array(W).fill('.')) : this.map.pop();
+      if (side === 'left') for (const r of this.map) delta > 0 ? r.unshift('.') : r.shift();
+      if (side === 'right') for (const r of this.map) delta > 0 ? r.push('.') : r.pop();
+      this.changed(true);
+    }
+
+    // Поля «Ширина» и «Высота»: карта растягивается или обрезается справа и снизу.
+    async setSize(w, h) {
+      w = Math.max(MIN_W, Math.min(MAX_W, Math.round(w) || this.w));
+      h = Math.max(MIN_H, Math.min(MAX_H, Math.round(h) || this.h));
+      if (w === this.w && h === this.h) return this.sizeFields();
+      let lost = false;
+      this.map.forEach((r, y) => r.forEach((c, x) => {
+        if ((x >= w || y >= h) && IMPORTANT(c)) lost = true;
+      }));
+      if (lost && !(await this.hooks.ask('Удалить ряд с предметами?',
+        'При таком размере пропадут друзья, герой или ящик ТНТ.', 'Удалить', 'Отмена'))) return this.sizeFields();
+      this.remember();
+      const rows = [];
+      for (let y = 0; y < h; y++) {
+        const r = [];
+        for (let x = 0; x < w; x++) r.push((this.map[y] && this.map[y][x]) || '.');
+        rows.push(r);
+      }
+      this.map = rows;
+      this.changed(true);
+    }
+
+    sizeFields() {
+      $('edW').value = this.w;
+      $('edH').value = this.h;
+    }
+
+    // Размер клетки на экране: всё поле в окне, но не меньше 20 px (тогда — прокрутка).
+    layout() {
+      const box = $('edScroll');
+      const availW = box.clientWidth - 6;
+      const availH = box.clientHeight - 6;
+      const cell = Math.max(MIN_CELL, Math.min(S, Math.floor(Math.min(availW / this.w, availH / this.h))));
+      this.cell = cell;
+      for (const c of [this.board, this.over]) {
+        c.width = this.w * S;
+        c.height = this.h * S;
+        c.style.width = `${this.w * cell}px`;
+        c.style.height = `${this.h * cell}px`;
+      }
+      this.sizeFields();
+      this.status();
+    }
+
+    // ---------- Рисование ----------
+
+    draw() {
+      if (this.dirty) {
+        // друзья получают разные цвета по порядку — как в игре
+        const colors = {};
+        let n = 0;
+        this.map.forEach((r, y) => r.forEach((c, x) => {
+          if (c === 'A' || isFriend(c)) colors[`${x},${y}`] = n++;
+        }));
+        const friendAt = (x, y) => Sprites.FRIENDS[colors[`${x},${y}`] % Sprites.FRIENDS.length];
+        const draw = {
+          A: (g, px, py, x, y) => Terrain.drawIronCage(g, px, py, friendAt(x, y), x + y),
+        };
+        for (let i = 1; i <= 9; i++) {
+          draw[String(i)] = (g, px, py, x, y) =>
+            Terrain.drawCritter(g, px, py, friendAt(x, y), { armsUp: true, wave: x + y });
+        }
+        const g = this.board.getContext('2d');
+        g.clearRect(0, 0, this.board.width, this.board.height);
+        Terrain.render(this.board, this.rows(), { draw });
+        this.dirty = false;
+        this.check();
+        this.status();
+      }
+      const og = this.og;
+      og.clearRect(0, 0, this.over.width, this.over.height);
+      if (this.gridOn) {
+        og.strokeStyle = 'rgba(255,240,200,.22)';
+        og.lineWidth = 1;
+        og.beginPath();
+        for (let x = 1; x < this.w; x++) { og.moveTo(x * S + 0.5, 0); og.lineTo(x * S + 0.5, this.over.height); }
+        for (let y = 1; y < this.h; y++) { og.moveTo(0, y * S + 0.5); og.lineTo(this.over.width, y * S + 0.5); }
+        og.stroke();
+      }
+      let box = null;
+      const d = this.drag;
+      if (d && d.tool === 'rect') {
+        box = [Math.min(d.x0, d.x1), Math.min(d.y0, d.y1), Math.max(d.x0, d.x1), Math.max(d.y0, d.y1)];
+      } else if (this.hover) box = [this.hover.x, this.hover.y, this.hover.x, this.hover.y];
+      if (box) {
+        const [a, b, c, e] = box;
+        og.fillStyle = 'rgba(255,207,74,.18)';
+        og.fillRect(a * S, b * S, (c - a + 1) * S, (e - b + 1) * S);
+        og.strokeStyle = '#ffcf4a';
+        og.lineWidth = 3;
+        og.strokeRect(a * S + 1.5, b * S + 1.5, (c - a + 1) * S - 3, (e - b + 1) * S - 3);
+      }
+    }
+
+    // ---------- Мышь и клавиши ----------
+
+    cellAt(e) {
+      const r = this.over.getBoundingClientRect();
+      const x = Math.floor(((e.clientX - r.left) / r.width) * this.w);
+      const y = Math.floor(((e.clientY - r.top) / r.height) * this.h);
+      return x >= 0 && y >= 0 && x < this.w && y < this.h ? { x, y } : null;
+    }
+
+    bind() {
+      const over = this.over;
+      over.addEventListener('contextmenu', (e) => e.preventDefault());
+      over.addEventListener('mousedown', (e) => {
+        const c = this.cellAt(e);
+        if (!c) return;
+        e.preventDefault();
+        // Правая кнопка — земля. Левая: если в клетке уже этот элемент — тоже земля,
+        // и весь мазок тогда стирает.
+        let ch = this.brush;
+        if (e.button === 2 || same(this.map[c.y][c.x], this.brush)) ch = '.';
+        this.remember();
+        if (this.tool === 'fill') {
+          this.fill(c.x, c.y, ch);
+          return;
+        }
+        this.drag = { tool: this.tool, ch, x0: c.x, y0: c.y, x1: c.x, y1: c.y };
+        if (this.tool === 'brush') this.put(c.x, c.y, ch);
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (!this.visible) return;
+        const c = this.cellAt(e);
+        this.hover = c;
+        this.status();
+        const d = this.drag;
+        if (d && c) {
+          d.x1 = c.x;
+          d.y1 = c.y;
+          if (d.tool === 'brush') this.put(c.x, c.y, d.ch);
+        }
+      });
+      window.addEventListener('mouseup', () => {
+        const d = this.drag;
+        if (d && d.tool === 'rect') {
+          for (let y = Math.min(d.y0, d.y1); y <= Math.max(d.y0, d.y1); y++)
+            for (let x = Math.min(d.x0, d.x1); x <= Math.max(d.x0, d.x1); x++) this.put(x, y, d.ch);
+        }
+        this.drag = null;
+      });
+
+      for (const b of document.querySelectorAll('#edToolbar [data-tool]')) b.onclick = () => this.setTool(b.dataset.tool);
+      $('edUndo').onclick = () => this.undo();
+      $('edRedo').onclick = () => this.redo();
+      $('edGrid').onclick = () => this.toggleGrid();
+      $('edClear').onclick = () => {
+        this.remember();
+        this.load(this.blank(this.w, this.h));
+      };
+      for (const b of document.querySelectorAll('.edSide button')) {
+        b.onclick = () => this.resize(b.dataset.side, Number(b.dataset.d));
+      }
+      const sizeInput = () => this.setSize(Number($('edW').value), Number($('edH').value));
+      $('edW').onchange = sizeInput;
+      $('edH').onchange = sizeInput;
+      $('edName').oninput = () => this.status();
+      $('edNew').onclick = () => this.askNew();
+      $('edSave').onclick = () => this.saveDraft();
+      $('edRecord').onclick = () => this.record();
+      $('edPlay').onclick = () => this.hooks.play(this.level());
+      $('edExit').onclick = () => this.exit();
+      window.addEventListener('resize', () => this.visible && this.layout());
+    }
+
+    setTool(t) {
+      this.tool = t;
+      for (const b of document.querySelectorAll('#edToolbar [data-tool]')) b.classList.toggle('on', b.dataset.tool === t);
+    }
+
+    toggleGrid() {
+      this.gridOn = !this.gridOn;
+      $('edGrid').classList.toggle('on', this.gridOn);
+    }
+
+    // Клавиши, пока открыт редактор. Возвращает true, если нажатие обработано.
+    onKey(e) {
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return false;
+      if (e.ctrlKey && e.code === 'KeyZ') { this.undo(); e.preventDefault(); return true; }
+      if (e.ctrlKey && e.code === 'KeyY') { this.redo(); e.preventDefault(); return true; }
+      if (e.ctrlKey || e.altKey) return false;
+      if (e.code === 'KeyB') { this.setTool('brush'); return true; }
+      if (e.code === 'KeyR') { this.setTool('rect'); return true; }
+      if (e.code === 'KeyF') { this.setTool('fill'); return true; }
+      if (e.code === 'KeyG') { this.toggleGrid(); return true; }
+      if (e.code === 'Escape') { this.exit(); return true; }
+      // буква клавиши по коду — чтобы работало и в русской раскладке
+      const key = e.code.startsWith('Key') ? e.code.slice(3).toLowerCase() : e.code.startsWith('Digit') ? e.code.slice(5) : '';
+      const ch = Object.keys(INFO).find((c) => INFO[c].key === key);
+      if (ch) { this.pick(ch); return true; }
+      return false;
+    }
+
+    // ---------- Уровень, проверка, кнопки ----------
+
+    level() {
+      return { name: $('edName').value.trim() || 'Без названия', chapter: $('edChapter').value, map: this.rows() };
+    }
+
+    key() {
+      return JSON.stringify(this.level());
+    }
+
+    hasChanges() {
+      return this.key() !== this.savedKey;
+    }
+
+    markSaved() {
+      this.savedKey = this.key();
+    }
+
+    // «Уровень N»: на один больше самого большого N среди черновиков и уровней игры;
+    // если таких нет — число уровней в игре + 1.
+    nextName() {
+      let max = 0;
+      for (const lv of [...LevelStore.drafts(), ...LEVELS]) {
+        const m = /^Уровень\s+(\d+)$/.exec(lv.name.trim());
+        if (m) max = Math.max(max, Number(m[1]));
+      }
+      return `Уровень ${max ? max + 1 : LEVELS.length + 1}`;
+    }
+
+    newLevel() {
+      $('edName').value = this.nextName();
+      $('edChapter').value = CHAPTERS[0].name;
+      this.undoStack.length = 0;
+      this.redoStack.length = 0;
+      this.load(this.blank());
+      this.markSaved();
+      this.pick('.');
+    }
+
+    async askNew() {
+      if (this.hasChanges() && !(await this.hooks.ask('Новый уровень?',
+        'Несохранённые изменения на поле пропадут.', 'Новый', 'Отмена'))) return;
+      this.newLevel();
+    }
+
+    check() {
+      const cnt = {};
+      for (const row of this.map) for (const c of row) cnt[c] = (cnt[c] || 0) + 1;
+      const n = (c) => cnt[c] || 0;
+      let pens = 0;
+      for (let i = 1; i <= 9; i++) pens += n(String(i));
+      const friends = pens + n('A');
+      // у каждой решётки и клетки должна быть хотя бы одна свободная соседняя клетка для шашки
+      const free = '.,$o';
+      let reach = 0, cages = 0;
+      for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) {
+        const c = this.map[y][x];
+        if (c !== 'G' && c !== 'A') continue;
+        cages++;
+        if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => free.includes((this.map[y + dy] || [])[x + dx]))) reach++;
+      }
+      const rows = [
+        [n('@') === 1, 'Герой', n('@')],
+        [n('E') >= 1, 'Вход', n('E')],
+        [n('T') === 1, 'Ящик ТНТ — ровно один', n('T')],
+        [friends === 3, 'Друзей — три', friends],
+        [pens <= n('G'), 'У каждого друга в загоне — решётка', `${n('G')}/${pens}`],
+        [n('d') >= cages && cages > 0, 'Шашек хватает на все решётки', `${n('d')}/${cages}`],
+        [reach === cages && cages > 0, 'К решёткам можно подойти вплотную', `${reach}/${cages}`],
+        [null, 'Монетки', n('$')],
+        [null, 'Кристаллы', n('o')],
+      ];
+      // Пока только подсказка: ни на что не влияет.
+      $('edChecks').innerHTML = rows
+        .map(([ok, t, v]) =>
+          `<li class="${ok === null ? 'opt' : ok ? 'ok' : 'bad'}"><span class="m">${ok === null ? '★' : ok ? '✓' : '!'}</span>${t}<span class="v">${v}</span></li>`)
+        .join('');
+    }
+
+    status() {
+      const c = this.hover;
+      $('edPos').textContent = c ? `Клетка: ${c.x + 1} × ${c.y + 1}` : 'Клетка: —';
+      $('edCur').textContent = 'Элемент: ' + (INFO[this.brush] ? INFO[this.brush].title : '—');
+      if (this.map.length) $('edSize').textContent = `Карта: ${this.w} × ${this.h}`;
+    }
+
+    showDrafts() {
+      const box = $('edDrafts');
+      const list = LevelStore.drafts();
+      box.innerHTML = list.length ? '' : '<span class="empty">Пока пусто</span>';
+      for (const lv of list) {
+        const d = document.createElement('div');
+        d.className = 'edDraft';
+        d.title = 'Открыть на поле';
+        d.innerHTML = '<b></b><span></span><button title="Удалить черновик">×</button>';
+        d.querySelector('b').textContent = lv.name;
+        d.querySelector('span').textContent = lv.chapter;
+        d.onclick = () => this.openDraft(lv);
+        d.querySelector('button').onclick = (e) => {
+          e.stopPropagation();
+          this.deleteDraft(lv.name);
+        };
+        box.appendChild(d);
+      }
+    }
+
+    async openDraft(lv) {
+      if (this.hasChanges() && !(await this.hooks.ask('Открыть черновик?',
+        `Несохранённые изменения на поле пропадут.`, 'Открыть', 'Отмена'))) return;
+      this.remember();
+      $('edName').value = lv.name;
+      $('edChapter').value = CHAPTERS.some((c) => c.name === lv.chapter) ? lv.chapter : CHAPTERS[0].name;
+      this.load(lv.map);
+      this.markSaved();
+    }
+
+    async deleteDraft(name) {
+      if (!(await this.hooks.ask('Удалить черновик?', `«${name}» пропадёт из черновиков.`, 'Удалить', 'Отмена'))) return;
+      await this.send(() => LevelStore.deleteDraft(name), `Черновик «${name}» удалён`);
+    }
+
+    async saveDraft() {
+      const lv = this.level();
+      $('edName').value = lv.name;
+      const ok = await this.send(() => LevelStore.saveDraft(lv), `Черновик «${lv.name}» сохранён`);
+      if (ok) this.markSaved();
+    }
+
+    async record() {
+      const lv = this.level();
+      $('edName').value = lv.name;
+      if (LevelStore.builtinNames().includes(lv.name)) {
+        this.toast('Такое название уже у уровня игры — придумай другое');
+        return;
+      }
+      if (LevelStore.recorded().some((r) => r.name === lv.name) &&
+        !(await this.hooks.ask('Заменить?', `Уровень «${lv.name}» уже записан в игру.`, 'Заменить', 'Отмена'))) return;
+      const ok = await this.send(() => LevelStore.record(lv), `Уровень «${lv.name}» записан в игру`);
+      if (ok) this.markSaved();
+    }
+
+    // Сохранение с табличкой: «Отправляю на GitHub…» → «Сохранено и отправлено!».
+    async send(action, doneText) {
+      if (this.busy) return false;
+      this.busy = true;
+      document.body.classList.add('edBusy');
+      if (LevelStore.isElectron) this.toast('Отправляю на GitHub…', true);
+      let res;
+      try {
+        res = await action();
+      } catch (e) {
+        res = { ok: false, error: e.message };
+      }
+      this.busy = false;
+      document.body.classList.remove('edBusy');
+      this.showDrafts();
+      if (!res.ok) {
+        this.toast('Не сохранилось: ' + (res.error || 'ошибка'));
+        return false;
+      }
+      if (res.browser) this.toast(`${doneText} (в браузере — только здесь)`);
+      else if (res.pushed) this.toast('Сохранено и отправлено!');
+      else this.toast('Сохранено, но не отправлено — отправлю позже');
+      if (res.error) console.warn('Отправка на GitHub:', res.error);
+      return true;
+    }
+
+    toast(text, stay) {
+      const el = $('edToast');
+      el.textContent = text;
+      el.classList.add('show');
+      clearTimeout(this.toastTimer);
+      if (!stay) this.toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    async exit() {
+      if (this.busy) return;
+      if (this.hasChanges() && !(await this.hooks.ask('Выйти без сохранения?',
+        'На поле есть несохранённые изменения.', 'Выйти', 'Остаться'))) return;
+      this.hooks.exit();
+    }
+
+    // ---------- Показ ----------
+
+    show() {
+      this.visible = true;
+      this.showDrafts();
+      this.layout();
+      this.dirty = true;
+      if (!this.running) {
+        this.running = true;
+        const loop = () => {
+          if (!this.visible) {
+            this.running = false;
+            return;
+          }
+          this.draw();
+          requestAnimationFrame(loop);
+        };
+        requestAnimationFrame(loop);
+      }
+    }
+
+    hide() {
+      this.visible = false;
+      this.drag = null;
+      this.hover = null;
+    }
+  }
+
+  // Значок палитры: элемент в центре кусочка 3×3, вокруг — тропинка (как в макете).
+  function icon(ch) {
+    const big = Terrain.canvas(S * 3, S * 3);
+    const mid = ch === '2' ? 'H2H' : '.' + ch + '.';
+    Terrain.render(big, [ch === '2' ? 'HHH' : '...', mid, '...']);
+    const ic = Terrain.canvas(S * 1.5, S * 1.5);
+    ic.getContext('2d').drawImage(big, S * 0.75, S * 0.75, S * 1.5, S * 1.5, 0, 0, ic.width, ic.height);
+    return ic;
+  }
+
+  window.Editor = Editor;
+})();

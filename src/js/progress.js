@@ -1,16 +1,29 @@
 // Прогресс игрока: какие уровни пройдены и с каким числом ходов.
-// Хранится в localStorage окна игры.
+// Хранится в localStorage окна игры. Ключ — название уровня, а не номер:
+// записанные из редактора уровни встают в конец своей главы и сдвигают номера.
 (function () {
   const KEY = 'gamegg.progress';
 
   function load() {
     try {
       const data = JSON.parse(localStorage.getItem(KEY));
-      if (data && typeof data.best === 'object') return data;
+      if (data && typeof data.best === 'object') {
+        // Старое сохранение — по номерам уровней. Номера тогда совпадали
+        // с порядком в levels.js, по нему и переводим в названия.
+        if (!data.byName) {
+          const best = {};
+          for (const [k, v] of Object.entries(data.best)) {
+            const lv = LEVELS[Number(k)];
+            if (lv) best[lv.name] = v;
+          }
+          return { byName: true, best };
+        }
+        return data;
+      }
     } catch (e) {
       // испорченное сохранение — начинаем заново
     }
-    return { best: {} }; // best[номер уровня] = лучший результат по ходам
+    return { byName: true, best: {} }; // best[название уровня] = лучший результат по ходам
   }
 
   let data = load();
@@ -19,8 +32,11 @@
     localStorage.setItem(KEY, JSON.stringify(data));
   }
 
+  const nameOf = (i) => (LEVELS[i] ? LEVELS[i].name : null);
+
   function isDone(i) {
-    return data.best[i] != null;
+    const n = nameOf(i);
+    return n != null && data.best[n] != null;
   }
 
   // Уровень открыт, если пройден предыдущий (первый открыт всегда).
@@ -29,7 +45,9 @@
   }
 
   function markDone(i, moves) {
-    if (data.best[i] == null || moves < data.best[i]) data.best[i] = moves;
+    const n = nameOf(i);
+    if (n == null) return;
+    if (data.best[n] == null || moves < data.best[n]) data.best[n] = moves;
     save();
   }
 
@@ -63,7 +81,7 @@
   }
 
   function reset() {
-    data = { best: {} };
+    data = { byName: true, best: {} };
     save();
   }
 
@@ -75,7 +93,7 @@
     chapterOf,
     reachedChapter,
     levelsOfChapter,
-    best: (i) => data.best[i],
+    best: (i) => data.best[nameOf(i)],
     reset,
   };
 })();

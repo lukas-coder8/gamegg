@@ -1,6 +1,15 @@
-// Главный процесс Electron: создаёт окно игры.
-const { app, BrowserWindow, Menu } = require('electron');
+// Главный процесс Electron: создаёт окно игры, читает и пишет уровни из редактора
+// и отправляет их на GitHub.
+const { app, BrowserWindow, Menu, ipcMain } = require('electron');
 const path = require('path');
+const fs = require('fs');
+const { execFile } = require('child_process');
+
+// Редактору разрешено трогать только эти два файла.
+const FILES = {
+  chernoviki: path.join(__dirname, 'src', 'levels', 'chernoviki.json'),
+  zapisannye: path.join(__dirname, 'src', 'levels', 'zapisannye.json'),
+};
 
 function createWindow() {
   const win = new BrowserWindow({
@@ -15,6 +24,7 @@ function createWindow() {
     webPreferences: {
       contextIsolation: true,
       sandbox: true,
+      preload: path.join(__dirname, 'preload.js'),
     },
   });
 
@@ -34,6 +44,129 @@ function createWindow() {
     }
   });
 }
+
+// ---------- Файлы уровней ----------
+
+function readList(which) {
+  try {
+    const list = JSON.parse(fs.readFileSync(FILES[which], 'utf8'));
+    return Array.isArray(list) ? list : [];
+  } catch (e) {
+    return []; // файла ещё нет или он испорчен
+  }
+}
+
+// Пишем так, чтобы каждая строка карты была на своей строке — удобно смотреть изменения в git.
+function writeList(which, list) {
+  const q = JSON.stringify;
+  const body = list
+    .map(
+      (lv) =>
+        `  {\n    "name": ${q(lv.name)},\n    "chapter": ${q(lv.chapter)},\n    "map": [\n` +
+        lv.map.map((r) => `      ${q(r)}`).join(',\n') +
+        `\n    ]\n  }`
+    )
+    .join(',\n');
+  fs.writeFileSync(FILES[which], list.length ? `[\n${body}\n]\n` : '[]\n', 'utf8');
+}
+
+function isLevel(lv) {
+  return (
+    lv && typeof lv.name === 'string' && lv.name.trim() && typeof lv.chapter === 'string' &&
+    Array.isArray(lv.map) && lv.map.length && lv.map.every((r) => typeof r === 'string')
+  );
+}
+
+// Тот же порядок, что в src/js/storage.js: то же название — заменить на месте,
+// новый черновик — в начало, новый записанный уровень — в конец.
+function applyChange(list, op) {
+  const name = op.action === 'delete' ? op.name : op.level.name;
+  const i = list.findIndex((lv) => lv.name === name);
+  if (op.action === 'delete') {
+    if (i >= 0) list.splice(i, 1);
+    return;
+  }
+  const lv = { name: op.level.name, chapter: op.level.chapter, map: op.level.map.slice() };
+  if (i >= 0) list[i] = lv;
+  else if (op.file === 'chernoviki') list.unshift(lv);
+  else list.push(lv);
+}
+
+function commitMessage(op) {
+  const name = op.action === 'delete' ? op.name : op.level.name;
+  if (op.file === 'zapisannye') return `Редактор: записан уровень „${name}“`;
+  if (op.action === 'delete') return `Редактор: удалён черновик „${name}“`;
+  return `Редактор: черновик „${name}“`;
+}
+
+// ---------- git ----------
+
+function git(args, timeout = 30000) {
+  return new Promise((resolve) => {
+    execFile(
+      'git',
+      args,
+      {
+        cwd: __dirname,
+        timeout,
+        windowsHide: true,
+        // никаких окон с паролем: нет доступа — просто «не отправлено»
+        env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' },
+      },
+      (err, stdout, stderr) => resolve({ ok: !err, out: String(stdout), err: String(stderr || (err && err.message) || '') })
+    );
+  });
+}
+
+// Порядок по ТЗ: git pull → запись файла → git add только этого файла → коммит → git push.
+// Историю не переписываем: pull — слиянием, без rebase и --force.
+async function changeLevels(op) {
+  if (!FILES[op.file] || !['put', 'delete'].includes(op.action)) return { ok: false, error: 'неверный запрос' };
+  if (op.action === 'put' && !isLevel(op.level)) return { ok: false, error: 'неверный уровень' };
+  if (op.action === 'delete' && typeof op.name !== 'string') return { ok: false, error: 'неверный запрос' };
+
+  const rel = path.relative(__dirname, FILES[op.file]).split(path.sep).join('/');
+  const inRepo = (await git(['rev-parse', '--is-inside-work-tree'], 10000)).ok;
+
+  let pulled = false;
+  if (inRepo) {
+    const pull = await git(['pull', '--no-rebase', '--no-edit', '--quiet'], 30000);
+    pulled = pull.ok;
+    if (!pull.ok) {
+      // если слияние застряло на конфликте — откатываем его, работаем с тем, что есть
+      if ((await git(['rev-parse', '-q', '--verify', 'MERGE_HEAD'], 5000)).ok) await git(['merge', '--abort'], 10000);
+    }
+  }
+
+  const list = readList(op.file);
+  applyChange(list, op);
+  try {
+    writeList(op.file, list);
+  } catch (e) {
+    return { ok: false, error: 'не удалось записать файл: ' + e.message, list: readList(op.file) };
+  }
+  if (!inRepo) return { ok: true, pushed: false, list, error: 'папка игры — не git-репозиторий' };
+
+  await git(['add', '--', rel], 10000);
+  // коммитим только этот файл, даже если в репозитории есть другие изменения
+  const changed = !(await git(['diff', '--cached', '--quiet', '--', rel], 10000)).ok;
+  if (changed) {
+    const commit = await git(['commit', '-m', commitMessage(op), '--', rel], 15000);
+    if (!commit.ok) return { ok: true, pushed: false, list, error: 'не удалось сделать коммит: ' + commit.err.trim() };
+  }
+  // отправляем и этот коммит, и все прежние неотправленные
+  const push = await git(['push', '--quiet'], 45000);
+  return { ok: true, pushed: push.ok, pulled, list, error: push.ok ? null : push.err.trim() };
+}
+
+// Запросы выполняем по одному, чтобы два git не мешали друг другу.
+let queue = Promise.resolve();
+ipcMain.handle('levels:read', (_e, which) => (FILES[which] ? readList(which) : []));
+ipcMain.handle('levels:change', (_e, op) => {
+  const run = queue.then(() => changeLevels(op)).catch((e) => ({ ok: false, error: e.message }));
+  queue = run;
+  return run;
+});
 
 app.whenReady().then(createWindow);
 app.on('window-all-closed', () => app.quit());

@@ -1,4 +1,4 @@
-// Точка входа: экраны (меню, выбор уровня, игра), игровой цикл и управление.
+// Точка входа: экраны (меню, выбор уровня, игра, редактор), игровой цикл и управление.
 (function () {
   const STAGE_W = 960;
   const STAGE_H = 720;
@@ -9,7 +9,7 @@
   UI.installTextures();
 
   const renderer = new Renderer($('board'));
-  const menu = new Menu($('menuCanvas'), $('menuButtons'), onMenuAction);
+  const menu = new Menu($('menuCanvas'), $('menuButtons'), onMenuAction, $('tntSecret'));
   const levelSelect = new LevelSelect((i) => startLevel(i));
 
   let screen = null;
@@ -18,6 +18,16 @@
   let finished = false; // уровень пройден или проигран — ходить нельзя
   let endTimer = 0; // пауза перед сообщением, чтобы досмотреть взрыв
   let menuChapterOverride = null; // для просмотра меню других глав
+  let editor = null; // создаётся, когда загружены черновики
+  let testLevel = null; // «Сыграть» из редактора: уровень-проба, прогресс не пишется
+  let askOpen = false; // открыт вопрос редактора (Esc — «нет»)
+
+  // Значки монетки и кристалла для панели — те же рисунки, что на поле.
+  for (const [name, draw] of [['--iconCoin', Terrain.drawCoin], ['--iconGem', Terrain.drawGem]]) {
+    const c = Terrain.canvas(Terrain.S, Terrain.S);
+    draw(c.getContext('2d'), 0, 0);
+    document.documentElement.style.setProperty(name, `url(${c.toDataURL()})`);
+  }
 
   // Маленький логотип на игровой панели.
   $('panelLogo').getContext('2d').drawImage(UI.logo.canvas, 0, 0, 320, 115);
@@ -26,7 +36,7 @@
 
   function showScreen(name) {
     screen = name;
-    for (const s of ['menu', 'levels', 'game']) $(`${s}Screen`).hidden = s !== name;
+    for (const s of ['menu', 'levels', 'game', 'editor']) $(`${s}Screen`).hidden = s !== name;
     hideOverlay();
     held.length = 0;
     queued = null;
@@ -36,6 +46,10 @@
     } else {
       menu.hide();
     }
+    if (editor) {
+      if (name === 'editor') editor.show();
+      else editor.hide();
+    }
   }
 
   function onMenuAction(id) {
@@ -44,6 +58,20 @@
     else if (id === 'help') showHelp();
     else if (id === 'sound') toggleSound();
     else if (id === 'exit') window.close();
+    else if (id === 'editor' && editor) showScreen('editor');
+  }
+
+  // Вопрос с двумя кнопками для редактора: «Выйти» / «Остаться» и т. п.
+  function ask(title, text, yes, no) {
+    return new Promise((resolve) => {
+      const done = (v) => () => {
+        askOpen = false;
+        hideOverlay();
+        resolve(v);
+      };
+      askOpen = true;
+      showOverlay(title, text, [[yes, done(true)], [no, done(false)]]);
+    });
   }
 
   function openLevels() {
@@ -68,19 +96,55 @@
   // ---------- Уровень ----------
 
   function startLevel(i) {
+    testLevel = null;
     levelIndex = Math.max(0, Math.min(LEVELS.length - 1, i));
-    state = Game.createState(LEVELS[levelIndex]);
+    begin(Game.createState(LEVELS[levelIndex]));
+  }
+
+  // «Сыграть» в редакторе: карта с поля сразу, без сохранения, по обычным правилам.
+  function startTest(def) {
+    let s;
+    try {
+      s = Game.createState(def);
+    } catch (e) {
+      showOverlay('Не получается', 'На поле нет ни одной свободной клетки для героя.', [['Понятно', hideOverlay]]);
+      return;
+    }
+    testLevel = def;
+    begin(s);
+  }
+
+  function begin(s) {
+    state = s;
     finished = false;
     endTimer = 0;
     renderer.snap(state);
     showScreen('game');
+    // в пробе вместо «Уровни» и «Меню» — одна кнопка «В редактор»
+    $('btnLevels').hidden = !!testLevel;
+    $('btnMenu').textContent = testLevel ? 'В редактор' : 'Меню';
+    $('levelLabel').textContent = testLevel ? 'Проба' : 'Уровень';
     updateHud();
   }
 
+  function restart() {
+    if (testLevel) startTest(testLevel);
+    else startLevel(levelIndex);
+  }
+
+  function backToEditor() {
+    testLevel = null;
+    showScreen('editor');
+  }
+
   function updateHud() {
-    $('levelTitle').textContent = state.name;
-    $('levelNumber').textContent = levelIndex + 1;
+    $('levelTitle').textContent = testLevel ? `Проба: ${state.name}` : state.name;
+    $('levelNumber').textContent = testLevel ? '✎' : levelIndex + 1;
     $('friends').textContent = `${state.friendsFreed}/${state.friendsTotal}`;
+    $('coinRow').hidden = !state.coinsTotal;
+    $('gemRow').hidden = !state.gemsTotal;
+    $('coins').textContent = `${state.coins}/${state.coinsTotal}`;
+    $('gems').textContent = `${state.gems}/${state.gemsTotal}`;
     $('btnSound').textContent = soundLabel();
     menu.refreshSound();
   }
@@ -126,13 +190,20 @@
       Sfx.lose();
       showOverlay('Бабах!', 'Фитиль попал под взрыв. Не стой рядом с динамитом!', [
         ['Отменить ход', doUndo],
-        ['Заново', () => startLevel(levelIndex)],
+        ['Заново', restart],
       ]);
     } else if (stuck) {
       Sfx.lose();
       showOverlay('Ой!', 'Динамит кончился, а друзья ещё сидят в клетках.\nРасставь шашки по-другому.', [
         ['Отменить ход', doUndo],
-        ['Заново', () => startLevel(levelIndex)],
+        ['Заново', restart],
+      ]);
+    } else if (testLevel) {
+      // проба из редактора: прогресс и звёзды не записываются
+      Sfx.win();
+      showOverlay('Ура!', 'Все друзья на свободе!' + treasureText(), [
+        ['В редактор', backToEditor],
+        ['Заново', restart],
       ]);
     } else {
       Sfx.win();
@@ -140,12 +211,20 @@
       const last = levelIndex === LEVELS.length - 1;
       showOverlay(
         'Ура!',
-        last
+        (last
           ? `Все друзья на свободе!\nЭто последний уровень — новые скоро будут!`
-          : `Все друзья на свободе!`,
+          : `Все друзья на свободе!`) + treasureText(),
         [last ? ['В меню', () => showScreen('menu')] : ['Дальше', () => startLevel(levelIndex + 1)]]
       );
     }
+  }
+
+  // Сколько собрано монеток и кристаллов — для сообщения о победе.
+  function treasureText() {
+    const parts = [];
+    if (state.coinsTotal) parts.push(`монетки: ${state.coins} из ${state.coinsTotal}`);
+    if (state.gemsTotal) parts.push(`кристаллы: ${state.gems} из ${state.gemsTotal}`);
+    return parts.length ? '\nСобрано ' + parts.join(', ') + '.' : '';
   }
 
   // ---------- Управление ----------
@@ -169,7 +248,16 @@
         e.preventDefault();
         if (!e.repeat) $('overlayBtn').click();
       }
+      if (e.code === 'Escape' && askOpen) $('overlayBtn2').click();
       if (e.code === 'KeyZ' && screen === 'game') doUndo();
+      return;
+    }
+
+    // в полях ввода (название уровня, размер) клавиши — для текста
+    if (e.target && ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
+
+    if (screen === 'editor') {
+      editor.onKey(e);
       return;
     }
 
@@ -214,16 +302,17 @@
         doUndo();
         break;
       case 'KeyR':
-        startLevel(levelIndex);
+        restart();
         break;
       case 'Escape':
-        showScreen('menu');
+        if (testLevel) backToEditor();
+        else showScreen('menu');
         break;
       case 'PageUp':
-        if (Progress.isUnlocked(levelIndex - 1)) startLevel(levelIndex - 1);
+        if (!testLevel && Progress.isUnlocked(levelIndex - 1)) startLevel(levelIndex - 1);
         break;
       case 'PageDown':
-        if (Progress.isUnlocked(levelIndex + 1)) startLevel(levelIndex + 1);
+        if (!testLevel && Progress.isUnlocked(levelIndex + 1)) startLevel(levelIndex + 1);
         break;
     }
   });
@@ -269,14 +358,28 @@
     if (res.moved) {
       if (res.pushed) Sfx.push();
       else Sfx.step();
+      if (res.collected) {
+        Sfx.collect();
+        renderer.collected(res.collected);
+      }
       updateHud();
     }
   }
 
+  // Шашка или бревно докатились до воды: бревно — мостик, шашка — тонет.
+  function settleWater() {
+    const ev = Game.settle(state);
+    for (const p of [...ev.bridges, ...ev.sank]) {
+      renderer.splash(p.x, p.y);
+      Sfx.splash();
+    }
+    if (ev.sank.length) updateHud();
+  }
+
   $('btnUndo').onclick = doUndo;
-  $('btnRestart').onclick = () => startLevel(levelIndex);
+  $('btnRestart').onclick = restart;
   $('btnLevels').onclick = openLevels;
-  $('btnMenu').onclick = () => showScreen('menu');
+  $('btnMenu').onclick = () => (testLevel ? backToEditor() : showScreen('menu'));
   $('btnSound').onclick = toggleSound;
   $('btnBackToMenu').onclick = () => showScreen('menu');
   // Кнопки не должны забирать фокус клавиатуры (пробел нажимал бы их снова).
@@ -300,6 +403,7 @@
     last = now;
 
     if (screen === 'game') {
+      if (renderer.isIdle(state)) settleWater();
       if (!finished && !state.lost && renderer.isIdle(state)) {
         const action = queued || held[held.length - 1];
         queued = null;
@@ -322,6 +426,10 @@
   }
 
   fit();
-  showScreen('menu');
-  requestAnimationFrame(frame);
+  // Сначала подгружаем записанные уровни и черновики, потом показываем меню.
+  LevelStore.init().then(() => {
+    editor = new Editor({ ask, play: startTest, exit: () => showScreen('menu') });
+    showScreen('menu');
+    requestAnimationFrame(frame);
+  });
 })();

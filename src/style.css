@@ -280,6 +280,12 @@ html, body {
 }
 .icon.cage { background: var(--iconCage); }
 .icon.steps { background: var(--iconSteps); }
+.icon.coin { background: var(--iconCoin) center / 100% 100%; }
+.icon.gem { background: var(--iconGem) center / 100% 100%; }
+.counter[hidden] { display: none; }
+.counter.small { font-size: 20px; }
+.counter.small .icon { width: 30px; height: 30px; margin: 0 5px; }
+#panel .plankBtn.small[hidden] { display: none; }
 
 #panel .plankBtn.small {
   height: 50px;
@@ -352,3 +358,272 @@ kbd {
   from { transform: scale(0.3) rotate(-6deg); opacity: 0; }
   to { transform: scale(1); opacity: 1; }
 }
+
+/* ---------- Вход в редактор: надпись «ТНТ» на ящике в меню ---------- */
+
+#tntSecret {
+  position: absolute;
+  width: 34px;
+  height: 18px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+}
+#tntSecret:focus { outline: none; }
+
+/* ---------- Редактор уровней ---------- */
+
+#editorScreen {
+  background:
+    radial-gradient(ellipse at 50% 0, rgba(255,200,120,0.14), rgba(0,0,0,0.4)),
+    var(--darkwood);
+  color: #fff3d0;
+  font: bold 13px "Trebuchet MS", Verdana, sans-serif;
+}
+#editorScreen h3 {
+  margin: 0 0 5px;
+  font: 900 12px "Arial Black", Arial, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+#editorScreen h3, #editorScreen label, .edBtn, #edStatus, #edChecks li, .edDraft {
+  text-shadow: -1px -1px 0 #2a1404, 1px -1px 0 #2a1404, -1px 1px 0 #2a1404, 1px 1px 0 #2a1404, 0 2px 0 rgba(0,0,0,.45);
+}
+/* Деревянная доска — панели и кнопки */
+.edWood {
+  background:
+    repeating-linear-gradient(0deg, rgba(0,0,0,.07) 0 2px, transparent 2px 9px),
+    linear-gradient(#b47a3c, #7a4a1c);
+  border: 3px solid #1e140c;
+  border-radius: 8px;
+  box-shadow: inset 0 2px 0 rgba(255,220,160,.35), inset 0 -3px 0 rgba(0,0,0,.25), 0 4px 0 rgba(0,0,0,.4);
+}
+.edDark {
+  background: linear-gradient(#5a3616, #3a2210);
+  border: 3px solid #1e140c;
+  border-radius: 6px;
+  box-shadow: inset 0 3px 6px rgba(0,0,0,.5);
+}
+.edBtn {
+  padding: 5px 7px;
+  border: 3px solid #1e140c;
+  border-radius: 7px;
+  background:
+    repeating-linear-gradient(0deg, rgba(0,0,0,.07) 0 2px, transparent 2px 9px),
+    linear-gradient(#b47a3c, #7a4a1c);
+  box-shadow: inset 0 2px 0 rgba(255,220,160,.35), 0 3px 0 rgba(0,0,0,.4);
+  color: #fff3d0;
+  font: 900 12px "Trebuchet MS", Verdana, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.edBtn:hover { filter: brightness(1.12); }
+.edBtn:active { transform: translateY(2px); box-shadow: inset 0 2px 0 rgba(255,220,160,.35), 0 1px 0 rgba(0,0,0,.4); }
+.edBtn.green { background: linear-gradient(#7cc33e, #3f7a16); }
+.edBtn.red { background: linear-gradient(#d85a3a, #8a2a14); }
+.edBtn.on { background: linear-gradient(#ffcf4a, #c0821a); color: #3a1e06; text-shadow: 0 1px 0 rgba(255,255,255,.4); }
+body.edBusy #editorScreen .edBtn, body.edBusy #edExit { pointer-events: none; opacity: 0.7; }
+
+/* Палитра */
+#edPalette {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  bottom: 8px;
+  width: 196px;
+  padding: 7px;
+  overflow-y: auto;
+}
+.edGroup { margin-bottom: 7px; }
+.edTiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.edTile {
+  position: relative;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 3px solid #1e140c;
+  border-radius: 6px;
+  background: #3a2210;
+  overflow: hidden;
+  cursor: pointer;
+}
+.edTile canvas { display: block; width: 100%; height: 100%; }
+.edTile:hover { outline: 3px solid #ffe08a; outline-offset: -1px; }
+.edTile.sel { outline: 4px solid #ffcf4a; outline-offset: -2px; box-shadow: 0 0 10px #ffcf4a; }
+.edTile .key {
+  position: absolute;
+  right: 2px;
+  bottom: 0;
+  font: bold 10px "Trebuchet MS", Verdana, sans-serif;
+  color: #fff3d0;
+  text-shadow: -1px -1px 0 #000, 1px 1px 0 #000;
+}
+.edHint {
+  margin-top: 4px;
+  padding: 7px;
+  min-height: 74px;
+  font: normal 12px "Trebuchet MS", Verdana, sans-serif;
+  line-height: 1.35;
+  color: #f0dcb0;
+  background: linear-gradient(#5a3616, #3a2210);
+  border: 3px solid #1e140c;
+  border-radius: 6px;
+  box-shadow: inset 0 3px 6px rgba(0,0,0,.5);
+}
+.edHint b { color: #ffe08a; }
+
+/* Центр: инструменты, поле, строка состояния */
+#edCenter {
+  position: absolute;
+  left: 212px;
+  top: 8px;
+  bottom: 8px;
+  width: 524px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+#edToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+  padding: 6px;
+}
+#edToolbar .sep { width: 3px; height: 24px; background: #1e140c; opacity: .5; }
+#edBoardBox {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding: 24px;
+}
+#edScroll {
+  position: absolute;
+  inset: 24px;
+  overflow: auto;
+  display: flex;
+  background: #1e140c;
+  border-radius: 3px;
+}
+#edBoardInner { position: relative; margin: auto; flex: none; line-height: 0; }
+#edBoard, #edOver { display: block; }
+#edOver { position: absolute; left: 0; top: 0; cursor: crosshair; }
+/* «+» и «−» по краям поля */
+.edSide { position: absolute; display: flex; gap: 4px; z-index: 1; }
+.edSide.top { top: 1px; left: 50%; transform: translateX(-50%); }
+.edSide.bottom { bottom: 1px; left: 50%; transform: translateX(-50%); }
+.edSide.left { left: 1px; top: 50%; transform: translateY(-50%); flex-direction: column; }
+.edSide.right { right: 1px; top: 50%; transform: translateY(-50%); flex-direction: column; }
+.edSide button {
+  width: 19px;
+  height: 19px;
+  padding: 0;
+  border: 2px solid #1e140c;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffe08a, #c0821a);
+  color: #3a1e06;
+  font: 900 14px/1 Arial, sans-serif;
+  cursor: pointer;
+  box-shadow: 0 2px 0 rgba(0,0,0,.4);
+}
+.edSide button:hover { filter: brightness(1.15); }
+.edSide button:active { transform: translateY(1px); }
+#edStatus {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 9px;
+  font: normal 12px "Trebuchet MS", Verdana, sans-serif;
+}
+
+/* Правая панель */
+#edSidebar {
+  position: absolute;
+  left: 744px;
+  top: 8px;
+  bottom: 8px;
+  width: 208px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.edPanel { padding: 7px 8px; }
+#editorScreen label { display: block; margin: 3px 0 2px; font-size: 12px; }
+.edField {
+  width: 100%;
+  padding: 4px 6px;
+  border: 3px solid #1e140c;
+  border-radius: 5px;
+  background: #2e1a0a;
+  box-shadow: inset 0 2px 4px rgba(0,0,0,.6);
+  color: #fff3d0;
+  font: bold 13px "Trebuchet MS", Verdana, sans-serif;
+  user-select: text;
+}
+.edField:focus { outline: 2px solid #ffcf4a; }
+.edSizeRow { display: flex; gap: 6px; }
+.edSizeRow label { flex: 1; }
+#edChecks { list-style: none; margin: 0; padding: 0; font-size: 11.5px; }
+#edChecks li { display: flex; align-items: center; gap: 6px; padding: 1px 0; }
+#edChecks .m {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid #1e140c;
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  color: #fff;
+}
+#edChecks .ok .m { background: radial-gradient(circle at 35% 30%, #b6f07a, #3f8a16); }
+#edChecks .bad .m { background: radial-gradient(circle at 35% 30%, #ff9a7a, #b0281a); }
+#edChecks .opt .m { background: radial-gradient(circle at 35% 30%, #ffe08a, #b07a10); }
+#edChecks .v { margin-left: auto; color: #ffe08a; }
+.edButtons { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.edButtons .wide { grid-column: span 2; }
+.edDraftsPanel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+#edDrafts { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+#edDrafts .empty { font-weight: normal; color: #d8c090; }
+.edDraft {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 4px 4px 8px;
+  border: 2px solid #1e140c;
+  border-radius: 5px;
+  background: linear-gradient(#5a3616, #3a2210);
+  font-size: 12px;
+  cursor: pointer;
+}
+.edDraft:hover { filter: brightness(1.2); }
+.edDraft b { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.edDraft span { color: #d8c090; font-weight: normal; font-size: 11px; white-space: nowrap; }
+.edDraft button {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 2px solid #1e140c;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ff9a7a, #b0281a);
+  color: #fff;
+  font: 900 13px/1 Arial, sans-serif;
+  cursor: pointer;
+}
+#edExit { height: 46px; font-size: 18px; flex: none; }
+
+#edToast {
+  position: absolute;
+  left: 50%;
+  top: 14px;
+  z-index: 5;
+  padding: 10px 20px;
+  font: 900 16px "Trebuchet MS", Verdana, sans-serif;
+  text-shadow: -1px -1px 0 #2a1404, 1px -1px 0 #2a1404, -1px 1px 0 #2a1404, 1px 1px 0 #2a1404;
+  white-space: nowrap;
+  transform: translate(-50%, -90px);
+  transition: transform .25s;
+  pointer-events: none;
+}
+#edToast.show { transform: translate(-50%, 0); }

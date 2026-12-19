@@ -33,6 +33,16 @@
     ITEMS.map((_, i) => ({ x: 365, y: 290 + i * 62, w: 230, h: 56, shape: 'plank' })),
   ];
 
+  // Где стоит рубильник с надписью «ТНТ» в каждой главе (левый верхний угол корпуса).
+  // Нажатие на саму надпись открывает редактор уровней.
+  const TNT_SPOTS = [
+    [318, 630],
+    [40, 652],
+    [430, 662],
+  ];
+  // Прямоугольник надписи «ТНТ» относительно корпуса рубильника.
+  const TNT_LABEL = { x: 6, y: 12, w: 34, h: 16 };
+
   function makeCanvas(w, h) {
     const c = document.createElement('canvas');
     c.width = w;
@@ -453,6 +463,15 @@
     g.fill();
     g.strokeStyle = OUTLINE;
     g.stroke();
+
+    // рубильник с проводом, уходящим к вагонетке
+    plunger(g, ...TNT_SPOTS[1]);
+    g.strokeStyle = '#2a2a2a';
+    g.lineWidth = 3;
+    g.beginPath();
+    g.moveTo(86, 676);
+    g.bezierCurveTo(140, 712, 200, 690, 250, 708);
+    g.stroke();
   }
 
   function liveQuarry(g, t) {
@@ -616,6 +635,14 @@
     g.fillRect(-14, -4, 28, 18);
     g.restore();
 
+    // рубильник под доской объявлений
+    plunger(g, ...TNT_SPOTS[2]);
+    g.strokeStyle = '#2a2a2a';
+    g.lineWidth = 3;
+    g.beginPath();
+    g.moveTo(476, 686);
+    g.bezierCurveTo(520, 716, 580, 680, 640, 706);
+    g.stroke();
   }
 
   function liveNight(g, t) {
@@ -705,8 +732,16 @@
   // ---------- Экран меню ----------
 
   class Menu {
-    constructor(canvas, buttonsBox, onAction) {
+    constructor(canvas, buttonsBox, onAction, tntButton) {
       this.canvas = canvas;
+      this.tnt = tntButton;
+      this.tntHover = false;
+      if (tntButton) {
+        tntButton.addEventListener('mouseenter', () => (this.tntHover = true));
+        tntButton.addEventListener('mouseleave', () => (this.tntHover = false));
+        tntButton.addEventListener('mousedown', (e) => e.preventDefault());
+        tntButton.addEventListener('click', () => this.onAction('editor'));
+      }
       this.g = canvas.getContext('2d');
       this.box = buttonsBox;
       this.onAction = onAction;
@@ -729,6 +764,15 @@
     show(chapter) {
       this.chapter = Math.max(0, Math.min(SCENES.length - 1, chapter));
       this.buildButtons();
+      if (this.tnt) {
+        const [x, y] = TNT_SPOTS[this.chapter];
+        Object.assign(this.tnt.style, {
+          left: `${x + TNT_LABEL.x}px`,
+          top: `${y + TNT_LABEL.y}px`,
+          width: `${TNT_LABEL.w}px`,
+          height: `${TNT_LABEL.h}px`,
+        });
+      }
       if (!this.running) {
         this.running = true;
         this.last = performance.now();
@@ -786,9 +830,23 @@
         g.fillRect(0, 0, W, 360);
       }
       g.drawImage(UI.logo.canvas, lx, ly);
+      if (this.tntHover) tntGlow(g, TNT_SPOTS[this.chapter], this.time);
       UI.drawSpark(g, lx + UI.logo.spark.x, ly + UI.logo.spark.y, 7, this.time);
       requestAnimationFrame((t) => this.frame(t));
     }
+  }
+
+  // Подсветка надписи «ТНТ» при наведении: буквы светятся, чтобы было видно, что на них можно нажать.
+  function tntGlow(g, [x, y], t) {
+    g.save();
+    g.font = `900 12px ${UI.FONT}`;
+    g.textAlign = 'center';
+    g.shadowColor = `rgba(255,230,90,${0.75 + Math.sin(t * 8) * 0.25})`;
+    g.shadowBlur = 10;
+    g.fillStyle = '#fff6a0';
+    g.fillText('ТНТ', x + 23, y + 23);
+    g.fillText('ТНТ', x + 23, y + 23);
+    g.restore();
   }
 
   function soundLabel() {
