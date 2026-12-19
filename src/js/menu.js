@@ -219,10 +219,13 @@
     g.font = `900 ${Math.round(h * 0.42)}px ${UI.FONT}`;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.fillStyle = 'rgba(255,220,160,0.4)';
-    g.fillText(text, x + w / 2, y + h / 2);
-    g.fillStyle = '#2a1404';
-    g.fillText(text, x + w / 2, y + h / 2 - 2);
+    // светлые буквы с тёмной обводкой, как на кнопках
+    g.lineJoin = 'round';
+    g.lineWidth = 5;
+    g.strokeStyle = '#2a1404';
+    g.strokeText(text, x + w / 2, y + h / 2 - 3);
+    g.fillStyle = '#fff3d0';
+    g.fillText(text, x + w / 2, y + h / 2 - 3);
     g.restore();
   }
 

@@ -5,7 +5,8 @@
   "main": "main.js",
   "private": true,
   "scripts": {
-    "start": "electron ."
+    "start": "electron .",
+    "postinstall": "node scripts/ensure-electron.js"
   },
   "devDependencies": {
     "electron": "^38.0.0"

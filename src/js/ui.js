@@ -114,7 +114,8 @@
     grd.addColorStop(1, '#7e4f22');
     g.fillStyle = grd;
     g.fillRect(0, 0, w, h);
-    woodGrain(g, w, h, r, 'rgba(70,35,10,0.45)', 'rgba(255,220,160,0.25)', Math.round(h / 3));
+    // волокна приглушённые, чтобы не спорили с надписью
+    woodGrain(g, w, h, r, 'rgba(70,35,10,0.22)', 'rgba(255,220,160,0.12)', Math.round(h / 5));
     // светлая кромка сверху и тёмная снизу
     g.fillStyle = 'rgba(255,230,180,0.45)';
     g.fillRect(0, y0, w, 2);
@@ -138,7 +139,7 @@
       g.fillRect(nx - 1.5, mid - 1.5, 1.5, 1.5);
     }
 
-    addNoise(c, 20, seed);
+    addNoise(c, 8, seed);
     return c;
   }
 

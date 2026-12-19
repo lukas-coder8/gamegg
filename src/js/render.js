@@ -2,7 +2,7 @@
 // искры фитиля, взрывы, дым, осколки, тряска экрана, радость освобождённых.
 (function () {
   const { T } = Sprites;
-  const MOVE_SPEED = 8; // клеток в секунду
+  const MOVE_SPEED = 4.5; // клеток в секунду — спокойный шаг, а не бег
   const GRAVITY = 14; // клеток в секунду² — для осколков
 
   class Renderer {
@@ -109,7 +109,7 @@
         p.y = approach(p.y, t.y, step);
         if (id === 'hero' && (p.x !== t.x || p.y !== t.y)) heroMoving = true;
       }
-      this.walkPhase = heroMoving ? this.walkPhase + dt * 18 : 0;
+      this.walkPhase = heroMoving ? this.walkPhase + dt * 13 : 0;
 
       for (const e of this.effects) {
         e.t += dt;

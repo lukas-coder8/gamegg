@@ -79,7 +79,6 @@
   function updateHud() {
     $('levelTitle').textContent = state.name;
     $('levelNumber').textContent = levelIndex + 1;
-    $('moves').textContent = state.moves;
     $('friends').textContent = `${state.friendsFreed}/${state.friendsTotal}`;
     $('btnSound').textContent = soundLabel();
     menu.refreshSound();
@@ -134,8 +133,8 @@
       showOverlay(
         'Ура!',
         last
-          ? `Все друзья на свободе! Ходов: ${state.moves}.\nЭто последний уровень — новые скоро будут!`
-          : `Все друзья на свободе! Ходов: ${state.moves}.`,
+          ? `Все друзья на свободе!\nЭто последний уровень — новые скоро будут!`
+          : `Все друзья на свободе!`,
         [last ? ['В меню', () => showScreen('menu')] : ['Дальше', () => startLevel(levelIndex + 1)]]
       );
     }
