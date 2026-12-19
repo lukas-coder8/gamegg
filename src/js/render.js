@@ -575,14 +575,82 @@
       const look = Game.DIRS[state.hero.dir] || { x: 0, y: 1 };
       // Подпрыгивание при ходьбе.
       const bob = this.walkPhase ? Math.abs(Math.sin(this.walkPhase)) * 2 : 0;
+      const by = state.lost ? state.lostBy : null;
+      if (by && this.lostT == null) this.lostT = this.time;
+      if (!by) this.lostT = null;
+      const lt = by ? this.time - this.lostT : 0;
+      if (by === 'drown') {
+        const k = Math.min(1, lt / 1);
+        g.save();
+        g.beginPath();
+        g.rect(px - 10, py - 30, T + 20, T + 18);
+        g.clip();
+        Sprites.drawFurball(g, px + T / 2, py + T - 4 + k * 30, Sprites.HERO, { helmet: true, armsUp: true, wave: this.time * 12 });
+        g.restore();
+        g.strokeStyle = `rgba(220,240,255,${1 - k * 0.5})`;
+        g.lineWidth = 2;
+        for (const r0 of [0, 0.4]) {
+          const r = T * (0.2 + ((lt * 0.8 + r0) % 1) * 0.5);
+          g.beginPath();
+          g.ellipse(px + T / 2, py + T - 8, r, r * 0.45, 0, 0, Math.PI * 2);
+          g.stroke();
+        }
+        return;
+      }
       g.save();
-      if (state.lost) g.filter = 'brightness(0.3)'; // закоптился после взрыва
+      if (by === 'blast') g.filter = 'brightness(0.3)';
+      if (by === 'cart' || by === 'rock') {
+        g.translate(px + T / 2, py + T - 4);
+        g.scale(1.35, 0.45);
+        g.translate(-(px + T / 2), -(py + T - 4));
+      }
       Sprites.drawFurball(g, px + T / 2, py + T - 4 - bob, Sprites.HERO, {
         look,
         helmet: true,
         walk: this.walkPhase,
+        armsUp: by === 'caught',
+        wave: this.time * 10,
       });
       g.restore();
+      if (by === 'blast' && lt < 1.2) {
+        const k = lt / 1.2;
+        inCell36(g, px + 4 + k * 10, py - 4 - Math.sin(k * Math.PI) * 30, (gg) => {
+          gg.save();
+          gg.translate(14, 10);
+          gg.rotate(k * 9);
+          gg.fillStyle = '#1e140c';
+          gg.beginPath(); gg.ellipse(0, 0, 11, 7, 0, Math.PI, 0); gg.fill();
+          gg.fillStyle = '#ffd23a';
+          gg.beginPath(); gg.ellipse(0, 0, 9.5, 5.8, 0, Math.PI, 0); gg.fill();
+          gg.restore();
+        });
+      }
+      if (by === 'caught') {
+        const k = Math.min(1, lt / 0.4);
+        const ny = py - 30 + k * 26;
+        g.strokeStyle = '#1e140c';
+        g.lineWidth = 3;
+        g.beginPath();
+        g.arc(px + T / 2, ny + 26, 22, Math.PI, 0);
+        g.stroke();
+        g.strokeStyle = '#d8c090';
+        g.lineWidth = 1.5;
+        for (let i = -3; i <= 3; i++) {
+          g.beginPath();
+          g.moveTo(px + T / 2 + i * 6, ny + 26);
+          g.lineTo(px + T / 2 + i * 3, ny + 4);
+          g.stroke();
+        }
+        for (const hh of [8, 16, 24]) {
+          const ww = Math.sqrt(Math.max(0, 22 * 22 - (26 - hh) * (26 - hh)));
+          g.beginPath();
+          g.moveTo(px + T / 2 - ww, ny + hh);
+          g.lineTo(px + T / 2 + ww, ny + hh);
+          g.stroke();
+        }
+        outlinedText(g, '!', px + T / 2 + 18, py - 4, 22, '#ff4030');
+        return;
+      }
       if (state.lost) {
         // звёздочки кружатся над головой
         for (let i = 0; i < 3; i++) {
