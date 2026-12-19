@@ -77,8 +77,8 @@
   //  Монетки и кристаллы — дополнительно, для прохождения на 100 %.
   const MAP = [
     'HHHHHHHHHHHHHHHHHHHH',
-    'H.....YH..$$..HHH2HH',
-    'H..A..HH......HHHGHH',
+    'HHHHHHHH..$$..HHH2HH',
+    'HH.A.HHH......HHHGHH',
     'H.....HH..d........H',
     'HHH.HH....WWWW..HHHH',
     'H..d.Y....WooW.L...H',
@@ -328,8 +328,8 @@
     }
   }
 
-  // Клумбы: соседние клетки '*' сливаются в одно скруглённое пятно
-  // с бортиком из камешков, цветы на нём стоят не по сетке.
+  // Клумба: невысокая лиственная кочка (как изгородь, только светлее и ниже),
+  // соседние клетки '*' сливаются в одну. Сверху — крупные цветы пучками.
   function drawFlowerBeds(g, at, w, h) {
     const mask = canvas(w * S, h * S);
     const m = mask.getContext('2d');
@@ -338,86 +338,148 @@
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       if (!bed(x, y)) continue;
       const px = x * S, py = y * S;
-      // скруглённый островок в клетке и «перемычки» к соседним клумбам
-      m.beginPath();
-      m.roundRect(px + 3, py + 3, S - 6, S - 6, 12);
-      m.fill();
-      if (bed(x + 1, y)) m.fillRect(px + S / 2, py + 3, S, S - 6);
-      if (bed(x, y + 1)) m.fillRect(px + 3, py + S / 2, S - 6, S);
+      // кочка из четырёх «шаров»; к соседней клумбе — перемычка
+      for (const [ox, oy] of [[11, 12], [25, 12], [11, 25], [25, 25]]) {
+        m.beginPath();
+        m.arc(px + ox, py + oy, 11, 0, Math.PI * 2);
+        m.fill();
+      }
+      if (bed(x + 1, y)) m.fillRect(px + 12, py + 4, S, S - 8);
+      if (bed(x, y + 1)) m.fillRect(px + 4, py + 12, S - 8, S);
     }
     g.globalAlpha = 0.3;
-    g.drawImage(tint(mask, '#000'), 2, 3);
+    g.drawImage(tint(mask, '#000'), 2, 4);
     g.globalAlpha = 1;
-    // бортик
-    const rim = tint(mask, '#5a4a3a');
-    for (const [ox, oy] of [[-3, 0], [3, 0], [0, -3], [0, 3], [-2, -2], [2, 2], [2, -2], [-2, 2]]) g.drawImage(rim, ox, oy);
-    const edge = tint(mask, '#2a1e14');
-    for (const [ox, oy] of [[-4, 0], [4, 0], [0, -4], [0, 4]]) {
-      g.globalAlpha = 0.6;
-      g.drawImage(edge, ox, oy);
-    }
-    g.globalAlpha = 1;
-    g.drawImage(rim, 0, 0);
-    // земля и травка внутри
-    const soil = canvas(w * S, h * S);
-    const sg = soil.getContext('2d');
-    sg.drawImage(mask, 0, 0);
-    sg.globalCompositeOperation = 'source-in';
-    sg.fillStyle = '#5e3e22';
-    sg.fillRect(0, 0, w * S, h * S);
-    sg.globalCompositeOperation = 'source-atop';
+    const dark = tint(mask, '#123008');
+    for (const [ox, oy] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) g.drawImage(dark, ox, oy);
+    const leaves = canvas(w * S, h * S);
+    const lg = leaves.getContext('2d');
+    lg.drawImage(mask, 0, 0);
+    lg.globalCompositeOperation = 'source-in';
+    lg.fillStyle = '#4c9e34';
+    lg.fillRect(0, 0, w * S, h * S);
+    lg.globalCompositeOperation = 'source-atop';
     const rr = seeded(41);
-    for (let i = 0; i < (w * h * S * S) / 30; i++) {
-      const x = rr() * w * S, y = rr() * h * S;
-      blob(sg, x, y, 1.5 + rr() * 2, 1 + rr(), rr() < 0.5 ? '#4a2e18' : '#7a5230');
+    for (let i = 0; i < (w * h * S * S) / 14; i++) {
+      const t = rr();
+      blob(lg, rr() * w * S, rr() * h * S, 2 + rr() * 2.5, 1.5 + rr() * 1.5, t < 0.3 ? '#347a22' : t < 0.75 ? '#5cb23e' : '#7ccc52');
     }
-    g.drawImage(soil, 0, 0);
-    // цветы: россыпь не по сетке, крупные, с контуром и листиками
-    const colors = [['#ff4a6e', '#ffd0dc'], ['#ffd23a', '#fff3b0'], ['#ffffff', '#ffffff'], ['#a868ff', '#e0c8ff'], ['#ff8a2a', '#ffd0a0']];
-    const mg = mask.getContext('2d');
+    lg.drawImage(tint(mask, 'rgba(20,50,10,0.35)'), 0, -3); // тень снизу кочки
+    lg.globalCompositeOperation = 'destination-in';
+    lg.drawImage(mask, 0, 0);
+    g.drawImage(leaves, 0, 0);
+
+    // цветы пучками по 3–4, на каждой клетке клумбы — один пучок
+    const colors = [['#ff3e66', '#ffc0d0'], ['#ffcc1e', '#fff3a8'], ['#ffffff', '#ffffff'], ['#9a5cff', '#dcc4ff'], ['#ff7e1e', '#ffcc98']];
+    const flowers = [];
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       if (!bed(x, y)) continue;
       const fr = seeded(hash(x, y) % 1000 + 5);
-      for (let i = 0; i < 4; i++) {
-        const fx = x * S + 7 + fr() * (S - 14), fy = y * S + 8 + fr() * (S - 14);
-        if (mg.getImageData(Math.floor(fx), Math.floor(fy), 1, 1).data[3] === 0) continue;
-        // листики
-        blob(g, fx - 4, fy + 4, 3.5, 1.8, '#2f7420');
-        blob(g, fx + 4, fy + 4, 3.5, 1.8, '#3f9330');
-        const [col, hi] = colors[Math.floor(fr() * colors.length)];
-        g.strokeStyle = OUT;
-        g.lineWidth = 1;
-        for (let k = 0; k < 5; k++) {
-          const a = (k / 5) * Math.PI * 2 - Math.PI / 2;
-          g.fillStyle = col;
-          g.beginPath();
-          g.ellipse(fx + Math.cos(a) * 3.6, fy + Math.sin(a) * 3.6, 2.8, 2.8, 0, 0, Math.PI * 2);
-          g.fill();
-          g.stroke();
-        }
-        for (let k = 0; k < 5; k++) {
-          const a = (k / 5) * Math.PI * 2 - Math.PI / 2;
-          blob(g, fx + Math.cos(a) * 3.6 - 0.8, fy + Math.sin(a) * 3.6 - 0.8, 1, 1, hi);
-        }
-        blob(g, fx, fy, 2.2, 2.2, '#8a5a10');
-        blob(g, fx, fy, 1.4, 1.4, '#ffd23a');
+      const [col, hi] = colors[hash(x, y) % colors.length];
+      for (const [ox, oy] of [[11, 12], [24, 11], [17, 22], [27, 25]].slice(0, 3 + (hash(x, y) % 2))) {
+        flowers.push([x * S + ox + (fr() - 0.5) * 4, y * S + oy + (fr() - 0.5) * 4, col, hi, 3 + fr() * 0.8]);
       }
+    }
+    flowers.sort((a, b) => a[1] - b[1]);
+    for (const [fx, fy, col, hi, r] of flowers) {
+      // лепестки с общим контуром
+      g.fillStyle = OUT;
+      for (let k = 0; k < 5; k++) {
+        const a = (k / 5) * Math.PI * 2 - Math.PI / 2;
+        g.beginPath();
+        g.arc(fx + Math.cos(a) * r, fy + Math.sin(a) * r, r + 1, 0, Math.PI * 2);
+        g.fill();
+      }
+      for (let k = 0; k < 5; k++) {
+        const a = (k / 5) * Math.PI * 2 - Math.PI / 2;
+        blob(g, fx + Math.cos(a) * r, fy + Math.sin(a) * r, r, r, col);
+        blob(g, fx + Math.cos(a) * r - r * 0.3, fy + Math.sin(a) * r - r * 0.3, r * 0.4, r * 0.35, hi);
+      }
+      blob(g, fx, fy, r * 0.75, r * 0.75, '#7a4a08');
+      blob(g, fx - 0.4, fy - 0.4, r * 0.55, r * 0.55, '#ffc21e');
     }
   }
 
-  // Железная клетка на одну клетку поля: друг внутри, прутья поверх.
+  // Клетка на одну клетку поля: железный каркас с куполом и кольцом сверху,
+  // каменная плита снизу, друг внутри за прутьями, замок спереди.
+  // Чуть выше клетки поля — как персонажи, чтобы друг был хорошо виден.
   function drawIronCage(g, px, py, friend, wave) {
-    shadow(g, px + S / 2, py + S - 3, 15);
-    g.drawImage(sp.cageBack, px, py, S, S);
-    g.save();
+    const x0 = px + 3, x1 = px + S - 3, top = py - 6, floor = py + S - 7;
+    shadow(g, px + S / 2 + 1, py + S - 3, 17);
+    // каменная плита
+    g.fillStyle = OUT;
+    g.beginPath(); g.roundRect(px + 1, floor - 1, S - 2, 8, 3); g.fill();
+    g.fillStyle = '#9a968a';
+    g.beginPath(); g.roundRect(px + 2, floor, S - 4, 6, 2); g.fill();
+    g.fillStyle = '#c8c4b6';
+    g.fillRect(px + 4, floor + 1, S - 8, 1);
+    // тёмное нутро
+    g.fillStyle = '#4a4034';
     g.beginPath();
-    g.rect(px + 2, py + 2, S - 4, S - 4);
+    g.moveTo(x0, floor);
+    g.lineTo(x0, top + 10);
+    g.quadraticCurveTo(px + S / 2, top - 4, x1, top + 10);
+    g.lineTo(x1, floor);
+    g.closePath();
+    g.fill();
+    // друг внутри
+    g.save();
     g.clip();
-    g.translate(px + S / 2, py + S - 4);
-    g.scale(0.68, 0.68);
+    g.translate(px + S / 2, floor + 1);
+    g.scale(0.8, 0.8);
     Sprites.drawFurball(g, 0, 0, friend, { armsUp: true, wave });
     g.restore();
-    g.drawImage(sp.cageBars, px, py, S, S);
+    // прутья
+    for (let bx = x0 + 1; bx <= x1 - 1; bx += 7) {
+      const by = top + 10 - Math.sin(((bx - x0) / (x1 - x0)) * Math.PI) * 9;
+      g.fillStyle = OUT;
+      g.fillRect(bx - 0.5, by, 3, floor - by);
+      g.fillStyle = '#7a7e88';
+      g.fillRect(bx, by, 2, floor - by);
+      g.fillStyle = '#d4d8e0';
+      g.fillRect(bx, by, 1, floor - by);
+    }
+    // купол и обод
+    g.strokeStyle = OUT;
+    g.lineWidth = 4;
+    g.beginPath();
+    g.moveTo(x0, top + 10);
+    g.quadraticCurveTo(px + S / 2, top - 4, x1, top + 10);
+    g.stroke();
+    g.strokeStyle = '#8a8e98';
+    g.lineWidth = 2;
+    g.stroke();
+    for (const yy of [top + 10, floor - 2]) {
+      g.fillStyle = OUT;
+      g.fillRect(x0 - 2, yy - 2, x1 - x0 + 4, 5);
+      g.fillStyle = '#6a6e78';
+      g.fillRect(x0 - 1, yy - 1, x1 - x0 + 2, 3);
+      g.fillStyle = '#b8bcc6';
+      g.fillRect(x0 - 1, yy - 1, x1 - x0 + 2, 1);
+    }
+    // кольцо сверху
+    g.strokeStyle = OUT;
+    g.lineWidth = 3;
+    g.beginPath(); g.arc(px + S / 2, top - 4, 3.5, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = '#a0a4ae';
+    g.lineWidth = 1.5;
+    g.stroke();
+    // замок
+    const lx = px + S / 2, ly = floor - 3; // замок висит на нижнем ободе, друга не закрывает
+    g.strokeStyle = OUT;
+    g.lineWidth = 3;
+    g.beginPath(); g.arc(lx, ly - 1, 3.5, Math.PI, 0); g.stroke();
+    g.strokeStyle = '#c09018';
+    g.lineWidth = 1.5;
+    g.stroke();
+    g.fillStyle = OUT;
+    g.beginPath(); g.roundRect(lx - 5.5, ly - 1.5, 11, 9, 2); g.fill();
+    g.fillStyle = '#f0c030';
+    g.beginPath(); g.roundRect(lx - 4.5, ly - 0.5, 9, 7, 1.5); g.fill();
+    g.fillStyle = '#fff0a0';
+    g.fillRect(lx - 3.5, ly, 3, 1);
+    g.fillStyle = OUT;
+    g.fillRect(lx - 0.5, ly + 2, 1.5, 3);
   }
 
   // Ограда загона: столбик и жерди к соседним кускам ограды.
