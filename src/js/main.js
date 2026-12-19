@@ -394,9 +394,15 @@
 
   // Одно действие героя: шаг или нажатие на подрывной ящик.
   function act(action) {
+    const litBefore = state.lamps.filter((l) => !l.big && l.left > 0).length;
+    doAct(action);
+    if (state.lamps.filter((l) => !l.big && l.left > 0).length < litBefore) Sfx.lampOut();
+  }
+
+  function doAct(action) {
     if (action === 'place') {
       if (Game.place(state)) {
-        Sfx.push();
+        Sfx.place();
         updateHud();
       }
       return;
@@ -404,7 +410,7 @@
     const res = action === 'use' ? Game.act(state) : Game.tryMove(state, action);
     if (res.remote) {
       renderer.remotePressed();
-      if (Sfx.beep) Sfx.beep();
+      Sfx.beep();
       updateHud();
       return;
     }
@@ -414,11 +420,20 @@
       updateHud();
       return;
     }
+    if (res.bump && !res.moved) {
+      const d = Game.DIRS[state.hero.dir];
+      if (Game.tileAt(state, state.hero.x + d.x, state.hero.y + d.y) === 'reed') Sfx.reeds();
+    }
     if (res.moved) {
       if (res.pushed) Sfx.push();
       else Sfx.step();
+      const under = Game.tileAt(state, state.hero.x, state.hero.y);
+      if (under === 'lily') Sfx.lily();
+      if (under === 'sand') Sfx.sand();
+      if (res.lostBy === 'caught') Sfx.caught();
       moveEvents(res);
       if (res.ev) {
+        if (res.ev.rolled.length) Sfx.cart();
         renderer.spawn(res.ev);
         if (res.ev.explosions.length) Sfx.explosion();
         if (res.ev.freed.length) Sfx.freed();
@@ -447,6 +462,7 @@
   function runConveyor() {
     const res = Game.conveyor(state);
     if (!res.moved.length) return false;
+    if (res.moved.some((o) => o !== 'hero' && o.floating)) Sfx.current();
     moveEvents(res);
     updateHud();
     return true;
@@ -456,7 +472,11 @@
   let platesKey = null; // null — уровень только начался, щелчка не нужно
   function checkPlates() {
     const key = Game.plates(state).map((p) => (p.pressed ? 1 : 0)).join('');
-    if (platesKey !== null && key !== platesKey) Sfx.plate();
+    if (platesKey !== null && key !== platesKey) {
+      Sfx.plate();
+      if (state.tiles.some((r) => r.some((t) => Game.DOOR_COLOR[t]))) Sfx.gate();
+      if (state.lamps.some((l) => l.big)) Sfx.lampClick();
+    }
     platesKey = key;
   }
 
@@ -510,6 +530,9 @@
       }
 
       const ev = Game.tick(state, dt);
+      if (ev.drained.length) Sfx.drain();
+      if (ev.rocks.length) Sfx.rock();
+      if (ev.rolled.length) Sfx.cart();
       if (ev.explosions.length) {
         Sfx.explosion();
         renderer.spawn(ev);

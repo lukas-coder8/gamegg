@@ -114,6 +114,65 @@
         tone({ freq: f, to: f * 0.97, dur: 0.25, type: 'triangle', vol: 0.3, delay: 0.3 + i * 0.2 })
       );
     },
+    lily() {
+      tone({ freq: 300, to: 520, dur: 0.09, type: 'sine', vol: 0.25 });
+      noiseBurst({ dur: 0.12, from: 900, to: 400, type: 'bandpass', vol: 0.25, q: 2 });
+    },
+    reeds() {
+      noiseBurst({ dur: 0.3, from: 5000, to: 2500, type: 'highpass', vol: 0.35 });
+    },
+    current() {
+      for (let i = 0; i < 3; i++) tone({ freq: 260 + i * 60, to: 180, dur: 0.08, type: 'sine', vol: 0.12, delay: i * 0.07 });
+    },
+    drain() {
+      noiseBurst({ dur: 1.4, from: 900, to: 120, vol: 0.9 });
+      noiseBurst({ dur: 1.0, from: 3000, to: 600, type: 'bandpass', vol: 0.4, q: 1 });
+    },
+    sand() {
+      noiseBurst({ dur: 0.25, from: 2500, to: 700, type: 'bandpass', vol: 0.4, q: 1.2 });
+    },
+    cart() {
+      tone({ freq: 70, to: 55, dur: 0.6, type: 'sawtooth', vol: 0.18 });
+      for (let i = 0; i < 4; i++) noiseBurst({ dur: 0.04, from: 3000, to: 1500, type: 'bandpass', vol: 0.4, q: 5 });
+      tone({ freq: 1400, to: 1300, dur: 0.25, type: 'square', vol: 0.05, delay: 0.3 });
+    },
+    rock() {
+      tone({ freq: 120, to: 40, dur: 0.35, type: 'sine', vol: 0.8 });
+      noiseBurst({ dur: 0.4, from: 700, to: 80, vol: 0.9 });
+    },
+    lampClick() {
+      noiseBurst({ dur: 0.03, from: 5000, to: 3000, type: 'bandpass', vol: 0.5, q: 6 });
+    },
+    lampOut() {
+      noiseBurst({ dur: 0.05, from: 6000, to: 4000, type: 'bandpass', vol: 0.5, q: 6 });
+      tone({ freq: 900, to: 200, dur: 0.2, type: 'sine', vol: 0.12, delay: 0.04 });
+    },
+    gate() {
+      for (let i = 0; i < 5; i++) tone({ freq: 340 - i * 20, dur: 0.05, type: 'square', vol: 0.1, delay: i * 0.06 });
+      noiseBurst({ dur: 0.1, from: 2000, to: 800, type: 'bandpass', vol: 0.4, q: 3 });
+    },
+    place() {
+      tone({ freq: 200, to: 120, dur: 0.08, type: 'triangle', vol: 0.3 });
+    },
+    beep() {
+      tone({ freq: 1200, dur: 0.07, type: 'square', vol: 0.12 });
+      tone({ freq: 1600, dur: 0.12, type: 'square', vol: 0.12, delay: 0.1 });
+      noiseBurst({ dur: 0.2, from: 6000, to: 3000, type: 'highpass', vol: 0.12, delay: 0 });
+    },
+    caught() {
+      for (let i = 0; i < 3; i++) {
+        tone({ freq: 700, to: 950, dur: 0.18, type: 'sawtooth', vol: 0.12, delay: i * 0.36 });
+        tone({ freq: 950, to: 700, dur: 0.18, type: 'sawtooth', vol: 0.12, delay: i * 0.36 + 0.18 });
+      }
+    },
+    hatch() {
+      tone({ freq: 180, to: 90, dur: 0.15, type: 'square', vol: 0.25 });
+      noiseBurst({ dur: 0.08, from: 2500, to: 1000, type: 'bandpass', vol: 0.6, q: 4 });
+    },
+    medal(kind) {
+      const notes = [[], [523, 659], [523, 659, 784], [523, 659, 784, 1047]][kind] || [];
+      notes.forEach((f, i) => tone({ freq: f * 2, dur: 0.22, type: 'triangle', vol: 0.12, delay: 0.9 + i * 0.12 }));
+    },
     toggleMute() {
       muted = !muted;
       localStorage.setItem('gamegg.muted', muted ? '1' : '0');
