@@ -1,0 +1,85 @@
+@echo off
+rem Запуск игры: проверка обновлений на GitHub, самообновление и старт.
+chcp 65001 >nul
+setlocal
+
+rem Запускаемся из копии во временной папке: git pull может перезаписать
+rem этот самый файл, а cmd читает .bat построчно прямо во время работы.
+if /i not "%~1"=="--copy" (
+    copy /y "%~f0" "%TEMP%\gamegg_start.bat" >nul
+    "%TEMP%\gamegg_start.bat" --copy "%~dp0"
+    exit /b
+)
+
+cd /d "%~2"
+title Gamegg
+
+rem --- 1. Проверка обновлений ---
+where git >nul 2>nul
+if errorlevel 1 (
+    echo Git не найден, пропускаю проверку обновлений.
+    goto deps
+)
+
+echo Проверяю обновления...
+git fetch --quiet 2>nul
+if errorlevel 1 (
+    echo Нет связи с GitHub, запускаю текущую версию.
+    goto deps
+)
+
+set "LOCAL="
+set "REMOTE="
+for /f %%i in ('git rev-parse HEAD 2^>nul') do set "LOCAL=%%i"
+for /f %%i in ('git rev-parse "@{u}" 2^>nul') do set "REMOTE=%%i"
+
+if not defined REMOTE (
+    echo У ветки нет связи с GitHub, пропускаю обновление.
+    goto deps
+)
+if "%LOCAL%"=="%REMOTE%" (
+    echo Установлена последняя версия.
+    goto deps
+)
+
+git merge-base --is-ancestor HEAD "@{u}"
+if errorlevel 1 (
+    echo Локальная версия новее или отличается от GitHub, обновление пропущено.
+    goto deps
+)
+
+echo Нашлось обновление, скачиваю...
+git pull --ff-only --quiet
+if errorlevel 1 (
+    echo Не удалось обновиться ^(возможно, есть локальные изменения^). Запускаю как есть.
+    goto deps
+)
+echo Игра обновлена!
+set "UPDATED=1"
+
+rem --- 2. Зависимости ---
+:deps
+where npm >nul 2>nul
+if errorlevel 1 (
+    echo.
+    echo Не найден Node.js. Установи его с https://nodejs.org ^(версия LTS^),
+    echo потом запусти start.bat ещё раз.
+    pause
+    exit /b 1
+)
+
+if not exist "node_modules\electron" set "UPDATED=1"
+if defined UPDATED (
+    echo Устанавливаю зависимости, это бывает один раз после обновления...
+    call npm install --no-audit --no-fund
+    if errorlevel 1 (
+        echo Не удалось установить зависимости.
+        pause
+        exit /b 1
+    )
+)
+
+rem --- 3. Запуск ---
+echo Запускаю игру...
+call npm start
+endlocal

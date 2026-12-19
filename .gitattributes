@@ -1,0 +1,3 @@
+* text=auto
+# cmd.exe требует CRLF в .bat, иначе ломаются метки и goto
+*.bat text eol=crlf
