@@ -80,6 +80,9 @@
     i: 'lantern',
     F: 'lamppost',
     Z: 'spot',
+    Q: 'plateB',
+    U: 'doorR',
+    V: 'doorB',
   };
   // Обратно: клетка → символ (для рисования поля новых уровней).
   const CHAR_BY_TILE = {};
@@ -87,7 +90,7 @@
 
   // По каким клеткам можно ходить и катить предметы.
   const WALKABLE = {
-    floor: true, grass: true, bridge: true, broken: true, plate: true, rubble: true, dry: true, rails: true, lantern: true,
+    floor: true, grass: true, bridge: true, broken: true, plate: true, rubble: true, dry: true, rails: true, lantern: true, plateB: true,
     arrowU: true, arrowR: true, arrowD: true, arrowL: true,
   };
   // Стрелки: куда везут.
@@ -98,7 +101,7 @@
   const DRAINS = { ...WATERY, bridge: true, branch: true, snapped: true };
   // Клетки, которые рисуются поверх воды или пола отдельно (с анимацией) — в карте поля их нет.
   const DRAWN_APART = {
-    branch: 'W', snapped: 'W', pool: 'W', plate: '.', lantern: '.', lamppost: '.', spot: '.', curU: 'W', curR: 'W', curD: 'W', curL: 'W', arrowU: '.', arrowR: '.', arrowD: '.', arrowL: '.',
+    branch: 'W', snapped: 'W', pool: 'W', plate: '.', lantern: '.', lamppost: '.', spot: '.', plateB: '.', doorR: '.', doorB: '.', curU: 'W', curR: 'W', curD: 'W', curL: 'W', arrowU: '.', arrowR: '.', arrowD: '.', arrowL: '.',
   };
 
   // Что герой может двигать.
@@ -106,6 +109,8 @@
   const FUSED = { dynamite: true, barrel: true };
   const LANTERN_MOVES = 14;
   const SPOT_TURN = ['down', 'left', 'up', 'right'];
+  const PLATE_COLOR = { plate: 'red', plateB: 'blue' };
+  const DOOR_COLOR = { doorR: 'red', doorB: 'blue' };
   const OPAQUE_OBJ = { crate: true, barrel: true, cart: true, detonator: true, cage: true, log: true };
 
   const DETONATE_DELAY = 0.45; // секунд от нажатия до взрыва (по проводам бежит искра)
@@ -208,6 +213,17 @@
         else if (tiles[y][x] === 'spot') spots.push({ x, y });
       }
     }
+    const plateCells = [];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (PLATE_COLOR[tiles[y][x]]) plateCells.push({ x, y, color: PLATE_COLOR[tiles[y][x]] });
+    for (const l of lamps) {
+      if (!l.big || !plateCells.length) continue;
+      let best = null;
+      for (const p of plateCells) {
+        const dd = Math.abs(p.x - l.x) + Math.abs(p.y - l.y);
+        if (!best || dd < best.dd) best = { dd, color: p.color };
+      }
+      l.color = best.color;
+    }
     const chapterNo = (window.CHAPTERS || []).findIndex((c) => c.name === def.chapter);
 
     // Нет героя — ставим его у входа или на первую свободную клетку
@@ -254,6 +270,7 @@
       dark: !classic && (def.dark != null ? !!def.dark : chapterNo === 2),
       lamps,
       spots,
+      plateCells,
       lost: false,
       lostBy: null,
       sandSteps: 0,
@@ -268,7 +285,23 @@
   }
 
   function isWalkableTile(s, x, y) {
-    return !!WALKABLE[tileAt(s, x, y)];
+    const t = tileAt(s, x, y);
+    if (DOOR_COLOR[t]) return doorOpen(s, x, y);
+    return !!WALKABLE[t];
+  }
+
+  function colorPressed(s, color) {
+    for (const p of s.plateCells) {
+      if (p.color !== color) continue;
+      const o = objectAt(s, p.x, p.y);
+      if (o && o.type === 'crate' && !o.sinking) return true;
+    }
+    return false;
+  }
+
+  function doorOpen(s, x, y) {
+    if (colorPressed(s, DOOR_COLOR[s.tiles[y][x]])) return true;
+    return !!objectAt(s, x, y) || (s.hero.x === x && s.hero.y === y);
   }
 
   // Герой ходит ещё и по суку (предметы — нет).
@@ -495,11 +528,11 @@
     const list = [];
     for (let y = 0; y < s.h; y++) {
       for (let x = 0; x < s.w; x++) {
-        if (s.tiles[y][x] !== 'plate') continue;
+        if (!PLATE_COLOR[s.tiles[y][x]]) continue;
         const o = objectAt(s, x, y);
         const pressed = !!(o && o.type === 'crate' && !o.sinking);
         const load = pressed ? 2 : o || (s.hero.x === x && s.hero.y === y) ? 1 : 0;
-        list.push({ x, y, pressed, load });
+        list.push({ x, y, pressed, load, color: PLATE_COLOR[s.tiles[y][x]] });
       }
     }
     return list;
@@ -716,7 +749,8 @@
   }
 
   function lampOn(s, l, pl, any) {
-    return any;
+    if (!l.color) return any;
+    return pl.some((p) => p.pressed && p.color === l.color);
   }
 
   function rockfall(s, x, y, ev) {
@@ -746,6 +780,8 @@
     isClassic,
     newEvents,
     beam,
+    doorOpen,
+    DOOR_COLOR,
     spotDir,
     litLamps,
     LANTERN_MOVES,

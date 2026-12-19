@@ -51,7 +51,7 @@
     g.fill();
   }
 
-  const PATH = '.@dL$oTEYA*cP^>v<#%_RmbO0iFZ';
+  const PATH = '.@dL$oTEYA*cP^>v<#%_RmbO0iFZQUV';
   const ARROW_DIR = { '^': 'up', '>': 'right', v: 'down', '<': 'left' };
   const GRASS = ',123fGX';
   const CUR_DIR = { I: 'up', J: 'right', M: 'down', N: 'left' };
@@ -238,7 +238,9 @@
       else if (c === 'D') drawDam(g, px, py, at, x, y);
       else if (CUR_DIR[c]) drawCurrent(g, px, py, CUR_DIR[c], 0);
       else if (c === 'k') drawFloating(g, px, py, 0);
-      else if (c === 'P') drawPlate(g, px, py, 0);
+      else if (c === 'P') drawPlate(g, px, py, 0, 0, 'red');
+      else if (c === 'Q') drawPlate(g, px, py, 0, 0, 'blue');
+      else if (c === 'U' || c === 'V') drawDoor(g, px, py, 0, c === 'U' ? 'red' : 'blue', at, x, y);
       else if (ARROW_DIR[c]) drawArrow(g, px, py, ARROW_DIR[c], 0);
     }
     // персонажи и шашки — сверху, чтобы перекрывали соседей
@@ -700,7 +702,35 @@
 
   // ---------- Нажимная плита ----------
   // load: 0 — пусто, 1 — мало веса (бревно, сук), 2 — прожата (ящик)
-  function drawPlate(g, px, py, load, t = 0) {
+  const MARK = { red: '#e8402a', blue: '#3a7ae0' };
+  function drawDoor(g, px, py, open, color, at, gx, gy) {
+    const wall = (c) => c && !PATH.includes(c) && !GRASS.includes(c) && c !== 'W';
+    const vert = at ? wall(at(gx, gy - 1)) || wall(at(gx, gy + 1)) : false;
+    g.save();
+    if (vert) { g.translate(px + 36, py); g.rotate(Math.PI / 2); px = 0; py = 0; }
+    g.fillStyle = OUT; g.fillRect(px, py + 2, 5, 32); g.fillRect(px + 31, py + 2, 5, 32);
+    g.fillStyle = '#5a5e6c'; g.fillRect(px + 1, py + 3, 3, 30); g.fillRect(px + 32, py + 3, 3, 30);
+    const lift = open * 24;
+    g.save();
+    g.beginPath(); g.rect(px + 4, py, 28, 34); g.clip();
+    const y0 = py + 3 - lift;
+    for (let i = 0; i < 5; i++) {
+      const bx = px + 6 + i * 5.5;
+      g.fillStyle = OUT; g.fillRect(bx - 1, y0, 4, 30);
+      g.fillStyle = '#9aa0ac'; g.fillRect(bx, y0, 2, 30);
+      g.fillStyle = '#d8dce4'; g.fillRect(bx, y0, 1, 30);
+    }
+    for (const by of [8, 22]) { g.fillStyle = OUT; g.fillRect(px + 4, y0 + by - 1, 28, 5); g.fillStyle = '#6a6e78'; g.fillRect(px + 4, y0 + by, 28, 3); }
+    for (let i = 0; i < 5; i++) {
+      g.fillStyle = OUT; g.beginPath(); g.moveTo(px + 5 + i * 5.5, y0 + 30); g.lineTo(px + 7 + i * 5.5, y0 + 34); g.lineTo(px + 9 + i * 5.5, y0 + 30); g.fill();
+    }
+    g.restore();
+    g.fillStyle = OUT; g.fillRect(px + 12, py - 1, 12, 7);
+    g.fillStyle = MARK[color]; g.fillRect(px + 13, py, 10, 5);
+    g.fillStyle = 'rgba(255,255,255,0.5)'; g.fillRect(px + 13, py, 10, 1);
+    g.restore();
+  }
+  function drawPlate(g, px, py, load, t = 0, color) {
     const sink = [0, 1.5, 3][load] + (load === 1 ? Math.sin(t * 9) * 0.6 : 0);
     // углубление в земле
     g.fillStyle = '#3e3022';
@@ -732,6 +762,10 @@
       g.fillRect(bx, by, 5, 3);
       g.strokeStyle = OUT; g.lineWidth = 1;
       g.strokeRect(bx + 0.5, by + 0.5, 4, 2);
+    }
+    if (color) {
+      blob(g, px + 28, py + 9 + sink, 4, 4, OUT);
+      blob(g, px + 28, py + 9 + sink, 3, 3, MARK[color]);
     }
   }
   // ящик одного размера везде: на земле, на плите, в воде
@@ -1201,7 +1235,7 @@
     g.restore();
   }
 
-  window.Terrain = { S, OUT, sp, render, PALETTES, palette, chapterIndex, drawBrick, drawStone, drawRubble, rnd, drawLantern, drawLamppost, drawSpot, drawSand, drawRails, drawScree, drawBoulder, drawCart, drawBarrel, drawLily, drawReeds, drawPool, drawCurrent, drawDam, drawDry, seeded, hash, canvas, addNoise, tint, blob, shadow,
+  window.Terrain = { S, OUT, sp, render, PALETTES, palette, chapterIndex, drawBrick, drawStone, drawRubble, rnd, drawDoor, MARK, drawLantern, drawLamppost, drawSpot, drawSand, drawRails, drawScree, drawBoulder, drawCart, drawBarrel, drawLily, drawReeds, drawPool, drawCurrent, drawDam, drawDry, seeded, hash, canvas, addNoise, tint, blob, shadow,
     drawIronCage, drawGate, drawFence, drawCritter, drawLog, drawCoin, drawGem, drawBush,
     drawDetonator, drawEntrance, drawBranch, drawPlate, drawArrow, drawCrate };
 })();

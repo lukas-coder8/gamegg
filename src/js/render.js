@@ -27,6 +27,7 @@
       this.terrain = null;
       this.terrainKey = null;
       this.breaks = new Map(); // сломанные сучья: когда началась анимация
+      this.doors = new Map();
     }
 
     // Мгновенно поставить всех на их места (после загрузки или отмены хода).
@@ -39,6 +40,7 @@
       this.terrainKey = null;
       this.breaks.clear();
       this.sinkStart = null;
+      this.doors = new Map();
     }
 
     // Герой сошёл с сука: трещит → щелчок → падает в воду.
@@ -468,8 +470,16 @@
           const tile = state.tiles[y][x];
           const px = ox + x * T;
           const py = oy + y * T;
-          if (tile === 'plate') {
-            inCell36(g, px, py, (gg) => Terrain.drawPlate(gg, 0, 0, loads.get(x + ',' + y) || 0, t));
+          if (tile === 'plate' || tile === 'plateB') {
+            inCell36(g, px, py, (gg) => Terrain.drawPlate(gg, 0, 0, loads.get(x + ',' + y) || 0, t, tile === 'plate' ? 'red' : 'blue'));
+          } else if (Game.DOOR_COLOR[tile]) {
+            const key = x + ',' + y;
+            const want = Game.doorOpen(state, x, y) ? 1 : 0;
+            const cur = this.doors.has(key) ? this.doors.get(key) : want;
+            const nv = cur + Math.sign(want - cur) * Math.min(Math.abs(want - cur), 0.06);
+            this.doors.set(key, nv);
+            const at = (xx, yy) => (state.tiles[yy] && ['hedge', 'stone', 'brick', 'fence', 'bush', 'pwall', 'pcrack', 'spot', 'lamppost'].includes(state.tiles[yy][xx]) ? 'H' : '.');
+            inCell36(g, px, py, (gg) => Terrain.drawDoor(gg, 0, 0, nv, Game.DOOR_COLOR[tile], at, x, y));
           } else if (Game.ARROWS[tile]) {
             inCell36(g, px, py, (gg) => Terrain.drawArrow(gg, 0, 0, Game.ARROWS[tile], t));
           } else if (Game.CURRENTS[tile]) {
