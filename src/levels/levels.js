@@ -1,7 +1,7 @@
 window.CHAPTERS = [
   { name: "Луг", from: 0 },
-  { name: "Карьер", from: 7 },
-  { name: "Ночная тюрьма", from: 7 },
+  { name: "Карьер", from: 9 },
+  { name: "Ночная тюрьма", from: 9 },
 ];
 
 window.LEVELS = [
@@ -138,6 +138,48 @@ window.LEVELS = [
       "HW2W,G........L...WH",
       "HTWWWWWWWWWWWWWWWWdH",
       "Hoo$W$W$W$$W$W$W$ooH",
+    ],
+  },
+  {
+    name: "Уровень 8",
+    chapter: "Луг",
+    map: [
+      "HHHHHHHHHHEHHHHHHHHH",
+      "HooooooooooooooooooH",
+      "HoHooHHHHHHHHHHHHHoH",
+      "HoHooHoooooooooooHoH",
+      "HoHooHoHHHHHHHHooHoH",
+      "HoHooHoH2,WoooHooHoH",
+      "HoHooHoH,2GodoHooHoH",
+      "HoHooHoH2,WoooHooHoH",
+      "HoHooHoHHHHHHoHooHoH",
+      "HoHooHooooooooHooHoH",
+      "HoHooHHHHHHHHHHooHoH",
+      "HoHHooooooooooooHHoH",
+      "HoHoHHHHHHTHHHHHoHoH",
+      "HooooooooooooooooooH",
+      "HHHHHHHHHHHHHHHHHHHH",
+    ],
+  },
+  {
+    name: "Уровень 10",
+    chapter: "Луг",
+    map: [
+      "o..................o",
+      ".WWWWW........WWWWW.",
+      ".WWWWW.LLLLLL.WWWWW.",
+      ".WWAWW........WWAWW.",
+      ".WW$WW........WW$WW.",
+      ".WWWWW........WWWWW.",
+      "$....L..WKWd...L...$",
+      "$....L..K$dW...L...$",
+      "$....L..Wd$K...L...$",
+      ".WWWWW..dWKW..WWWWW.",
+      ".WWWWW........WWWWW.",
+      ".WWAWW........WWAWW.",
+      ".WW$WW.LLLLLL.WW$WW.",
+      ".WWWWW........WWWWW.",
+      "o........TE........o",
     ],
   },
 ];
