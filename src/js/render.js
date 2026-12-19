@@ -320,7 +320,75 @@
         else if (o.type === 'hero') this.drawHero(g, px, py, state);
       }
 
+      if (!state.classic) this.drawLight(g, state, ox, oy, vw, vh);
       this.drawEffects(g);
+    }
+
+    drawLight(g, state, ox, oy, vw, vh) {
+      const t = this.time;
+      for (const sp of state.spots) {
+        const cells = Game.beam(state, sp);
+        if (!cells.length) continue;
+        const [lx, ly] = cells[cells.length - 1];
+        const ax = ox + sp.x * T + T / 2, ay = oy + sp.y * T + T / 2;
+        const bx = ox + lx * T + T / 2, by = oy + ly * T + T / 2;
+        const nx = -(by - ay), ny = bx - ax, nl = Math.hypot(nx, ny) || 1;
+        const wv = T * 0.55;
+        const grd = g.createLinearGradient(ax, ay, bx, by);
+        grd.addColorStop(0, 'rgba(255,250,200,0.55)');
+        grd.addColorStop(1, 'rgba(255,240,160,0.25)');
+        g.fillStyle = grd;
+        g.beginPath();
+        g.moveTo(ax + (nx / nl) * 6, ay + (ny / nl) * 6);
+        g.lineTo(bx + (nx / nl) * wv, by + (ny / nl) * wv);
+        g.lineTo(bx - (nx / nl) * wv, by - (ny / nl) * wv);
+        g.lineTo(ax - (nx / nl) * 6, ay - (ny / nl) * 6);
+        g.closePath();
+        g.fill();
+        g.fillStyle = 'rgba(255,250,210,0.35)';
+        g.beginPath();
+        g.ellipse(bx, by, wv, wv * 0.8, 0, 0, Math.PI * 2);
+        g.fill();
+      }
+      if (!state.dark || Renderer.lightsOff) return;
+      if (!this.dark || this.dark.width !== this.viewW || this.dark.height !== this.viewH) {
+        this.dark = document.createElement('canvas');
+        this.dark.width = this.viewW;
+        this.dark.height = this.viewH;
+      }
+      const d = this.dark.getContext('2d');
+      const k = this.scale;
+      d.setTransform(1, 0, 0, 1, 0, 0);
+      d.globalCompositeOperation = 'source-over';
+      d.clearRect(0, 0, this.viewW, this.viewH);
+      d.fillStyle = 'rgba(4,6,18,0.93)';
+      d.fillRect(0, 0, this.viewW, this.viewH);
+      d.scale(k, k);
+      d.globalCompositeOperation = 'destination-out';
+      const hole = (x, y, r, a) => {
+        const gr = d.createRadialGradient(x, y, r * 0.35, x, y, r);
+        gr.addColorStop(0, `rgba(0,0,0,${a})`);
+        gr.addColorStop(1, 'rgba(0,0,0,0)');
+        d.fillStyle = gr;
+        d.fillRect(x - r, y - r, r * 2, r * 2);
+      };
+      const hp = this.pos.get('hero') || state.hero;
+      hole(ox + hp.x * T + T / 2, oy + hp.y * T + T / 2, T * 3.2 * (1 + Math.sin(t * 11) * 0.015), 1);
+      for (const l of Game.litLamps(state)) {
+        const flick = !l.big && l.left <= 3 ? 0.5 + Math.random() * 0.4 : 1;
+        hole(ox + l.x * T + T / 2, oy + l.y * T + T / 2, T * (l.big ? 2.6 : 2) * flick, l.big ? 0.95 : 0.8);
+      }
+      for (const sp of state.spots) {
+        hole(ox + sp.x * T + T / 2, oy + sp.y * T + T / 2, T, 0.7);
+        for (const [x, y] of Game.beam(state, sp)) hole(ox + x * T + T / 2, oy + y * T + T / 2, T * 0.9, 0.85);
+      }
+      for (const e of this.effects) {
+        if (e.kind === 'blast' && e.t >= 0) hole(ox + e.x * T + T / 2, oy + e.y * T + T / 2, T * 3 * (1 - e.t / e.life), 1);
+      }
+      g.save();
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.drawImage(this.dark, 0, 0);
+      g.restore();
     }
 
     drawDynamite(g, px, py, o) {
@@ -393,6 +461,8 @@
     drawMechanics(g, state, ox, oy) {
       const t = this.time;
       const loads = new Map(Game.plates(state).map((p) => [p.x + ',' + p.y, p.load]));
+      const lit = new Set(Game.litLamps(state).map((l) => l.x + ',' + l.y));
+      const lampAt = new Map(state.lamps.map((l) => [l.x + ',' + l.y, l]));
       for (let y = 0; y < state.h; y++) {
         for (let x = 0; x < state.w; x++) {
           const tile = state.tiles[y][x];
@@ -404,6 +474,16 @@
             inCell36(g, px, py, (gg) => Terrain.drawArrow(gg, 0, 0, Game.ARROWS[tile], t));
           } else if (Game.CURRENTS[tile]) {
             inCell36(g, px, py, (gg) => Terrain.drawCurrent(gg, 0, 0, Game.CURRENTS[tile], t));
+          } else if (tile === 'lantern') {
+            const l = lampAt.get(x + ',' + y);
+            let on = lit.has(x + ',' + y) ? 1 : 0;
+            if (on && l.left <= 3) on = Math.random() < 0.25 ? 0.2 : 0.8;
+            inCell36(g, px, py, (gg) => Terrain.drawLantern(gg, 0, 0, on, t));
+          } else if (tile === 'lamppost') {
+            const l = lampAt.get(x + ',' + y);
+            inCell36(g, px, py, (gg) => Terrain.drawLamppost(gg, 0, 0, lit.has(x + ',' + y), l.color || null));
+          } else if (tile === 'spot') {
+            inCell36(g, px, py, (gg) => Terrain.drawSpot(gg, 0, 0, Game.spotDir(state)));
           } else if (tile === 'sand') {
             const hero = state.hero.x === x && state.hero.y === y;
             inCell36(g, px, py, (gg) => Terrain.drawSand(gg, 0, 0, hash(x, y) % 9973 + 1, hero ? 0.5 + Math.sin(t * 6) * 0.2 : 0));

@@ -51,7 +51,7 @@
     g.fill();
   }
 
-  const PATH = '.@dL$oTEYA*cP^>v<#%_RmbO0';
+  const PATH = '.@dL$oTEYA*cP^>v<#%_RmbO0iFZ';
   const ARROW_DIR = { '^': 'up', '>': 'right', v: 'down', '<': 'left' };
   const GRASS = ',123fGX';
   const CUR_DIR = { I: 'up', J: 'right', M: 'down', N: 'left' };
@@ -216,6 +216,7 @@
       else if (c === 'R' || c === 'm') drawRails(g, px, py, at, x, y);
       else if (c === 'O') drawScree(g, px, py, sd);
       else if (c === '0') drawBoulder(g, px, py, sd);
+      else if (c === 'Z') drawSpot(g, px, py, 'down');
     }
 
     // 4. Предметы на клетках
@@ -249,6 +250,8 @@
       else if (c === 'c') drawCrate(g, px, py);
       else if (c === 'm') drawCart(g, px, py);
       else if (c === 'b') drawBarrel(g, px, py, 0);
+      else if (c === 'i') drawLantern(g, px, py, 1, 0);
+      else if (c === 'F') drawLamppost(g, px, py, true, null);
       else if (c >= '1' && c <= '9') drawCritter(g, px, py, Sprites.FRIENDS[Number(c) - 1], { armsUp: true, wave: x + y });
       else if (c === 'A') drawIronCage(g, px, py, Sprites.FRIENDS[0], x + y);
       else if (c === '@') drawCritter(g, px, py, null, { helmet: true });
@@ -492,6 +495,55 @@
     g.fillStyle = '#c02010'; g.font = 'bold 7px Arial'; g.textAlign = 'center'; g.fillText('ПОР', x, y + 4);
     blob(g, x - 4, y - 9, 2, 3, 'rgba(255,220,170,0.45)');
     if (glow) blob(g, x, y, 14, 16, `rgba(255,120,30,${0.35 * glow})`);
+  }
+
+  function drawLantern(g, px, py, on, t) {
+    shadow(g, px + 18, py + 31, 9);
+    const x = px + 18, y = py + 20;
+    if (on > 0) {
+      const gl = g.createRadialGradient(x, y, 1, x, y, 16);
+      gl.addColorStop(0, `rgba(255,220,120,${0.6 * on})`); gl.addColorStop(1, 'rgba(255,220,120,0)');
+      g.fillStyle = gl; g.fillRect(px, py, S, S);
+    }
+    g.strokeStyle = OUT; g.lineWidth = 2;
+    g.beginPath(); g.arc(x, y - 11, 4, Math.PI, 0); g.stroke();
+    g.fillStyle = OUT; g.fillRect(x - 8, y - 9, 16, 21);
+    g.fillStyle = '#3a3c44'; g.fillRect(x - 7, y - 8, 14, 3); g.fillRect(x - 7, y + 8, 14, 3);
+    g.fillStyle = on > 0 ? '#ffd86a' : '#4a4a40'; g.fillRect(x - 6, y - 5, 12, 13);
+    if (on > 0) { g.fillStyle = '#fff6c8'; g.fillRect(x - 3, y - 3, 4, 6); }
+    g.fillStyle = OUT; g.fillRect(x - 1, y - 5, 2, 13);
+  }
+  function drawLamppost(g, px, py, on, color) {
+    blob(g, px + 18, py + 33, 9, 3, 'rgba(0,0,0,0.35)');
+    g.fillStyle = OUT; g.fillRect(px + 15, py + 10, 6, 25); g.fillRect(px + 11, py + 31, 14, 4);
+    g.fillStyle = '#3a3c44'; g.fillRect(px + 16, py + 10, 4, 24);
+    g.fillStyle = '#6a6e78'; g.fillRect(px + 16, py + 10, 1, 24);
+    if (on) {
+      const gl = g.createRadialGradient(px + 18, py + 8, 1, px + 18, py + 8, 18);
+      gl.addColorStop(0, 'rgba(255,210,110,0.75)'); gl.addColorStop(1, 'rgba(255,210,110,0)');
+      g.fillStyle = gl; g.fillRect(px - 2, py - 10, 40, 36);
+    }
+    g.fillStyle = OUT; g.fillRect(px + 10, py + 1, 16, 12);
+    g.fillStyle = on ? '#ffd86a' : '#3e3e38'; g.fillRect(px + 12, py + 3, 12, 8);
+    if (on) { g.fillStyle = '#fff6c8'; g.fillRect(px + 13, py + 4, 3, 3); }
+    g.fillStyle = OUT; g.beginPath(); g.moveTo(px + 8, py + 2); g.lineTo(px + 18, py - 4); g.lineTo(px + 28, py + 2); g.closePath(); g.fill();
+    if (color) { blob(g, px + 18, py + 24, 4, 4, OUT); blob(g, px + 18, py + 24, 3, 3, color); }
+  }
+  function drawSpot(g, px, py, dir) {
+    const a = { down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2, right: 0 }[dir];
+    g.fillStyle = OUT; g.fillRect(px + 4, py + 4, 28, 28);
+    g.fillStyle = '#5a5e6c'; g.fillRect(px + 6, py + 6, 24, 24);
+    g.fillStyle = '#7a7f90'; g.fillRect(px + 6, py + 6, 24, 3);
+    for (const [bx, by] of [[8, 8], [26, 8], [8, 26], [26, 26]]) blob(g, px + bx, py + by, 1.5, 1.5, OUT);
+    g.save();
+    g.translate(px + 18, py + 18);
+    g.rotate(a);
+    g.fillStyle = OUT; g.fillRect(-7, -8, 18, 16);
+    g.fillStyle = '#8a8e9a'; g.fillRect(-6, -7, 16, 14);
+    g.fillStyle = '#b8bcc8'; g.fillRect(-6, -7, 16, 3);
+    g.fillStyle = OUT; g.fillRect(9, -9, 5, 18);
+    g.fillStyle = '#fff6c8'; g.fillRect(10, -7, 3, 14);
+    g.restore();
   }
 
   // ---------- Новые механики (перенесено из design/mehaniki.html) ----------
@@ -1149,7 +1201,7 @@
     g.restore();
   }
 
-  window.Terrain = { S, OUT, sp, render, PALETTES, palette, chapterIndex, drawBrick, drawStone, drawRubble, rnd, drawSand, drawRails, drawScree, drawBoulder, drawCart, drawBarrel, drawLily, drawReeds, drawPool, drawCurrent, drawDam, drawDry, seeded, hash, canvas, addNoise, tint, blob, shadow,
+  window.Terrain = { S, OUT, sp, render, PALETTES, palette, chapterIndex, drawBrick, drawStone, drawRubble, rnd, drawLantern, drawLamppost, drawSpot, drawSand, drawRails, drawScree, drawBoulder, drawCart, drawBarrel, drawLily, drawReeds, drawPool, drawCurrent, drawDam, drawDry, seeded, hash, canvas, addNoise, tint, blob, shadow,
     drawIronCage, drawGate, drawFence, drawCritter, drawLog, drawCoin, drawGem, drawBush,
     drawDetonator, drawEntrance, drawBranch, drawPlate, drawArrow, drawCrate };
 })();

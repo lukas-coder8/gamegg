@@ -221,6 +221,7 @@ function clone(s) {
     tiles: s.tiles.map((r) => r.slice()),
     objects: s.objects.map((o) => ({ ...o })),
     items: s.items.slice(),
+    lamps: s.lamps.map((l) => ({ ...l })),
     hero: { ...s.hero },
     history: [],
   };
@@ -276,7 +277,7 @@ function solveNew(def) {
     const start = s.hero.y * W + s.hero.x;
     const seen = new Map([[start, null]]);
     // стоит на суке или на стрелке — любой шаг с последствиями, перебираем его отдельно
-    if (!PLAIN[s.tiles[s.hero.y][s.hero.x]]) return seen;
+    if (!PLAIN[s.tiles[s.hero.y][s.hero.x]] || s.spots.length) return seen;
     const q = [start];
     for (let i = 0; i < q.length; i++) {
       const c = q[i];
@@ -303,7 +304,7 @@ function solveNew(def) {
       const t = s.tiles[y][x];
       if (t !== s0.tiles[y][x]) tiles.push(t[0] + x + ',' + y);
     }
-    return Math.min(...r.keys()) + '|' + objs + '|' + tiles.join(';');
+    return Math.min(...r.keys()) + '|' + objs + '|' + tiles.join(';') + (s.spots.length ? '|' + (s.turn % 4) : '') + (s.sandSteps ? '|s' : '');
   };
   const det = s0.objects.find((o) => o.type === 'detonator');
   // Встать вплотную к ТНТ, нажать пробел и досмотреть все взрывы.
@@ -351,7 +352,7 @@ function solveNew(def) {
         if (!Game.tryMove(c, dir).moved) continue;
         if (!Game.resolve(c)) continue; // кружит по стрелкам
         // все шашки утонули, а друзья ещё сидят — дальше смысла нет
-        if (!Game.dynamiteLeft(c)) continue;
+        if (c.lost || !Game.dynamiteLeft(c)) continue;
         const nk = key(c, reach(c));
         if (seen.has(nk)) continue;
         seen.set(nk, { prev: k, m: walk(r, cell) + m });

@@ -77,6 +77,9 @@
     R: 'rails',
     O: 'scree',
     0: 'boulder',
+    i: 'lantern',
+    F: 'lamppost',
+    Z: 'spot',
   };
   // Обратно: клетка → символ (для рисования поля новых уровней).
   const CHAR_BY_TILE = {};
@@ -84,7 +87,7 @@
 
   // По каким клеткам можно ходить и катить предметы.
   const WALKABLE = {
-    floor: true, grass: true, bridge: true, broken: true, plate: true, rubble: true, dry: true, rails: true,
+    floor: true, grass: true, bridge: true, broken: true, plate: true, rubble: true, dry: true, rails: true, lantern: true,
     arrowU: true, arrowR: true, arrowD: true, arrowL: true,
   };
   // Стрелки: куда везут.
@@ -95,12 +98,15 @@
   const DRAINS = { ...WATERY, bridge: true, branch: true, snapped: true };
   // Клетки, которые рисуются поверх воды или пола отдельно (с анимацией) — в карте поля их нет.
   const DRAWN_APART = {
-    branch: 'W', snapped: 'W', pool: 'W', plate: '.', curU: 'W', curR: 'W', curD: 'W', curL: 'W', arrowU: '.', arrowR: '.', arrowD: '.', arrowL: '.',
+    branch: 'W', snapped: 'W', pool: 'W', plate: '.', lantern: '.', lamppost: '.', spot: '.', curU: 'W', curR: 'W', curD: 'W', curL: 'W', arrowU: '.', arrowR: '.', arrowD: '.', arrowL: '.',
   };
 
   // Что герой может двигать.
   const PUSHABLE = { crate: true, dynamite: true, log: true, cart: true, barrel: true };
   const FUSED = { dynamite: true, barrel: true };
+  const LANTERN_MOVES = 14;
+  const SPOT_TURN = ['down', 'left', 'up', 'right'];
+  const OPAQUE_OBJ = { crate: true, barrel: true, cart: true, detonator: true, cage: true, log: true };
 
   const DETONATE_DELAY = 0.45; // секунд от нажатия до взрыва (по проводам бежит искра)
   const CHAIN_TIME = 0.25; // через сколько взрывается динамит, задетый соседним взрывом
@@ -193,6 +199,17 @@
       }
     }
 
+    const lamps = [];
+    const spots = [];
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (tiles[y][x] === 'lantern') lamps.push({ x, y, big: false, left: LANTERN_MOVES });
+        else if (tiles[y][x] === 'lamppost') lamps.push({ x, y, big: true });
+        else if (tiles[y][x] === 'spot') spots.push({ x, y });
+      }
+    }
+    const chapterNo = (window.CHAPTERS || []).findIndex((c) => c.name === def.chapter);
+
     // Нет героя — ставим его у входа или на первую свободную клетку
     // (так можно сыграть даже недоделанный уровень из редактора).
     if (!hero) {
@@ -234,6 +251,9 @@
       gemsTotal: items.filter((i) => i.type === 'gem').length,
       coins: 0,
       gems: 0,
+      dark: !classic && (def.dark != null ? !!def.dark : chapterNo === 2),
+      lamps,
+      spots,
       lost: false,
       lostBy: null,
       sandSteps: 0,
@@ -293,6 +313,7 @@
         lostBy: s.lostBy,
         sandSteps: s.sandSteps,
         turn: s.turn,
+        lamps: s.lamps,
       })
     );
     if (s.history.length > 500) s.history.shift();
@@ -404,6 +425,13 @@
 
   function afterTurn(s, res) {
     s.turn++;
+    for (const l of s.lamps) if (!l.big && l.left > 0) l.left--;
+    for (const sp of s.spots) {
+      if (beam(s, sp).some(([x, y]) => x === s.hero.x && y === s.hero.y)) {
+        lose(s, 'caught', res);
+        res.caughtBy = sp;
+      }
+    }
     if (tileAt(s, s.hero.x, s.hero.y) === 'sand') {
       s.sandSteps++;
       if (s.sandSteps >= 2) lose(s, 'sand', res);
@@ -660,6 +688,37 @@
     for (const [x, y] of falls) rockfall(s, x, y, ev);
   }
 
+  function spotDir(s) {
+    return SPOT_TURN[s.turn % 4];
+  }
+
+  function beam(s, sp) {
+    const d = DIRS[spotDir(s)];
+    const cells = [];
+    let x = sp.x + d.x;
+    let y = sp.y + d.y;
+    for (let i = 0; i < 40; i++) {
+      const t = tileAt(s, x, y);
+      if (t === 'void' || !(heroCanStand(s, x, y) || WATERY[t] || t === 'snapped' || t === 'reed')) break;
+      cells.push([x, y]);
+      const o = objectAt(s, x, y);
+      if (o && OPAQUE_OBJ[o.type]) break;
+      x += d.x;
+      y += d.y;
+    }
+    return cells;
+  }
+
+  function litLamps(s) {
+    const pl = plates(s);
+    const any = !pl.length || pl.some((p) => p.pressed);
+    return s.lamps.filter((l) => (l.big ? lampOn(s, l, pl, any) : l.left > 0));
+  }
+
+  function lampOn(s, l, pl, any) {
+    return any;
+  }
+
   function rockfall(s, x, y, ev) {
     const t = tileAt(s, x, y);
     if (!isWalkableTile(s, x, y) && t !== 'sand') return;
@@ -686,6 +745,10 @@
     DIRS,
     isClassic,
     newEvents,
+    beam,
+    spotDir,
+    litLamps,
+    LANTERN_MOVES,
     createState,
     tileAt,
     objectAt,
