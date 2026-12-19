@@ -162,7 +162,7 @@ window.LEVELS = [
     ],
   },
   {
-    name: "Уровень 10",
+    name: "Уровень 9",
     chapter: "Луг",
     map: [
       "o..................o",
@@ -183,7 +183,7 @@ window.LEVELS = [
     ],
   },
   {
-    name: "Уровень 9",
+    name: "Уровень 10",
     chapter: "Луг",
     map: [
       "HHHHHHHHHHHHHHHHHHHH",
