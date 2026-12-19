@@ -54,6 +54,7 @@
   const PATH = '.@dL$oTEYA*cP^>v<#%_';
   const ARROW_DIR = { '^': 'up', '>': 'right', v: 'down', '<': 'left' };
   const GRASS = ',123fGX';
+  const CUR_DIR = { I: 'up', J: 'right', M: 'down', N: 'left' };
 
   const PALETTES = [
     { path: ['#c29a5e', '#d2ad72', '#a8814a', '#7e6040', '#e9d2a4'],
@@ -90,7 +91,7 @@
     const h = map.length;
     const w = map[0].length;
     const at = (x, y) => (y < 0 || y >= h || x < 0 || x >= w ? 'H' : map[y][x]);
-    const isW = (c) => c === 'W' || c === 'B' || c === 'K' || c === 'k';
+    const isW = (c) => 'WBKkuhIJMNDr'.includes(c);
     const r = seeded(w * 31 + h);
     PAL = palette(opts.chapter || 0);
     const P = PAL;
@@ -119,6 +120,10 @@
           g.fillRect(px + Math.floor(rr() * S), py + Math.floor(rr() * S), 1, 2);
         }
       }
+    }
+
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (at(x, y) === 'z') drawDry(g, x * S, y * S, hash(x, y) % 9973 + 1);
     }
 
     // 2. Вода с илистыми берегами
@@ -222,6 +227,11 @@
       else if (c === 'o') drawGem(g, px, py, hash(x, y));
       else if (c === 'E') drawEntrance(g, px, py);
       else if (c === 'K') drawBranch(g, px, py, true);
+      else if (c === 'u') drawLily(g, px, py, hash(x, y));
+      else if (c === 'r') drawReeds(g, px, py, hash(x, y));
+      else if (c === 'h') drawPool(g, px, py, 0);
+      else if (c === 'D') drawDam(g, px, py, at, x, y);
+      else if (CUR_DIR[c]) drawCurrent(g, px, py, CUR_DIR[c], 0);
       else if (c === 'k') drawFloating(g, px, py, 0);
       else if (c === 'P') drawPlate(g, px, py, 0);
       else if (ARROW_DIR[c]) drawArrow(g, px, py, ARROW_DIR[c], 0);
@@ -292,6 +302,92 @@
     g.strokeStyle = c[2]; g.lineWidth = 1; g.beginPath(); g.moveTo(x + 20, y + 10); g.lineTo(x + 24, y + 18); g.lineTo(x + 21, y + 24); g.stroke();
     g.restore();
     g.strokeStyle = OUT; g.lineWidth = 2; path(); g.stroke();
+  }
+
+  function drawDry(g, x, y, seed) {
+    const c = PAL.bank;
+    g.fillStyle = c[0]; g.fillRect(x, y, S, S);
+    const r = rnd(seed);
+    for (let i = 0; i < 8; i++) blob(g, x + r() * S, y + r() * S, 2 + r() * 4, 1 + r() * 2, c[1]);
+    g.strokeStyle = 'rgba(30,20,12,0.7)'; g.lineWidth = 1;
+    for (let i = 0; i < 4; i++) {
+      let px = x + r() * S, py = y + r() * S;
+      g.beginPath(); g.moveTo(px, py);
+      for (let k = 0; k < 3; k++) { px += (r() - 0.5) * 12; py += (r() - 0.5) * 12; g.lineTo(px, py); }
+      g.stroke();
+    }
+    for (let i = 0; i < 3; i++) { blob(g, x + 4 + r() * 28, y + 4 + r() * 28, 2, 1.5, '#d8d0b8'); }
+  }
+  function drawLily(g, x, y, seed) {
+    const r = rnd(seed + 3);
+    const cx = x + 18 + (r() - 0.5) * 4, cy = y + 19 + (r() - 0.5) * 4, a = r() * 6;
+    blob(g, cx + 1, cy + 3, 14, 10, 'rgba(0,20,50,0.35)');
+    g.fillStyle = OUT;
+    g.beginPath(); g.ellipse(cx, cy, 14, 11, 0, a + 0.35, a + Math.PI * 2 - 0.05); g.lineTo(cx, cy); g.closePath(); g.fill();
+    g.fillStyle = '#3f9a2c';
+    g.beginPath(); g.ellipse(cx, cy, 12.5, 9.5, 0, a + 0.45, a + Math.PI * 2 - 0.12); g.lineTo(cx, cy); g.closePath(); g.fill();
+    blob(g, cx - 3, cy - 3, 7, 4, '#62c044');
+    g.strokeStyle = '#2a6a1c'; g.lineWidth = 1;
+    for (let i = 0; i < 5; i++) { const b = a + 1 + i; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(b) * 10, cy + Math.sin(b) * 7); g.stroke(); }
+    if (r() < 0.5) {
+      blob(g, cx + 5, cy - 2, 4, 3, OUT); blob(g, cx + 5, cy - 2, 3, 2.2, '#f6a6c8'); blob(g, cx + 5, cy - 3, 1.2, 1, '#ffe86a');
+    }
+  }
+  function drawReeds(g, x, y, seed) {
+    const r = rnd(seed + 11);
+    blob(g, x + 18, y + 31, 14, 4, 'rgba(0,0,0,0.3)');
+    for (let i = 0; i < 9; i++) {
+      const bx = x + 6 + r() * 24, top = y + 3 + r() * 10, lean = (r() - 0.5) * 8;
+      g.strokeStyle = OUT; g.lineWidth = 4;
+      g.beginPath(); g.moveTo(bx, y + 32); g.quadraticCurveTo(bx + lean * 0.3, y + 18, bx + lean, top); g.stroke();
+      g.strokeStyle = r() < 0.5 ? '#6a9a34' : '#88b848'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(bx, y + 32); g.quadraticCurveTo(bx + lean * 0.3, y + 18, bx + lean, top); g.stroke();
+      if (i % 3 === 0) {
+        g.fillStyle = OUT; g.fillRect(bx + lean - 3, top - 1, 6, 11);
+        g.fillStyle = '#7a4a22'; g.fillRect(bx + lean - 2, top, 4, 9);
+        g.fillStyle = '#a06a36'; g.fillRect(bx + lean - 2, top, 1, 9);
+      }
+    }
+  }
+  function drawPool(g, x, y, t) {
+    const cx = x + 18, cy = y + 18;
+    const grd = g.createRadialGradient(cx, cy, 1, cx, cy, 17);
+    grd.addColorStop(0, 'rgba(4,10,30,0.85)'); grd.addColorStop(1, 'rgba(4,10,30,0)');
+    g.fillStyle = grd; g.fillRect(x, y, S, S);
+    g.strokeStyle = 'rgba(170,210,255,0.55)'; g.lineWidth = 1.5;
+    for (let i = 0; i < 3; i++) {
+      const a = t * 2 + i * 2.1, rr = 5 + i * 4;
+      g.beginPath(); g.ellipse(cx, cy, rr, rr * 0.7, 0, a, a + 2.2); g.stroke();
+    }
+  }
+  function drawCurrent(g, x, y, dir, t) {
+    const d = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[dir];
+    g.save();
+    g.beginPath(); g.rect(x + 2, y + 2, S - 4, S - 4); g.clip();
+    g.strokeStyle = 'rgba(220,240,255,0.75)'; g.lineWidth = 1.5; g.lineCap = 'round';
+    for (let i = 0; i < 3; i++) {
+      const k = ((t * 0.9 + i / 3) % 1) * (S + 12) - 6;
+      const side = 8 + i * 10;
+      const px = x + (d[0] ? (d[0] > 0 ? k : S - k) : side), py = y + (d[1] ? (d[1] > 0 ? k : S - k) : side);
+      g.beginPath(); g.moveTo(px - d[0] * 7, py - d[1] * 7); g.lineTo(px, py); g.stroke();
+      g.beginPath(); g.moveTo(px - d[0] * 3 - d[1] * 3, py - d[1] * 3 - d[0] * 3); g.lineTo(px, py); g.lineTo(px - d[0] * 3 + d[1] * 3, py - d[1] * 3 + d[0] * 3); g.stroke();
+    }
+    g.restore();
+  }
+  function drawDam(g, x, y, at, gx, gy) {
+    const vert = 'WBuhIJMN'.includes(at(gx - 1, gy)) || 'WBuhIJMN'.includes(at(gx + 1, gy));
+    blob(g, x + 18, y + 32, 16, 4, 'rgba(0,0,0,0.35)');
+    for (let i = 0; i < 4; i++) {
+      const o = 2 + i * 8;
+      g.fillStyle = OUT;
+      if (vert) g.fillRect(x + o - 1, y, 9, S); else g.fillRect(x, y + o - 1, S, 9);
+      g.fillStyle = i % 2 ? '#8a5a2c' : '#9e6a36';
+      if (vert) g.fillRect(x + o, y, 7, S); else g.fillRect(x, y + o, S, 7);
+      g.fillStyle = '#c08a50';
+      if (vert) g.fillRect(x + o, y, 2, S); else g.fillRect(x, y + o, S, 2);
+    }
+    g.fillStyle = '#5a5e66';
+    for (const [a, b] of [[6, 6], [30, 6], [6, 30], [30, 30]]) { blob(g, x + a, y + b, 2.5, 2.5, OUT); blob(g, x + a, y + b, 1.5, 1.5, '#b8bcc4'); }
   }
 
   // ---------- Новые механики (перенесено из design/mehaniki.html) ----------
@@ -949,7 +1045,7 @@
     g.restore();
   }
 
-  window.Terrain = { S, OUT, sp, render, PALETTES, palette, chapterIndex, drawBrick, drawStone, drawRubble, rnd, seeded, hash, canvas, addNoise, tint, blob, shadow,
+  window.Terrain = { S, OUT, sp, render, PALETTES, palette, chapterIndex, drawBrick, drawStone, drawRubble, rnd, drawLily, drawReeds, drawPool, drawCurrent, drawDam, drawDry, seeded, hash, canvas, addNoise, tint, blob, shadow,
     drawIronCage, drawGate, drawFence, drawCritter, drawLog, drawCoin, drawGem, drawBush,
     drawDetonator, drawEntrance, drawBranch, drawPlate, drawArrow, drawCrate };
 })();

@@ -84,6 +84,7 @@
         this.debris(b.x, b.y, 8, ['#3a2a18', '#ffcf33', '#ff7a1a']);
         this.shake = Math.max(this.shake, 0.4);
       }
+      for (const d of ev.drained || []) if (Math.random() < 0.3) this.debris(d.x, d.y, 3, ['#b8e0ff', '#6ab0f0', '#ffffff']);
       for (const b of ev.bricks) this.debris(b.x, b.y, 6, ['#c4572a', '#8e3a18', '#e08850']);
       for (const b of ev.gates || []) this.debris(b.x, b.y, 8, ['#4a4c54', '#b8bcc6', '#e0b020']);
       for (const c of ev.destroyed) this.debris(c.x, c.y, 8, ['#a86e34', '#6b3f15', '#7d7f84']);
@@ -273,7 +274,8 @@
           continue;
         }
         if (o.type === 'log') {
-          inCell36(g, px, py, (gg) => Terrain.drawLog(gg, 0, 0, false));
+          const bob = o.floating ? Math.sin(this.time * 4 + o.id) * 1.5 : 0;
+          inCell36(g, px, py + bob, (gg) => Terrain.drawLog(gg, 0, 0, !!o.floating));
           continue;
         }
         if (o.type === 'cage' && o.kind !== 'old') {
@@ -370,6 +372,10 @@
             inCell36(g, px, py, (gg) => Terrain.drawPlate(gg, 0, 0, loads.get(x + ',' + y) || 0, t));
           } else if (Game.ARROWS[tile]) {
             inCell36(g, px, py, (gg) => Terrain.drawArrow(gg, 0, 0, Game.ARROWS[tile], t));
+          } else if (Game.CURRENTS[tile]) {
+            inCell36(g, px, py, (gg) => Terrain.drawCurrent(gg, 0, 0, Game.CURRENTS[tile], t));
+          } else if (tile === 'pool') {
+            inCell36(g, px, py, (gg) => Terrain.drawPool(gg, 0, 0, t));
           } else if (tile === 'branch') {
             inCell36(g, px, py, (gg) => Terrain.drawBranch(gg, 0, 0, true, 0, t));
           } else if (tile === 'snapped') {
