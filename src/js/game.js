@@ -86,6 +86,8 @@
     w: 'pwall',
     e: 'pcrack',
     n: 'breach',
+    g: 'hatch',
+    a: 'rope',
   };
   // Обратно: клетка → символ (для рисования поля новых уровней).
   const CHAR_BY_TILE = {};
@@ -93,7 +95,7 @@
 
   // По каким клеткам можно ходить и катить предметы.
   const WALKABLE = {
-    floor: true, grass: true, bridge: true, broken: true, plate: true, rubble: true, dry: true, rails: true, lantern: true, plateB: true, breach: true,
+    floor: true, grass: true, bridge: true, broken: true, plate: true, rubble: true, dry: true, rails: true, lantern: true, plateB: true, breach: true, hatch: true, rope: true,
     arrowU: true, arrowR: true, arrowD: true, arrowL: true,
   };
   // Стрелки: куда везут.
@@ -104,7 +106,7 @@
   const DRAINS = { ...WATERY, bridge: true, branch: true, snapped: true };
   // Клетки, которые рисуются поверх воды или пола отдельно (с анимацией) — в карте поля их нет.
   const DRAWN_APART = {
-    branch: 'W', snapped: 'W', pool: 'W', plate: '.', lantern: '.', lamppost: '.', spot: '.', plateB: '.', doorR: '.', doorB: '.', curU: 'W', curR: 'W', curD: 'W', curL: 'W', arrowU: '.', arrowR: '.', arrowD: '.', arrowL: '.',
+    branch: 'W', snapped: 'W', pool: 'W', plate: '.', lantern: '.', lamppost: '.', spot: '.', hatch: '.', hatchShut: '.', rope: '.', plateB: '.', doorR: '.', doorB: '.', curU: 'W', curR: 'W', curD: 'W', curL: 'W', arrowU: '.', arrowR: '.', arrowD: '.', arrowL: '.',
   };
 
   // Что герой может двигать.
@@ -164,6 +166,14 @@
           else if (ch === '$' && !classic) items.push({ id: nextId++, type: 'coin', x, y });
           else if (ch === 'o' && !classic) items.push({ id: nextId++, type: 'gem', x, y });
           else if (ch === 'x' && !classic) items.push({ id: nextId++, type: 'stick', x, y });
+          else if (ch === 'q' && !classic) {
+            tile = 'water';
+            for (const d of Object.values(DIRS)) {
+              const t = TILE_BY_CHAR[at(x + d.x, y + d.y)];
+              if (CURRENTS[t]) { tile = t; break; }
+            }
+            objects.push({ id: nextId++, type: 'log', x, y, floating: CURRENTS[tile] ? true : false, sinking: !CURRENTS[tile], hollow: true });
+          }
           else if (ch === 'A' && !classic) {
             objects.push({ id: nextId++, type: 'cage', kind: 'iron', x, y, friend: friendNo++ });
           } else if (isDigit(ch)) {
@@ -233,6 +243,28 @@
 
     // Нет героя — ставим его у входа или на первую свободную клетку
     // (так можно сыграть даже недоделанный уровень из редактора).
+    let entrance = null;
+    for (let y = 0; y < h && !hero; y++) {
+      for (let x = 0; x < w && !hero; x++) {
+        if (tiles[y][x] === 'hatch' || tiles[y][x] === 'rope') {
+          hero = { x, y, dir: 'down' };
+          entrance = { kind: tiles[y][x], x, y };
+        }
+      }
+    }
+    if (!hero) {
+      const log = objects.find((o) => o.hollow);
+      if (log) {
+        for (const d of Object.values(DIRS)) {
+          const x = log.x + d.x, y = log.y + d.y;
+          if (WALKABLE[tiles[y] && tiles[y][x]] && !objects.some((o) => o.x === x && o.y === y)) {
+            hero = { x, y, dir: Object.keys(DIRS).find((k) => DIRS[k] === d) };
+            entrance = { kind: 'log', x: log.x, y: log.y };
+            break;
+          }
+        }
+      }
+    }
     if (!hero) {
       const free = (x, y) => WALKABLE[tiles[y] && tiles[y][x]] && !objects.some((o) => o.x === x && o.y === y);
       for (let y = 0; y < h && !hero; y++) {
@@ -241,6 +273,7 @@
           for (const d of Object.values(DIRS)) {
             if (free(x + d.x, y + d.y)) {
               hero = { x: x + d.x, y: y + d.y, dir: 'down' };
+              entrance = { kind: 'sign', x, y };
               break;
             }
           }
@@ -272,6 +305,7 @@
       gemsTotal: items.filter((i) => i.type === 'gem').length,
       coins: 0,
       gems: 0,
+      entrance,
       dark: !classic && (def.dark != null ? !!def.dark : chapterNo === 2),
       lamps,
       spots,
@@ -382,6 +416,11 @@
   // монетки и кристаллы собираются.
   function moveHero(s, nx, ny, res) {
     const { x, y } = s.hero;
+    if (tileAt(s, x, y) === 'hatch') {
+      s.tiles[y][x] = 'hatchShut';
+      s.tilesVersion++;
+      (res.shut = res.shut || []).push({ x, y });
+    }
     if (tileAt(s, x, y) === 'branch') {
       s.tiles[y][x] = 'snapped';
       s.tilesVersion++;

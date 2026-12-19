@@ -433,6 +433,10 @@
       Sfx.collect();
       renderer.collected(it);
     }
+    for (const p of res.shut || []) {
+      renderer.shutT = renderer.time;
+      if (Sfx.hatch) Sfx.hatch();
+    }
     for (const p of res.snapped || []) {
       Sfx.crack();
       renderer.branchSnapped(p);

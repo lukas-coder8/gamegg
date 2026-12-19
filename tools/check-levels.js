@@ -237,7 +237,7 @@ function solveNew(def) {
     return { ok: false, reason: e.message, errors };
   }
   const all = def.map.join('');
-  if (!/[@E]/.test(all)) errors.push('нет героя');
+  if (!/[@Egaq]/.test(all)) errors.push('нет героя');
   const nT = (all.match(/T/g) || []).length;
   const hasX = /x/.test(all);
   if (nT > 1 || (!nT && !hasX)) errors.push(nT ? 'ТНТ не один' : 'нет ТНТ');

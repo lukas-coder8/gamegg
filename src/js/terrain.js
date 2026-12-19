@@ -51,7 +51,7 @@
     g.fill();
   }
 
-  const PATH = '.@dL$oTEYA*cP^>v<#%_RmbO0iFZQUVwenx';
+  const PATH = '.@dL$oTEYA*cP^>v<#%_RmbO0iFZQUVwenxga';
   const ARROW_DIR = { '^': 'up', '>': 'right', v: 'down', '<': 'left' };
   const GRASS = ',123fGX';
   const CUR_DIR = { I: 'up', J: 'right', M: 'down', N: 'left' };
@@ -91,7 +91,7 @@
     const h = map.length;
     const w = map[0].length;
     const at = (x, y) => (y < 0 || y >= h || x < 0 || x >= w ? 'H' : map[y][x]);
-    const isW = (c) => 'WBKkuhIJMNDr'.includes(c);
+    const isW = (c) => 'WBKkuhIJMNDrq'.includes(c);
     const r = seeded(w * 31 + h);
     PAL = palette(opts.chapter || 0);
     const P = PAL;
@@ -255,6 +255,9 @@
       else if (c === 'b') drawBarrel(g, px, py, 0);
       else if (c === 'i') drawLantern(g, px, py, 1, 0);
       else if (c === 'x') drawStick(g, px, py, false, 0);
+      else if (c === 'g') drawHatch(g, px, py, 1);
+      else if (c === 'a') drawRope(g, px, py, 1);
+      else if (c === 'q') drawLog(g, px, py, true, true);
       else if (c === 'F') drawLamppost(g, px, py, true, null);
       else if (c >= '1' && c <= '9') drawCritter(g, px, py, Sprites.FRIENDS[Number(c) - 1], { armsUp: true, wave: x + y });
       else if (c === 'A') drawIronCage(g, px, py, Sprites.FRIENDS[0], x + y);
@@ -499,6 +502,39 @@
     g.fillStyle = '#c02010'; g.font = 'bold 7px Arial'; g.textAlign = 'center'; g.fillText('ПОР', x, y + 4);
     blob(g, x - 4, y - 9, 2, 3, 'rgba(255,220,170,0.45)');
     if (glow) blob(g, x, y, 14, 16, `rgba(255,120,30,${0.35 * glow})`);
+  }
+
+  function drawHatch(g, px, py, open) {
+    const x = px + 18, y = py + 19;
+    blob(g, x, y, 15, 11, OUT);
+    blob(g, x, y, 13.5, 9.5, '#5a5e66');
+    blob(g, x, y + 1, 11, 7.5, '#0e0a08');
+    if (open < 1) {
+      g.save();
+      g.translate(x, y - 9.5);
+      g.scale(1, 1 - open);
+      g.translate(-x, -(y - 9.5));
+      blob(g, x, y, 13, 9, OUT);
+      blob(g, x, y, 12, 8, '#7a7f8a');
+      g.strokeStyle = '#4a4e58'; g.lineWidth = 1.5;
+      for (const k of [-6, 0, 6]) { g.beginPath(); g.moveTo(x + k, y - 7); g.lineTo(x + k, y + 7); g.stroke(); }
+      blob(g, x - 3, y - 3, 4, 2, 'rgba(255,255,255,0.4)');
+      g.restore();
+    }
+    if (open > 0) {
+      g.fillStyle = OUT; g.fillRect(x - 13, y - 22 * open - 6, 26, 8);
+      g.fillStyle = '#7a7f8a'; g.fillRect(x - 12, y - 22 * open - 5, 24, 6);
+    }
+  }
+  function drawRope(g, px, py, len) {
+    const x = px + 18;
+    g.strokeStyle = OUT; g.lineWidth = 5;
+    g.beginPath(); g.moveTo(x, py - 40 * len); g.lineTo(x, py + 20); g.stroke();
+    g.strokeStyle = '#d8b070'; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(x, py - 40 * len); g.lineTo(x, py + 20); g.stroke();
+    g.strokeStyle = '#8a6030'; g.lineWidth = 1;
+    for (let yy = py - 40 * len; yy < py + 20; yy += 5) { g.beginPath(); g.moveTo(x - 1.5, yy); g.lineTo(x + 1.5, yy + 3); g.stroke(); }
+    blob(g, x, py + 22, 5, 4, OUT); blob(g, x, py + 22, 3.5, 3, '#d8b070');
   }
 
   function drawPrisonWall(g, x, y, stage, seed) {
@@ -1191,7 +1227,7 @@
   }
 
   // Бревно. В воде — мостик поперёк потока.
-  function drawLog(g, px, py, inWater) {
+  function drawLog(g, px, py, inWater, hollow) {
     const y0 = py + (inWater ? 10 : 9);
     const hgt = inWater ? 17 : 18;
     const x0 = px + (inWater ? -1 : 2);
@@ -1225,6 +1261,11 @@
       g.beginPath(); g.ellipse(x0 + len, y0 + hgt / 2, 3, hgt / 4, 0, 0, Math.PI * 2); g.stroke();
       g.strokeStyle = OUT;
       g.beginPath(); g.ellipse(x0 + len, y0 + hgt / 2, 5, hgt / 2, 0, 0, Math.PI * 2); g.stroke();
+    }
+    if (hollow) {
+      blob(g, x0 + len - 2, y0 + hgt / 2, 6, hgt / 2 + 1, OUT);
+      blob(g, x0 + len - 2, y0 + hgt / 2, 4.5, hgt / 2 - 1, '#e0b878');
+      blob(g, x0 + len - 2, y0 + hgt / 2, 3, hgt / 2 - 3.5, '#1a0e06');
     }
   }
 
@@ -1296,7 +1337,7 @@
     g.restore();
   }
 
-  window.Terrain = { S, OUT, sp, render, PALETTES, palette, chapterIndex, drawBrick, drawStone, drawRubble, rnd, drawPrisonWall, drawStick, drawRemote, drawDoor, MARK, drawLantern, drawLamppost, drawSpot, drawSand, drawRails, drawScree, drawBoulder, drawCart, drawBarrel, drawLily, drawReeds, drawPool, drawCurrent, drawDam, drawDry, seeded, hash, canvas, addNoise, tint, blob, shadow,
+  window.Terrain = { S, OUT, sp, render, PALETTES, palette, chapterIndex, drawBrick, drawStone, drawRubble, rnd, drawHatch, drawRope, drawPrisonWall, drawStick, drawRemote, drawDoor, MARK, drawLantern, drawLamppost, drawSpot, drawSand, drawRails, drawScree, drawBoulder, drawCart, drawBarrel, drawLily, drawReeds, drawPool, drawCurrent, drawDam, drawDry, seeded, hash, canvas, addNoise, tint, blob, shadow,
     drawIronCage, drawGate, drawFence, drawCritter, drawLog, drawCoin, drawGem, drawBush,
     drawDetonator, drawEntrance, drawBranch, drawPlate, drawArrow, drawCrate };
 })();

@@ -41,6 +41,13 @@
       this.breaks.clear();
       this.sinkStart = null;
       this.doors = new Map();
+      this.introT = state.entrance && !state.moves ? this.time : null;
+      this.intro = state.entrance;
+    }
+
+    introK() {
+      if (this.introT == null) return 1;
+      return Math.min(1, (this.time - this.introT) / 0.9);
     }
 
     // Герой сошёл с сука: трещит → щелчок → падает в воду.
@@ -215,6 +222,7 @@
 
     // Все ли стоят на своих клетках — тогда можно делать следующий ход.
     isIdle(state) {
+      if (this.introK() < 1) return false;
       const h = this.pos.get('hero');
       if (!h || h.x !== state.hero.x || h.y !== state.hero.y) return false;
       return state.objects.every((o) => {
@@ -302,7 +310,7 @@
         }
         if (o.type === 'log') {
           const bob = o.floating ? Math.sin(this.time * 4 + o.id) * 1.5 : 0;
-          inCell36(g, px, py + bob, (gg) => Terrain.drawLog(gg, 0, 0, !!o.floating));
+          inCell36(g, px, py + bob, (gg) => Terrain.drawLog(gg, 0, 0, !!o.floating, o.hollow));
           continue;
         }
         if (o.type === 'cage' && o.kind !== 'old') {
@@ -506,6 +514,11 @@
             inCell36(g, px, py, (gg) => Terrain.drawArrow(gg, 0, 0, Game.ARROWS[tile], t));
           } else if (Game.CURRENTS[tile]) {
             inCell36(g, px, py, (gg) => Terrain.drawCurrent(gg, 0, 0, Game.CURRENTS[tile], t));
+          } else if (tile === 'hatch' || tile === 'hatchShut') {
+            const k = tile === 'hatch' ? 1 : Math.max(0, 1 - (t - (this.shutT || 0)) * 4);
+            inCell36(g, px, py, (gg) => Terrain.drawHatch(gg, 0, 0, k));
+          } else if (tile === 'rope') {
+            inCell36(g, px, py, (gg) => Terrain.drawRope(gg, 0, 0, 1));
           } else if (tile === 'lantern') {
             const l = lampAt.get(x + ',' + y);
             let on = lit.has(x + ',' + y) ? 1 : 0;
@@ -572,6 +585,34 @@
     }
 
     drawHero(g, px, py, state) {
+      const ik = this.introK();
+      if (ik < 1 && this.intro) {
+        const e = this.intro;
+        if (e.kind === 'hatch') {
+          g.save();
+          g.beginPath();
+          g.rect(px - 10, py - 40, T + 20, T + 30);
+          g.clip();
+          Sprites.drawFurball(g, px + T / 2, py + T - 4 + (1 - ik) * 34, Sprites.HERO, { helmet: true, armsUp: ik < 0.7, wave: this.time * 8 });
+          g.restore();
+          return;
+        }
+        if (e.kind === 'rope') {
+          Sprites.drawFurball(g, px + T / 2, py + T - 4 - (1 - ik) * T * 3, Sprites.HERO, { helmet: true, armsUp: true, wave: 0 });
+          return;
+        }
+        if (e.kind === 'log') {
+          const sx = this.ox + e.x * T, sy = this.oy + e.y * T;
+          const hx = sx + (px - sx) * ik, hy = sy + (py - sy) * ik - Math.sin(ik * Math.PI) * T;
+          Sprites.drawFurball(g, hx + T / 2, hy + T - 4, Sprites.HERO, { helmet: true, armsUp: true, wave: this.time * 10 });
+          return;
+        }
+        if (e.kind === 'sign') {
+          const sx = this.ox + e.x * T, sy = this.oy + e.y * T;
+          Sprites.drawFurball(g, sx + (px - sx) * ik + T / 2, sy + (py - sy) * ik + T - 4 - Math.abs(Math.sin(ik * 12)) * 2, Sprites.HERO, { helmet: true, walk: ik * 12 });
+          return;
+        }
+      }
       const look = Game.DIRS[state.hero.dir] || { x: 0, y: 1 };
       // Подпрыгивание при ходьбе.
       const bob = this.walkPhase ? Math.abs(Math.sin(this.walkPhase)) * 2 : 0;
