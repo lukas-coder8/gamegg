@@ -384,6 +384,7 @@
       $('edNew').onclick = () => this.askNew();
       $('edSave').onclick = () => this.saveDraft();
       $('edRecord').onclick = () => this.record();
+      $('edSend').onclick = () => this.sendBatch();
       $('edPlay').onclick = () => this.hooks.play(this.level());
       $('edExit').onclick = () => this.exit();
       window.addEventListener('resize', () => this.visible && this.layout());
@@ -595,6 +596,20 @@
       }
     }
 
+    showPending() {
+      const n = LevelStore.pending().length;
+      $('edSend').textContent = n ? `📤 Отправить на GitHub (${n})` : '📤 Отправлять нечего';
+      $('edSend').disabled = !n;
+      $('edSend').title = n ? 'Не отправлены: ' + LevelStore.pending().join(', ') : '';
+    }
+
+    async sendBatch() {
+      const n = LevelStore.pending().length;
+      if (!n) return;
+      if (!(await this.hooks.ask('Отправить на GitHub?', `Записанных уровней: ${n}. Будет один коммит.`, 'Отправить', 'Отмена'))) return;
+      await this.send(() => LevelStore.send(), 'Уровни отправлены');
+    }
+
     async record() {
       const lv = this.level();
       $('edName').value = lv.name;
@@ -611,7 +626,7 @@
       const draft = this.mode.kind === 'draft' && LevelStore.drafts().some((d) => d.name === this.mode.name) ? this.mode.name
         : LevelStore.drafts().some((d) => d.name === lv.name) ? lv.name : null;
       if (draft && !replacing && !(await this.hooks.ask('Записать в игру?', 'Черновик будет удалён.', 'Записать', 'Отмена'))) return;
-      const ok = await this.send(() => LevelStore.record(lv, replacing && replacing.name), `Уровень «${lv.name}» записан в игру`);
+      const ok = await this.send(() => LevelStore.record(lv, replacing && replacing.name), `Уровень «${lv.name}» записан в игру`, true);
       if (!ok) return;
       if (draft) await this.send(() => LevelStore.deleteDraft(draft), `Уровень «${lv.name}» записан в игру`);
       this.markSaved();
@@ -620,11 +635,11 @@
     }
 
     // Сохранение с табличкой: «Отправляю на GitHub…» → «Сохранено и отправлено!».
-    async send(action, doneText) {
+    async send(action, doneText, local) {
       if (this.busy) return false;
       this.busy = true;
       document.body.classList.add('edBusy');
-      if (LevelStore.isElectron) this.toast('Отправляю на GitHub…', true);
+      if (LevelStore.isElectron && !local) this.toast('Отправляю на GitHub…', true);
       let res;
       try {
         res = await action();
@@ -634,11 +649,13 @@
       this.busy = false;
       document.body.classList.remove('edBusy');
       this.showDrafts();
+      this.showPending();
       if (!res.ok) {
         this.toast('Не сохранилось: ' + (res.error || 'ошибка'));
         return false;
       }
-      if (res.browser) this.toast(`${doneText} (в браузере — только здесь)`);
+      if (res.local) this.toast(`${doneText} — не отправлено, жми «Отправить на GitHub»`);
+      else if (res.browser) this.toast(`${doneText} (в браузере — только здесь)`);
       else if (res.pushed) this.toast('Сохранено и отправлено!');
       else this.toast('Сохранено, но не отправлено — отправлю позже');
       if (res.error) console.warn('Отправка на GitHub:', res.error);
@@ -664,6 +681,7 @@
     show() {
       this.visible = true;
       this.showDrafts();
+      this.showPending();
       this.layout();
       this.dirty = true;
       if (!this.running) {

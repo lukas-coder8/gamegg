@@ -37,6 +37,7 @@ echo Отправляю на GitHub неотправленные уровни...
 set "BEFORE="
 for /f %%i in ('git rev-parse HEAD 2^>nul') do set "BEFORE=%%i"
 git pull --no-rebase --no-edit --quiet
+if errorlevel 1 git merge --abort 2>nul
 git push --quiet
 if errorlevel 1 echo Не удалось отправить, попробую при следующем запуске.
 set "AFTER="
@@ -66,10 +67,22 @@ if errorlevel 1 (
 
 echo Нашлось обновление, скачиваю...
 git pull --ff-only --quiet
-if errorlevel 1 (
+if not errorlevel 1 goto pulled
+git diff --quiet -- src/levels/levels.js
+if not errorlevel 1 (
     echo Не удалось обновиться ^(возможно, есть локальные изменения^). Запускаю как есть.
     goto deps
 )
+echo Есть неотправленные уровни, сохраняю их и объединяю с обновлением...
+git commit --quiet -m "Редактор: неотправленные уровни (при запуске)" -- src/levels/levels.js
+git pull --no-rebase --no-edit --quiet
+if errorlevel 1 (
+    git merge --abort 2>nul
+    echo Не удалось объединить с обновлением, уровни сохранены. Запускаю как есть.
+    goto deps
+)
+git push --quiet
+:pulled
 echo Игра обновлена!
 set "UPDATED=1"
 

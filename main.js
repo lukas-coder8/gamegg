@@ -133,7 +133,7 @@ async function changeLevels(op) {
   const inRepo = (await git(['rev-parse', '--is-inside-work-tree'], 10000)).ok;
 
   let pulled = false;
-  if (inRepo) {
+  if (inRepo && op.file !== 'levels') {
     const pull = await git(['pull', '--no-rebase', '--no-edit', '--quiet'], 30000);
     pulled = pull.ok;
     if (!pull.ok) {
@@ -149,6 +149,7 @@ async function changeLevels(op) {
   } catch (e) {
     return { ok: false, error: 'не удалось записать файл: ' + e.message, list: readList(op.file) };
   }
+  if (op.file === 'levels') return { ok: true, local: true, list, pending: await pendingLevels() };
   if (!inRepo) return { ok: true, pushed: false, list, error: 'папка игры — не git-репозиторий' };
 
   await git(['add', '--', rel], 10000);
@@ -163,14 +164,51 @@ async function changeLevels(op) {
   return { ok: true, pushed: push.ok, pulled, list, error: push.ok ? null : push.err.trim() };
 }
 
+const LEVELS_REL = 'src/levels/levels.js';
+
+async function pendingLevels() {
+  const head = await git(['show', 'HEAD:' + LEVELS_REL], 10000);
+  let old = [];
+  try {
+    if (head.ok) old = LevelsFile.parse(head.out).levels;
+  } catch (e) {}
+  const key = (lv) => JSON.stringify([lv.chapter, lv.map]);
+  return readList('levels')
+    .filter((lv) => {
+      const o = old.find((x) => x.name === lv.name);
+      return !o || key(o) !== key(lv);
+    })
+    .map((lv) => lv.name);
+}
+
+async function sendLevels() {
+  if (!(await git(['rev-parse', '--is-inside-work-tree'], 10000)).ok) return { ok: false, error: 'папка игры — не git-репозиторий' };
+  const names = await pendingLevels();
+  await git(['add', '--', LEVELS_REL], 10000);
+  if (!(await git(['diff', '--cached', '--quiet', '--', LEVELS_REL], 10000)).ok) {
+    const msg = names.length === 1 ? `Редактор: записан уровень „${names[0]}“`
+      : `Редактор: записаны уровни (${names.length}): ${names.map((n) => '„' + n + '“').join(', ')}`;
+    const commit = await git(['commit', '-m', msg, '--', LEVELS_REL], 15000);
+    if (!commit.ok) return { ok: false, error: 'не удалось сделать коммит: ' + commit.err.trim(), pending: names };
+  }
+  const pull = await git(['pull', '--no-rebase', '--no-edit', '--quiet'], 30000);
+  if (!pull.ok && (await git(['rev-parse', '-q', '--verify', 'MERGE_HEAD'], 5000)).ok) await git(['merge', '--abort'], 10000);
+  const push = await git(['push', '--quiet'], 45000);
+  return { ok: true, pushed: push.ok, list: readList('levels'), pending: [], error: push.ok ? null : push.err.trim() };
+}
+
+function queued(fn) {
+  const run = queue.then(fn).catch((e) => ({ ok: false, error: e.message }));
+  queue = run;
+  return run;
+}
+
 // Запросы выполняем по одному, чтобы два git не мешали друг другу.
 let queue = Promise.resolve();
 ipcMain.handle('levels:read', (_e, which) => (FILES[which] ? readList(which) : []));
-ipcMain.handle('levels:change', (_e, op) => {
-  const run = queue.then(() => changeLevels(op)).catch((e) => ({ ok: false, error: e.message }));
-  queue = run;
-  return run;
-});
+ipcMain.handle('levels:change', (_e, op) => queued(() => changeLevels(op)));
+ipcMain.handle('levels:pending', () => queued(pendingLevels));
+ipcMain.handle('levels:send', () => queued(sendLevels));
 
 app.whenReady().then(createWindow);
 app.on('window-all-closed', () => app.quit());

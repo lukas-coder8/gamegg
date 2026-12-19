@@ -3,6 +3,7 @@
   const bridge = window.GameFiles || null;
 
   let drafts = [];
+  let pending = [];
 
   const chapterIndex = (name) => Math.max(0, CHAPTERS.findIndex((c) => c.name === name));
 
@@ -37,6 +38,11 @@
 
   async function init() {
     drafts = await readDrafts();
+    try {
+      pending = bridge ? await bridge.pending() : JSON.parse(localStorage.getItem('gamegg.pending') || '[]');
+    } catch (e) {
+      pending = [];
+    }
     if (!bridge) {
       try {
         const local = localStorage.getItem(LS.levels);
@@ -55,11 +61,18 @@
         if (op.file === 'chernoviki') drafts = clean(res.list);
         else setLevels(res.list);
       }
+      if (res && res.pending) pending = res.pending;
       return res || { ok: false, error: 'нет ответа' };
     }
     const list = op.file === 'chernoviki' ? drafts : LEVELS.map(entry);
     apply(list, op);
-    if (op.file === 'levels') setLevels(list);
+    if (op.file === 'levels') {
+      setLevels(list);
+      if (!pending.includes(op.level.name)) pending.push(op.level.name);
+      localStorage.setItem('gamegg.pending', JSON.stringify(pending));
+      localStorage.setItem(LS.levels, JSON.stringify(list));
+      return { ok: true, local: true, browser: true };
+    }
     localStorage.setItem(LS[op.file], JSON.stringify(list));
     return { ok: true, pushed: false, browser: true };
   }
@@ -77,7 +90,21 @@
     }
   }
 
+  async function send() {
+    if (!bridge) {
+      pending = [];
+      localStorage.setItem('gamegg.pending', '[]');
+      return { ok: true, browser: true };
+    }
+    const res = await bridge.send();
+    if (res && res.list) setLevels(res.list);
+    if (res && res.pending) pending = res.pending;
+    return res || { ok: false, error: 'нет ответа' };
+  }
+
   window.LevelStore = {
+    pending: () => pending,
+    send,
     init,
     isElectron: !!bridge,
     drafts: () => drafts,
