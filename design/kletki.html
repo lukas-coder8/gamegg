@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Варианты клетки на 1 клетку — Лохматый подрыв</title>
+<style>
+  body {
+    margin: 0;
+    padding: 24px;
+    background: #2a1a0e;
+    color: #fff3d0;
+    font: bold 15px "Trebuchet MS", Verdana, sans-serif;
+  }
+  h1, h2 {
+    font: 900 26px "Arial Black", Arial, sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin: 0 0 6px;
+    text-shadow: -2px -2px 0 #2a1404, 2px -2px 0 #2a1404, -2px 2px 0 #2a1404, 2px 2px 0 #2a1404, 0 4px 0 rgba(0,0,0,.45);
+  }
+  h2 { font-size: 20px; margin: 0 0 4px; }
+  p.note { margin: 0 0 18px; color: #e8d2a0; font-weight: normal; max-width: 980px; line-height: 1.4; }
+  .variant {
+    margin-bottom: 22px;
+    padding: 12px;
+    background: rgba(0,0,0,.25);
+    border: 2px solid #5a3410;
+    border-radius: 6px;
+    max-width: 1180px;
+  }
+  .variant .text { margin-bottom: 8px; }
+  .variant .sub { font-weight: normal; color: #d8c090; font-size: 14px; line-height: 1.35; }
+  .shots { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-start; }
+  .shot .cap { font-weight: normal; color: #d8c090; font-size: 12px; margin-top: 4px; }
+  canvas { display: block; border: 2px solid #1e140c; image-rendering: auto; }
+</style>
+</head>
+<body>
+<h1>Клетка на одну клетку: варианты</h1>
+<p class="note">Каждый вариант показан в двух местах: в кармане изгороди и посреди тропинки (там прошлая клетка
+  «ужасно выглядела»). Слева — крупно (×3 и ×2), справа — в настоящем размере игры (36 пикселей на клетку).
+  Шашка стоит вплотную снизу. Выбери вариант (или что взять из разных) — доведём его.</p>
+<div id="list"></div>
+
+<script src="../src/js/sprites.js"></script>
+<script src="../src/js/ui.js"></script>
+<script src="maket.js"></script>
+<script>
+(function () {
+  const { S, OUT, render, canvas, blob, shadow, seeded, drawIronCage } = Maket;
+
+  // ---------- Помощники рисования ----------
+  function rrect(g, x, y, w, h, r, color) {
+    g.fillStyle = color;
+    g.beginPath();
+    g.roundRect(x, y, w, h, r);
+    g.fill();
+  }
+  // Друг внутри: рисуется в обрезке по нутру клетки
+  function friendInside(g, cx, footY, scale, friend, wave) {
+    g.save();
+    g.translate(cx, footY);
+    g.scale(scale, scale);
+    Sprites.drawFurball(g, 0, 0, friend, { armsUp: true, wave });
+    g.restore();
+  }
+  // Железный прут: контур, тело, блик слева
+  function bar(g, x, y0, y1, w, body, hi) {
+    g.fillStyle = OUT;
+    g.fillRect(x - w / 2 - 1, y0, w + 2, y1 - y0);
+    g.fillStyle = body;
+    g.fillRect(x - w / 2, y0, w, y1 - y0);
+    g.fillStyle = hi;
+    g.fillRect(x - w / 2, y0, 1, y1 - y0);
+  }
+  // Поперечная полоса с заклёпками
+  function band(g, x0, x1, y, h, body, hi, rivet) {
+    rrect(g, x0 - 1, y - 1, x1 - x0 + 2, h + 2, 2, OUT);
+    rrect(g, x0, y, x1 - x0, h, 1.5, body);
+    g.fillStyle = hi;
+    g.fillRect(x0 + 1, y, x1 - x0 - 2, 1);
+    if (rivet) {
+      for (let x = x0 + 3; x <= x1 - 3; x += (x1 - x0 - 6) / 3) {
+        blob(g, x, y + h / 2, 1.1, 1.1, rivet);
+      }
+    }
+  }
+  // Большой висячий замок — главный знак «заперто»
+  function padlock(g, cx, top, size) {
+    const w = 10 * size, h = 8 * size;
+    g.lineCap = 'round';
+    g.strokeStyle = OUT;
+    g.lineWidth = 3.5 * size;
+    g.beginPath(); g.arc(cx, top + 4 * size, 3.4 * size, Math.PI, 0); g.stroke();
+    g.strokeStyle = '#9aa0aa';
+    g.lineWidth = 1.6 * size;
+    g.stroke();
+    const y = top + 4 * size;
+    rrect(g, cx - w / 2 - 1, y - 1, w + 2, h + 2, 2.5 * size, OUT);
+    const grd = g.createLinearGradient(0, y, 0, y + h);
+    grd.addColorStop(0, '#ffe066');
+    grd.addColorStop(0.5, '#f0b420');
+    grd.addColorStop(1, '#b07808');
+    rrect(g, cx - w / 2, y, w, h, 2 * size, grd);
+    g.fillStyle = '#fff6c0';
+    g.fillRect(cx - w / 2 + 1.5, y + 1, w * 0.35, 1);
+    // скважина
+    blob(g, cx, y + h * 0.42, 1.3 * size, 1.3 * size, OUT);
+    g.fillStyle = OUT;
+    g.fillRect(cx - 0.6 * size, y + h * 0.42, 1.2 * size, h * 0.35);
+  }
+  // Пучки травы у основания — чтобы клетка «стояла» на земле, а не висела в пустоте
+  function tufts(g, px, py, seed) {
+    const r = seeded(seed);
+    for (const [ox, oy] of [[2, S - 5], [S - 3, S - 6], [5, S - 1], [S - 7, S - 1]]) {
+      const x = px + ox + (r() - 0.5) * 2, y = py + oy;
+      for (let k = -2; k <= 2; k++) {
+        g.strokeStyle = OUT;
+        g.lineWidth = 2.4;
+        g.beginPath(); g.moveTo(x + k, y); g.lineTo(x + k * 2.2, y - 5 - r() * 2); g.stroke();
+      }
+      for (let k = -2; k <= 2; k++) {
+        g.strokeStyle = k % 2 ? '#4f9a2c' : '#7cc84e';
+        g.lineWidth = 1.2;
+        g.beginPath(); g.moveTo(x + k, y); g.lineTo(x + k * 2.2, y - 5 - r() * 1.5); g.stroke();
+      }
+    }
+  }
+
+  // ---------- Вариант Б: большая железная клетка-ящик ----------
+  // Почти во всю клетку, выступает вверх. Толстые угловые стойки, три прута,
+  // средний — между глазами друга. Полосы с заклёпками, шарики на углах, замок внизу.
+  function cageIron(g, px, py, friend, wave) {
+    const x0 = px + 3, x1 = px + S - 3, top = py - 9, floor = py + S - 6;
+    const cx = px + S / 2;
+    shadow(g, cx + 2, py + S - 2, 19);
+    // нутро
+    rrect(g, x0, top + 3, x1 - x0, floor - top - 3, 2, '#3a3028');
+    g.fillStyle = 'rgba(255,220,150,0.10)';
+    g.fillRect(x0, top + 3, (x1 - x0) / 2, floor - top - 3);
+    g.save();
+    g.beginPath(); g.rect(x0, top + 3, x1 - x0, floor - top - 3); g.clip();
+    friendInside(g, cx, floor + 1, 0.82, friend, wave);
+    g.restore();
+    // пол-плита
+    band(g, x0 - 2, x1 + 2, floor - 1, 6, '#5c606a', '#a8aeb8', '#2a2c32');
+    // прутья
+    for (const bx of [cx - 9.5, cx, cx + 9.5]) bar(g, bx, top + 4, floor - 1, 2, '#6a6e78', '#c8ccd6');
+    // угловые стойки
+    for (const bx of [x0, x1]) bar(g, bx, top + 1, floor + 1, 4, '#565a64', '#b8bcc6');
+    // верхняя полоса и крыша
+    band(g, x0 - 2, x1 + 2, top, 6, '#5c606a', '#b8bcc6', '#2a2c32');
+    rrect(g, x0 + 3, top - 4, x1 - x0 - 6, 5, 2, OUT);
+    rrect(g, x0 + 4, top - 3, x1 - x0 - 8, 3, 1.5, '#7a7e88');
+    // шарики на углах
+    for (const bx of [x0 - 1, x1 + 1]) {
+      blob(g, bx, top - 2, 3.6, 3.6, OUT);
+      blob(g, bx, top - 2, 2.6, 2.6, '#7a7e88');
+      blob(g, bx - 0.8, top - 2.8, 1, 1, '#e0e4ec');
+    }
+    padlock(g, cx, floor - 5, 1);
+  }
+
+  // ---------- Вариант В: деревянный ящик с железными прутьями ----------
+  // Рама из досок (как таблички интерфейса), внутри железо, на полу солома.
+  // Сверху — двускатная крыша из досок, чтобы было похоже на «домик-тюрьму».
+  function cageWood(g, px, py, friend, wave) {
+    const x0 = px + 3, x1 = px + S - 3, top = py - 6, floor = py + S - 6;
+    const cx = px + S / 2;
+    shadow(g, cx + 2, py + S - 2, 19);
+    rrect(g, x0, top, x1 - x0, floor - top, 2, '#3e2c1a');
+    // солома
+    const r = seeded(px * 7 + py);
+    for (let i = 0; i < 18; i++) {
+      g.strokeStyle = r() < 0.5 ? '#e8c060' : '#b88a30';
+      g.lineWidth = 1;
+      const sx = x0 + 2 + r() * (x1 - x0 - 4), sy = floor - 1 - r() * 4;
+      g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + (r() - 0.5) * 7, sy - r() * 2); g.stroke();
+    }
+    g.save();
+    g.beginPath(); g.rect(x0, top, x1 - x0, floor - top); g.clip();
+    friendInside(g, cx, floor + 1, 0.82, friend, wave);
+    g.restore();
+    for (const bx of [cx - 8, cx, cx + 8]) bar(g, bx, top + 2, floor, 2, '#6a6e78', '#c8ccd6');
+    // доски рамы
+    const plank = (x, y, w, h) => {
+      rrect(g, x - 1, y - 1, w + 2, h + 2, 2, OUT);
+      const grd = g.createLinearGradient(x, y, x + (w < h ? w : 0), y + (w < h ? 0 : h));
+      grd.addColorStop(0, '#c88a48');
+      grd.addColorStop(1, '#7a4a1c');
+      rrect(g, x, y, w, h, 1.5, grd);
+      g.strokeStyle = 'rgba(60,30,8,0.55)';
+      g.lineWidth = 1;
+      g.beginPath();
+      if (w > h) { g.moveTo(x + 3, y + h / 2); g.lineTo(x + w * 0.45, y + h / 2); }
+      else { g.moveTo(x + w / 2, y + 3); g.lineTo(x + w / 2, y + h * 0.4); }
+      g.stroke();
+    };
+    plank(x0 - 2, top, 5, floor - top + 4);
+    plank(x1 - 3, top, 5, floor - top + 4);
+    plank(x0 - 2, floor - 2, x1 - x0 + 4, 6);
+    plank(x0 - 2, top, x1 - x0 + 4, 5);
+    // гвоздики
+    for (const [nx, ny] of [[x0, top + 2], [x1 - 1, top + 2], [x0, floor + 1], [x1 - 1, floor + 1]]) blob(g, nx + 0.5, ny + 0.5, 1, 1, '#2a2420');
+    // крыша-домик
+    g.fillStyle = OUT;
+    g.beginPath();
+    g.moveTo(x0 - 5, top + 2); g.lineTo(cx, top - 10); g.lineTo(x1 + 5, top + 2); g.lineTo(x1 + 2, top + 4);
+    g.lineTo(cx, top - 6); g.lineTo(x0 - 2, top + 4); g.closePath(); g.fill();
+    g.fillStyle = '#a8662a';
+    g.beginPath();
+    g.moveTo(x0 - 3, top + 2); g.lineTo(cx, top - 8); g.lineTo(x1 + 3, top + 2); g.lineTo(x1 + 1, top + 2.5);
+    g.lineTo(cx, top - 5.5); g.lineTo(x0 - 1, top + 2.5); g.closePath(); g.fill();
+    g.strokeStyle = '#e0a868';
+    g.lineWidth = 1;
+    g.beginPath(); g.moveTo(x0 - 2, top + 1); g.lineTo(cx, top - 7.5); g.stroke();
+    padlock(g, cx, floor - 5, 1);
+  }
+
+  // ---------- Вариант Г: крупный латунный купол на камне, с травой ----------
+  // Улучшенная прошлая клетка: шире, выше, золотистый металл, большой замок,
+  // круглое каменное основание и пучки травы — клетка «стоит» на месте.
+  function cageDome(g, px, py, friend, wave) {
+    const x0 = px + 2, x1 = px + S - 2, cx = px + S / 2;
+    const floor = py + S - 7, shoulder = py + 2, apex = py - 12;
+    shadow(g, cx + 2, py + S - 2, 19);
+    // каменное основание
+    blob(g, cx, floor + 2, 18, 6, OUT);
+    blob(g, cx, floor + 1.5, 17, 5, '#8c887c');
+    blob(g, cx - 1, floor + 0.5, 14, 3, '#b8b4a6');
+    const domePath = () => {
+      g.beginPath();
+      g.moveTo(x0 + 1, floor);
+      g.lineTo(x0 + 1, shoulder);
+      g.bezierCurveTo(x0 + 1, apex, x1 - 1, apex, x1 - 1, shoulder);
+      g.lineTo(x1 - 1, floor);
+      g.closePath();
+    };
+    domePath();
+    g.fillStyle = '#3e3424';
+    g.fill();
+    g.save();
+    domePath();
+    g.clip();
+    friendInside(g, cx, floor + 1, 0.85, friend, wave);
+    g.restore();
+    // прутья по куполу
+    const curveY = (t) => { // высота купола над плечом в точке t∈[0..1]
+      const s = 1 - t, u = t;
+      return s * s * s * shoulder + 3 * s * s * u * apex + 3 * s * u * u * apex + u * u * u * shoulder;
+    };
+    for (const t of [0.22, 0.5, 0.78]) {
+      const bx = x0 + 1 + t * (x1 - x0 - 2);
+      bar(g, bx, curveY(t) + 1, floor, 2, '#b88a28', '#ffe08a');
+    }
+    // обвод купола
+    g.lineCap = 'round';
+    domePath();
+    g.strokeStyle = OUT;
+    g.lineWidth = 4.5;
+    g.stroke();
+    g.strokeStyle = '#c8961e';
+    g.lineWidth = 2.2;
+    g.stroke();
+    g.strokeStyle = 'rgba(255,240,170,0.9)';
+    g.lineWidth = 1;
+    g.beginPath(); g.moveTo(x0 + 1, floor - 2); g.lineTo(x0 + 1, shoulder); g.bezierCurveTo(x0 + 1, apex + 3, cx - 4, apex + 1, cx - 2, apex + 4.5); g.stroke();
+    band(g, x0 - 1, x1 + 1, shoulder + 1, 4, '#c8961e', '#ffe08a', '#6a4a08');
+    band(g, x0 - 1, x1 + 1, floor - 3, 4, '#c8961e', '#ffe08a', '#6a4a08');
+    // кольцо сверху
+    const ry = apex + 1;
+    g.strokeStyle = OUT;
+    g.lineWidth = 3.5;
+    g.beginPath(); g.arc(cx, ry - 2, 3.5, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = '#e0b030';
+    g.lineWidth = 1.6;
+    g.stroke();
+    tufts(g, px, py + 2, px + py);
+    padlock(g, cx, floor - 6, 1.05);
+  }
+
+  // ---------- Варианты ----------
+  const F = Sprites.FRIENDS;
+  const VARIANTS = [
+    ['А. Сейчас', 'Купол из макета, для сравнения. Мелкая, друг тонет в тёмном, замок маленький.', drawIronCage],
+    ['Б. Железный ящик', 'Почти во всю клетку и выше неё. Толстые стойки, заклёпки, три прута — средний между глазами, лицо видно. Большой золотой замок.', cageIron],
+    ['В. Деревянный ящик', 'Рама из досок, как таблички в меню, крыша-домик, солома на полу, внутри железные прутья. Самая «луговая».', cageWood],
+    ['Г. Латунный купол', 'Прошлая клетка, но крупнее и золотистая, на круглом камне, с травой вокруг — не висит в пустоте.', cageDome],
+  ];
+  const SCENES = [
+    [['HHH', 'HAH', '.d.'], 'в кармане изгороди', 3],
+    [['.....', '..A..', '.Yd..', '.....'], 'посреди тропинки', 2],
+  ];
+
+  const list = document.getElementById('list');
+  VARIANTS.forEach(([title, sub, fn]) => {
+    const row = document.createElement('div');
+    row.className = 'variant';
+    row.innerHTML = `<div class="text"><h2>${title}</h2><div class="sub">${sub}</div></div><div class="shots"></div>`;
+    const shots = row.querySelector('.shots');
+    const draw = { A: (g, px, py, x, y) => fn(g, px, py, F[(x * 2 + y) % F.length], x + y) };
+    for (const [map, cap, zoom] of SCENES) {
+      const cv = canvas(map[0].length * S, map.length * S);
+      render(cv, map, { draw });
+      const big = document.createElement('div');
+      big.className = 'shot';
+      cv.style.width = cv.width * zoom + 'px';
+      cv.style.height = cv.height * zoom + 'px';
+      big.appendChild(cv);
+      big.insertAdjacentHTML('beforeend', `<div class="cap">${cap}, ×${zoom}</div>`);
+      shots.appendChild(big);
+    }
+    // настоящий размер: кусок уровня с несколькими клетками
+    const real = canvas(8 * S, 6 * S);
+    render(real, ['HHHHHHHH', 'HHAHH..H', 'H....A.H', 'H.d....H', 'HA..Y..H', 'HHHHHHHH'], { draw });
+    const one = document.createElement('div');
+    one.className = 'shot';
+    one.appendChild(real);
+    one.insertAdjacentHTML('beforeend', '<div class="cap">как в игре, ×1</div>');
+    shots.appendChild(one);
+    list.appendChild(row);
+  });
+})();
+</script>
+</body>
+</html>
