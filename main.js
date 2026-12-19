@@ -115,7 +115,7 @@ function git(args, timeout = 30000) {
         timeout,
         windowsHide: true,
         // никаких окон с паролем: нет доступа — просто «не отправлено»
-        env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' },
+        env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
       },
       (err, stdout, stderr) => resolve({ ok: !err, out: String(stdout), err: String(stderr || (err && err.message) || '') })
     );
