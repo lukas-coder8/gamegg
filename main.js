@@ -122,6 +122,12 @@ function git(args, timeout = 30000) {
   });
 }
 
+async function pushOrigin() {
+  const first = await git(['push', '--quiet'], 45000);
+  if (first.ok || !/Username|Authentication|credential|403|401/i.test(first.err)) return first;
+  return git(['-c', 'credential.helper=', '-c', 'credential.https://github.com.helper=', '-c', 'credential.helper=manager', 'push', '--quiet'], 180000);
+}
+
 // Порядок по ТЗ: git pull → запись файла → git add только этого файла → коммит → git push.
 // Историю не переписываем: pull — слиянием, без rebase и --force.
 async function changeLevels(op) {
@@ -160,7 +166,7 @@ async function changeLevels(op) {
     if (!commit.ok) return { ok: true, pushed: false, list, error: 'не удалось сделать коммит: ' + commit.err.trim() };
   }
   // отправляем и этот коммит, и все прежние неотправленные
-  const push = await git(['push', '--quiet'], 45000);
+  const push = await pushOrigin();
   return { ok: true, pushed: push.ok, pulled, list, error: push.ok ? null : push.err.trim() };
 }
 
@@ -193,7 +199,7 @@ async function sendLevels() {
   }
   const pull = await git(['pull', '--no-rebase', '--no-edit', '--quiet'], 30000);
   if (!pull.ok && (await git(['rev-parse', '-q', '--verify', 'MERGE_HEAD'], 5000)).ok) await git(['merge', '--abort'], 10000);
-  const push = await git(['push', '--quiet'], 45000);
+  const push = await pushOrigin();
   return { ok: true, pushed: push.ok, list: readList('levels'), pending: [], error: push.ok ? null : push.err.trim() };
 }
 
