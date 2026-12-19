@@ -27,14 +27,20 @@
   //   'X'  сломанная решётка — проход
   //   'A'  железная клетка с другом (1 клетка поля)
   //   '1'..'9'  друг в нише или загончике; свободен, когда сломана решётка его загона
-  //   'L'  бревно — толкается
+  //   'L'  бревно — толкается; в воде становится мостиком
+  //   'c'  ящик — толкается; в воде тонет; единственный, кто прожимает плиту
+  //   'K'  сук в воде — по нему проходит только герой и только раз: сошёл — сук ломается
+  //   'k'  обломки сука в воде — стена навсегда
+  //   'P'  нажимная плита — пол; прожата, пока на ней стоит ящик
+  //        (что она открывает — решим позже; сейчас есть только состояние «прожата / нет»)
+  //   '^' '>' 'v' '<'  стрелки-конвейер — кто встал (герой или предмет), того везёт по стрелке
   //   '$'  монетка, 'o' кристалл — собираются для 100 %
   //   'E'  вход — табличка на краю карты
   //   взрыв — крестом: клетка шашки и четыре соседние
   // Общие для всех:
   //   '@'  герой
-  //   'd'  динамит — можно толкать
-  //   'T'  подрывной ящик «ТНТ» — нажал, и взрываются все шашки разом
+  //   'd'  динамит — можно толкать (в новых уровнях в воде тонет)
+  //   'T'  подрывной ящик «ТНТ» — стена; взрыв только пробелом, стоя вплотную к ящику
   const TILE_BY_CHAR = {
     ' ': 'void',
     '.': 'floor',
@@ -50,13 +56,29 @@
     G: 'gate',
     X: 'broken',
     E: 'entrance',
+    K: 'branch',
+    k: 'snapped',
+    P: 'plate',
+    '^': 'arrowU',
+    '>': 'arrowR',
+    v: 'arrowD',
+    '<': 'arrowL',
   };
   // Обратно: клетка → символ (для рисования поля новых уровней).
   const CHAR_BY_TILE = {};
   for (const [ch, t] of Object.entries(TILE_BY_CHAR)) CHAR_BY_TILE[t] = ch;
 
   // По каким клеткам можно ходить и катить предметы.
-  const WALKABLE = { floor: true, grass: true, bridge: true, broken: true };
+  const WALKABLE = {
+    floor: true, grass: true, bridge: true, broken: true, plate: true,
+    arrowU: true, arrowR: true, arrowD: true, arrowL: true,
+  };
+  // Стрелки: куда везут.
+  const ARROWS = { arrowU: 'up', arrowR: 'right', arrowD: 'down', arrowL: 'left' };
+  // Клетки, которые рисуются поверх воды или пола отдельно (с анимацией) — в карте поля их нет.
+  const DRAWN_APART = {
+    branch: 'W', snapped: 'W', plate: '.', arrowU: '.', arrowR: '.', arrowD: '.', arrowL: '.',
+  };
 
   // Что герой может двигать.
   const PUSHABLE = { crate: true, dynamite: true, log: true };
@@ -198,6 +220,11 @@
     return !!WALKABLE[tileAt(s, x, y)];
   }
 
+  // Герой ходит ещё и по суку (предметы — нет).
+  function heroCanStand(s, x, y) {
+    return isWalkableTile(s, x, y) || tileAt(s, x, y) === 'branch';
+  }
+
   function objectAt(s, x, y) {
     return s.objects.find((o) => o.x === x && o.y === y) || null;
   }
@@ -205,7 +232,7 @@
   // Карта символами по текущему состоянию клеток — для рисования поля новых уровней.
   // Предметы (герой, шашки, бревна, друзья) рисуются отдельно, здесь только земля и стены.
   function terrainMap(s) {
-    const rows = s.tiles.map((row) => row.map((t) => CHAR_BY_TILE[t] || '.'));
+    const rows = s.tiles.map((row) => row.map((t) => DRAWN_APART[t] || CHAR_BY_TILE[t] || '.'));
     // под друзьями в загоне — трава; цифра нужна, чтобы решётка легла поперёк прохода
     for (const p of s.penCells) rows[p.y][p.x] = '1';
     return rows.map((r) => r.join(''));
@@ -241,7 +268,34 @@
   function canPushInto(s, obj, x, y) {
     if (objectAt(s, x, y)) return false;
     if (isWalkableTile(s, x, y)) return true;
-    return tileAt(s, x, y) === 'water' && (obj.type === 'dynamite' || obj.type === 'log');
+    return tileAt(s, x, y) === 'water' && (obj.type === 'dynamite' || obj.type === 'log' || obj.type === 'crate');
+  }
+
+  // Герой перешёл на клетку (сам или его привезла стрелка): сук под ним ломается,
+  // монетки и кристаллы собираются.
+  function moveHero(s, nx, ny, res) {
+    const { x, y } = s.hero;
+    if (tileAt(s, x, y) === 'branch') {
+      s.tiles[y][x] = 'snapped';
+      s.tilesVersion++;
+      (res.snapped = res.snapped || []).push({ x, y });
+    }
+    s.hero.x = nx;
+    s.hero.y = ny;
+    const item = s.items.find((i) => i.x === nx && i.y === ny);
+    if (item) {
+      s.items = s.items.filter((i) => i !== item);
+      if (item.type === 'coin') s.coins++;
+      else s.gems++;
+      (res.collected = res.collected || []).push(item);
+    }
+  }
+
+  // Предмет закатился на клетку; в воде бревно станет мостиком, остальное утонет (в settle).
+  function pushInto(s, obj, x, y) {
+    obj.x = x;
+    obj.y = y;
+    if (tileAt(s, x, y) === 'water') obj.sinking = true;
   }
 
   // Попытка шагнуть в направлении dir. Возвращает, что произошло,
@@ -252,42 +306,86 @@
     const nx = s.hero.x + d.x;
     const ny = s.hero.y + d.y;
 
-    if (!isWalkableTile(s, nx, ny)) return { moved: false, bump: true };
+    if (!heroCanStand(s, nx, ny)) return { moved: false, bump: true };
 
     const obj = objectAt(s, nx, ny);
-    let res = { moved: true };
+    const res = { moved: true };
     if (obj) {
-      // Шагнул в подрывной ящик — нажал на ручку.
-      if (obj.type === 'detonator') return { moved: false, detonated: detonate(s, obj) };
-      if (!PUSHABLE[obj.type]) return { moved: false, bump: true };
+      // Ящик ТНТ — стена: шагнуть в него ничего не делает, взрыв только пробелом.
+      if (!PUSHABLE[obj.type] || obj.sinking) return { moved: false, bump: true };
       const bx = nx + d.x;
       const by = ny + d.y;
       if (!canPushInto(s, obj, bx, by)) return { moved: false, bump: true };
       saveHistory(s);
-      obj.x = bx;
-      obj.y = by;
-      res = { moved: true, pushed: obj };
-      if (tileAt(s, bx, by) === 'water') {
-        // Бревно ложится мостиком, шашка тонет. Убираем предмет после анимации толчка.
-        obj.sinking = true;
-        if (obj.type === 'log') res.bridge = { x: bx, y: by, obj };
-        else res.sank = { x: bx, y: by, obj };
-      }
+      res.pushed = obj;
+      pushInto(s, obj, bx, by);
     } else {
       saveHistory(s);
     }
-    s.hero.x = nx;
-    s.hero.y = ny;
+    moveHero(s, nx, ny, res);
     s.moves++;
-    // Монетки и кристаллы собираются, когда на них наступаешь.
-    const item = s.items.find((i) => i.x === nx && i.y === ny);
-    if (item) {
-      s.items = s.items.filter((i) => i !== item);
-      if (item.type === 'coin') s.coins++;
-      else s.gems++;
-      res.collected = item;
+    return res;
+  }
+
+  // Один шаг конвейера: всех, кто стоит на стрелках (героя и предметы), сдвигает на клетку
+  // по стрелке. Впереди стена или занято — остаётся. Вода — по правилам воды.
+  // Возвращает { moved: [...], heroMoved, snapped, collected }.
+  function conveyor(s) {
+    const res = { moved: [], heroMoved: false };
+    const riders = [];
+    if (ARROWS[tileAt(s, s.hero.x, s.hero.y)]) riders.push('hero');
+    for (const o of s.objects) if (!o.sinking && ARROWS[tileAt(s, o.x, o.y)]) riders.push(o);
+    // кто впереди на ленте, тот и освобождает место — повторяем, пока кто-то сдвигается
+    let left = riders;
+    let progress = true;
+    while (left.length && progress) {
+      progress = false;
+      left = left.filter((r) => {
+        const at = r === 'hero' ? s.hero : r;
+        const d = DIRS[ARROWS[tileAt(s, at.x, at.y)]];
+        const nx = at.x + d.x;
+        const ny = at.y + d.y;
+        if (r === 'hero') {
+          if (!heroCanStand(s, nx, ny) || objectAt(s, nx, ny)) return true;
+          moveHero(s, nx, ny, res);
+          res.heroMoved = true;
+        } else {
+          if ((s.hero.x === nx && s.hero.y === ny) || !canPushInto(s, r, nx, ny)) return true;
+          pushInto(s, r, nx, ny);
+        }
+        res.moved.push(r);
+        progress = true;
+        return false;
+      });
     }
     return res;
+  }
+
+  // Плиты: прожата та, на которой стоит ящик (бревно, шашка и герой — «мало веса»).
+  function plates(s) {
+    const list = [];
+    for (let y = 0; y < s.h; y++) {
+      for (let x = 0; x < s.w; x++) {
+        if (s.tiles[y][x] !== 'plate') continue;
+        const o = objectAt(s, x, y);
+        const pressed = !!(o && o.type === 'crate' && !o.sinking);
+        const load = pressed ? 2 : o || (s.hero.x === x && s.hero.y === y) ? 1 : 0;
+        list.push({ x, y, pressed, load });
+      }
+    }
+    return list;
+  }
+
+  // Довести всё до покоя: вода и конвейер (для проверки уровней, без анимации).
+  function resolve(s) {
+    for (let i = 0; i < 200; i++) {
+      settle(s);
+      if (!conveyor(s).moved.length) {
+        settle(s);
+        return true;
+      }
+    }
+    return false; // кружит по стрелкам бесконечно
   }
 
   // Предмет докатился до воды: бревно стало мостиком, шашка утонула.
@@ -299,7 +397,7 @@
         s.tiles[o.y][o.x] = 'bridge';
         ev.bridges.push({ x: o.x, y: o.y });
       } else {
-        ev.sank.push({ x: o.x, y: o.y });
+        ev.sank.push({ x: o.x, y: o.y, type: o.type });
       }
     }
     if (ev.bridges.length || ev.sank.length) {
@@ -431,6 +529,11 @@
     createState,
     tileAt,
     objectAt,
+    heroCanStand,
+    conveyor,
+    plates,
+    resolve,
+    ARROWS,
     terrainMap,
     tryMove,
     settle,

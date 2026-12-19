@@ -25,19 +25,28 @@
       ['G', 'Решётка', 'Её ломает взрыв. Шашка — вплотную, не по диагонали.'],
     ]],
     ['Предметы', [
-      ['d', 'Шашка', 'Динамит. Толкается, взрывается крестом.'],
+      ['d', 'Шашка', 'Динамит. Толкается, взрывается крестом, в воде тонет.'],
       ['L', 'Бревно', 'Толкается; в воде становится мостиком.'],
-      ['T', 'Ящик ТНТ', 'Один на уровень. Взрывает все шашки разом.'],
+      ['c', 'Ящик', 'Толкается, в воде тонет. Единственный, кто прожимает плиту.'],
+      ['T', 'Ящик ТНТ', 'Один на уровень. Стена; пробел вплотную — взрываются все шашки.'],
       ['$', 'Монетка', 'Для прохождения на 100 %.'],
       ['o', 'Кристалл', 'Для прохождения на 100 %.'],
+    ]],
+    ['Механики', [
+      ['K', 'Сук', 'Только в воде. Герой проходит по нему один раз, потом сук ломается — стена.'],
+      ['P', 'Плита', 'Прожимает только ящик. Что открывает — решим позже.'],
+      ['^', 'Стрелка вверх', 'Конвейер: кто встал — того везёт по стрелке.'],
+      ['>', 'Стрелка вправо', 'Конвейер: кто встал — того везёт по стрелке.'],
+      ['v', 'Стрелка вниз', 'Конвейер: кто встал — того везёт по стрелке.'],
+      ['<', 'Стрелка влево', 'Конвейер: кто встал — того везёт по стрелке.'],
     ]],
     ['Старт', [
       ['@', 'Герой', 'Откуда начинает Фитиль. Один на уровень.'],
       ['E', 'Вход', 'Табличка-стрелка на краю карты.'],
     ]],
   ];
-  // Горячие клавиши палитры. Без B, R, F, G — это инструменты и сетка.
-  const KEYS = '1234567890qwetyuio';
+  // Горячие клавиши палитры. Без B, R, F, G — это инструменты и сетка, без Z — отмена.
+  const KEYS = '1234567890qwetyuiopasdhjklxcvn';
   const INFO = {};
   const isFriend = (c) => c >= '1' && c <= '9';
   // «Тот же элемент»: любой друг считается одним элементом.
@@ -228,6 +237,11 @@
     sizeFields() {
       $('edW').value = this.w;
       $('edH').value = this.h;
+      for (const b of document.querySelectorAll('.edSide button')) {
+        const horiz = b.dataset.side === 'left' || b.dataset.side === 'right';
+        const n = horiz ? this.w : this.h;
+        b.disabled = Number(b.dataset.d) > 0 ? n >= (horiz ? MAX_W : MAX_H) : n <= (horiz ? MIN_W : MIN_H);
+      }
     }
 
     // Размер клетки на экране: всё поле в окне, но не меньше 20 px (тогда — прокрутка).
@@ -250,6 +264,7 @@
     // ---------- Рисование ----------
 
     draw() {
+      this.showSaved();
       if (this.dirty) {
         // друзья получают разные цвета по порядку — как в игре
         const colors = {};
@@ -361,6 +376,7 @@
       $('edW').onchange = sizeInput;
       $('edH').onchange = sizeInput;
       $('edName').oninput = () => this.status();
+      $('edChapter').onchange = () => this.status();
       $('edNew').onclick = () => this.askNew();
       $('edSave').onclick = () => this.saveDraft();
       $('edRecord').onclick = () => this.record();
@@ -415,6 +431,30 @@
       this.savedKey = this.key();
     }
 
+    // Режим: новый уровень, черновик или правка записанного уровня. Табличка над полем.
+    setMode(kind, name) {
+      this.mode = { kind, name };
+      const el = $('edMode');
+      el.className = 'edMode ' + kind;
+      el.textContent = kind === 'draft' ? `Черновик: ${name}` : kind === 'level' ? `Правка уровня: ${name}` : 'Новый уровень';
+    }
+
+    // «● Не сохранено» или «✓ Сохранено» рядом с названием.
+    showSaved() {
+      const changed = this.hasChanges();
+      if (changed === this.lastChanged) return;
+      this.lastChanged = changed;
+      const el = $('edSaved');
+      el.className = changed ? 'unsaved' : 'saved';
+      el.textContent = changed ? '● Не сохранено' : '✓ Сохранено';
+    }
+
+    // Выход, «Новый» или открытие другого уровня, когда есть несохранённое.
+    async leaveOk() {
+      return !this.hasChanges() || this.hooks.ask('Есть несохранённые изменения',
+        'Выйти без сохранения?', 'Выйти', 'Остаться');
+    }
+
     // «Уровень N»: на один больше самого большого N среди черновиков и уровней игры;
     // если таких нет — число уровней в игре + 1.
     nextName() {
@@ -433,12 +473,12 @@
       this.redoStack.length = 0;
       this.load(this.blank());
       this.markSaved();
+      this.setMode('new');
       this.pick('.');
     }
 
     async askNew() {
-      if (this.hasChanges() && !(await this.hooks.ask('Новый уровень?',
-        'Несохранённые изменения на поле пропадут.', 'Новый', 'Отмена'))) return;
+      if (!(await this.leaveOk())) return;
       this.newLevel();
     }
 
@@ -463,9 +503,9 @@
         [n('E') >= 1, 'Вход', n('E')],
         [n('T') === 1, 'Ящик ТНТ — ровно один', n('T')],
         [friends === 3, 'Друзей — три', friends],
-        [pens <= n('G'), 'У каждого друга в загоне — решётка', `${n('G')}/${pens}`],
-        [n('d') >= cages && cages > 0, 'Шашек хватает на все решётки', `${n('d')}/${cages}`],
-        [reach === cages && cages > 0, 'К решёткам можно подойти вплотную', `${reach}/${cages}`],
+        [pens <= n('G'), 'Решётки у загонов', `${n('G')}/${pens}`],
+        [n('d') >= cages && cages > 0, 'Шашек на все решётки', `${n('d')}/${cages}`],
+        [reach === cages && cages > 0, 'Подход к решёткам', `${reach}/${cages}`],
         [null, 'Монетки', n('$')],
         [null, 'Кристаллы', n('o')],
       ];
@@ -483,46 +523,65 @@
       if (this.map.length) $('edSize').textContent = `Карта: ${this.w} × ${this.h}`;
     }
 
+    // Списки «Мои черновики» и «Уровни игры» (записанные из редактора).
     showDrafts() {
-      const box = $('edDrafts');
-      const list = LevelStore.drafts();
+      this.fillList($('edDrafts'), LevelStore.drafts(), 'draft');
+      this.fillList($('edLevels'), LevelStore.recorded(), 'level');
+    }
+
+    fillList(box, list, kind) {
       box.innerHTML = list.length ? '' : '<span class="empty">Пока пусто</span>';
       for (const lv of list) {
         const d = document.createElement('div');
-        d.className = 'edDraft';
+        const open = this.mode && this.mode.kind === kind && this.mode.name === lv.name;
+        d.className = 'edDraft' + (open ? ' open' : '');
         d.title = 'Открыть на поле';
-        d.innerHTML = '<b></b><span></span><button title="Удалить черновик">×</button>';
+        d.innerHTML = '<b></b><span></span>' + (kind === 'draft' ? '<button title="Удалить черновик">×</button>' : '');
         d.querySelector('b').textContent = lv.name;
         d.querySelector('span').textContent = lv.chapter;
-        d.onclick = () => this.openDraft(lv);
-        d.querySelector('button').onclick = (e) => {
-          e.stopPropagation();
-          this.deleteDraft(lv.name);
-        };
+        d.onclick = () => this.openLevel(lv, kind);
+        if (kind === 'draft') {
+          d.querySelector('button').onclick = (e) => {
+            e.stopPropagation();
+            this.deleteDraft(lv.name);
+          };
+        }
         box.appendChild(d);
       }
     }
 
-    async openDraft(lv) {
-      if (this.hasChanges() && !(await this.hooks.ask('Открыть черновик?',
-        `Несохранённые изменения на поле пропадут.`, 'Открыть', 'Отмена'))) return;
+    // Открыть черновик или записанный уровень на поле.
+    async openLevel(lv, kind) {
+      if (!(await this.leaveOk())) return;
       this.remember();
       $('edName').value = lv.name;
       $('edChapter').value = CHAPTERS.some((c) => c.name === lv.chapter) ? lv.chapter : CHAPTERS[0].name;
       this.load(lv.map);
       this.markSaved();
+      this.setMode(kind, lv.name);
+      this.showDrafts();
     }
 
     async deleteDraft(name) {
       if (!(await this.hooks.ask('Удалить черновик?', `«${name}» пропадёт из черновиков.`, 'Удалить', 'Отмена'))) return;
-      await this.send(() => LevelStore.deleteDraft(name), `Черновик «${name}» удалён`);
+      const ok = await this.send(() => LevelStore.deleteDraft(name), `Черновик «${name}» удалён`);
+      // открытый на поле черновик удалили — теперь это просто новый уровень
+      if (ok && this.mode.kind === 'draft' && this.mode.name === name) {
+        this.setMode('new');
+        this.savedKey = null;
+        this.showDrafts();
+      }
     }
 
     async saveDraft() {
       const lv = this.level();
       $('edName').value = lv.name;
       const ok = await this.send(() => LevelStore.saveDraft(lv), `Черновик «${lv.name}» сохранён`);
-      if (ok) this.markSaved();
+      if (ok) {
+        this.markSaved();
+        this.setMode('draft', lv.name);
+        this.showDrafts();
+      }
     }
 
     async record() {
@@ -532,10 +591,24 @@
         this.toast('Такое название уже у уровня игры — придумай другое');
         return;
       }
-      if (LevelStore.recorded().some((r) => r.name === lv.name) &&
-        !(await this.hooks.ask('Заменить?', `Уровень «${lv.name}» уже записан в игру.`, 'Заменить', 'Отмена'))) return;
-      const ok = await this.send(() => LevelStore.record(lv), `Уровень «${lv.name}» записан в игру`);
-      if (ok) this.markSaved();
+      // правка записанного уровня — заменяем его на месте (даже если название поменяли)
+      const editing = this.mode.kind === 'level' ? this.mode.name : null;
+      const replacing = LevelStore.recorded().find((r) => r.name === (editing || lv.name));
+      if (editing && editing !== lv.name && LevelStore.recorded().some((r) => r.name === lv.name)) {
+        this.toast('Уровень с таким названием уже есть в игре');
+        return;
+      }
+      if (replacing &&
+        !(await this.hooks.ask('Заменить?', `Уровень «${replacing.name}» уже записан в игру.`, 'Заменить', 'Отмена'))) return;
+      // записал черновик — он переезжает в игру и из черновиков удаляется
+      const draft = this.mode.kind === 'draft' && LevelStore.drafts().some((d) => d.name === this.mode.name) ? this.mode.name : null;
+      if (draft && !(await this.hooks.ask('Записать в игру?', 'Черновик будет удалён.', 'Записать', 'Отмена'))) return;
+      const ok = await this.send(() => LevelStore.record(lv, replacing && replacing.name), `Уровень «${lv.name}» записан в игру`);
+      if (!ok) return;
+      if (draft) await this.send(() => LevelStore.deleteDraft(draft), `Уровень «${lv.name}» записан в игру`);
+      this.markSaved();
+      this.setMode('level', lv.name);
+      this.showDrafts();
     }
 
     // Сохранение с табличкой: «Отправляю на GitHub…» → «Сохранено и отправлено!».
@@ -574,8 +647,7 @@
 
     async exit() {
       if (this.busy) return;
-      if (this.hasChanges() && !(await this.hooks.ask('Выйти без сохранения?',
-        'На поле есть несохранённые изменения.', 'Выйти', 'Остаться'))) return;
+      if (!(await this.leaveOk())) return;
       this.hooks.exit();
     }
 
@@ -610,8 +682,8 @@
   // Значок палитры: элемент в центре кусочка 3×3, вокруг — тропинка (как в макете).
   function icon(ch) {
     const big = Terrain.canvas(S * 3, S * 3);
-    const mid = ch === '2' ? 'H2H' : '.' + ch + '.';
-    Terrain.render(big, [ch === '2' ? 'HHH' : '...', mid, '...']);
+    const rows = ch === '2' ? ['HHH', 'H2H', '...'] : ch === 'K' ? ['WWW', 'WKW', 'WWW'] : ['...', '.' + ch + '.', '...'];
+    Terrain.render(big, rows);
     const ic = Terrain.canvas(S * 1.5, S * 1.5);
     ic.getContext('2d').drawImage(big, S * 0.75, S * 0.75, S * 1.5, S * 1.5, 0, 0, ic.width, ic.height);
     return ic;

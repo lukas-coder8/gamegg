@@ -3,6 +3,8 @@
 // записанные из редактора уровни встают в конец своей главы и сдвигают номера.
 (function () {
   const KEY = 'gamegg.progress';
+  // Флаг разработки: все уровни открыты. ВЫКЛЮЧИТЬ (false) перед сборкой в exe.
+  const DEV_ALL_OPEN = true;
 
   function load() {
     try {
@@ -41,7 +43,7 @@
 
   // Уровень открыт, если пройден предыдущий (первый открыт всегда).
   function isUnlocked(i) {
-    return i === 0 || isDone(i) || isDone(i - 1);
+    return DEV_ALL_OPEN || i === 0 || isDone(i) || isDone(i - 1);
   }
 
   function markDone(i, moves) {

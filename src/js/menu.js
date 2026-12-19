@@ -735,10 +735,8 @@
     constructor(canvas, buttonsBox, onAction, tntButton) {
       this.canvas = canvas;
       this.tnt = tntButton;
-      this.tntHover = false;
+      // Пасхалка: никакой подсветки и подсказок — надпись выглядит как обычно.
       if (tntButton) {
-        tntButton.addEventListener('mouseenter', () => (this.tntHover = true));
-        tntButton.addEventListener('mouseleave', () => (this.tntHover = false));
         tntButton.addEventListener('mousedown', (e) => e.preventDefault());
         tntButton.addEventListener('click', () => this.onAction('editor'));
       }
@@ -830,23 +828,9 @@
         g.fillRect(0, 0, W, 360);
       }
       g.drawImage(UI.logo.canvas, lx, ly);
-      if (this.tntHover) tntGlow(g, TNT_SPOTS[this.chapter], this.time);
       UI.drawSpark(g, lx + UI.logo.spark.x, ly + UI.logo.spark.y, 7, this.time);
       requestAnimationFrame((t) => this.frame(t));
     }
-  }
-
-  // Подсветка надписи «ТНТ» при наведении: буквы светятся, чтобы было видно, что на них можно нажать.
-  function tntGlow(g, [x, y], t) {
-    g.save();
-    g.font = `900 12px ${UI.FONT}`;
-    g.textAlign = 'center';
-    g.shadowColor = `rgba(255,230,90,${0.75 + Math.sin(t * 8) * 0.25})`;
-    g.shadowBlur = 10;
-    g.fillStyle = '#fff6a0';
-    g.fillText('ТНТ', x + 23, y + 23);
-    g.fillText('ТНТ', x + 23, y + 23);
-    g.restore();
   }
 
   function soundLabel() {

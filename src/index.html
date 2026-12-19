@@ -70,11 +70,12 @@
           <button class="edBtn on" id="edGrid" title="Сетка (G)">▦ Сетка</button>
           <button class="edBtn red" id="edClear" title="Залить всё поле тропинкой">Очистить</button>
         </div>
+        <div id="edMode" class="edMode new">Новый уровень</div>
         <div id="edBoardBox" class="edWood">
-          <div class="edSide top"><button data-side="top" data-d="1" title="Добавить ряд сверху">+</button><button data-side="top" data-d="-1" title="Убрать ряд сверху">−</button></div>
-          <div class="edSide bottom"><button data-side="bottom" data-d="1" title="Добавить ряд снизу">+</button><button data-side="bottom" data-d="-1" title="Убрать ряд снизу">−</button></div>
-          <div class="edSide left"><button data-side="left" data-d="1" title="Добавить столбец слева">+</button><button data-side="left" data-d="-1" title="Убрать столбец слева">−</button></div>
-          <div class="edSide right"><button data-side="right" data-d="1" title="Добавить столбец справа">+</button><button data-side="right" data-d="-1" title="Убрать столбец справа">−</button></div>
+          <div class="edSide top"><button data-side="top" data-d="-1" title="Убрать ряд сверху">−</button><button class="plus" data-side="top" data-d="1" title="Добавить ряд сверху">+</button></div>
+          <div class="edSide bottom"><button data-side="bottom" data-d="-1" title="Убрать ряд снизу">−</button><button class="plus" data-side="bottom" data-d="1" title="Добавить ряд снизу">+</button></div>
+          <div class="edSide left"><button data-side="left" data-d="-1" title="Убрать столбец слева">−</button><button class="plus" data-side="left" data-d="1" title="Добавить столбец слева">+</button></div>
+          <div class="edSide right"><button data-side="right" data-d="-1" title="Убрать столбец справа">−</button><button class="plus" data-side="right" data-d="1" title="Добавить столбец справа">+</button></div>
           <div id="edScroll">
             <div id="edBoardInner">
               <canvas id="edBoard"></canvas>
@@ -88,15 +89,16 @@
       <div id="edSidebar">
         <div class="edWood edPanel">
           <h3>Уровень</h3>
-          <label for="edName">Название</label>
+          <div class="edNameRow"><label for="edName">Название</label><span id="edSaved" class="saved">✓ Сохранено</span></div>
           <input id="edName" class="edField" maxlength="40" spellcheck="false">
-          <label for="edChapter">Глава</label>
-          <select id="edChapter" class="edField">
-            <option>Луг</option><option>Карьер</option><option>Ночная тюрьма</option>
-          </select>
           <div class="edSizeRow">
-            <label>Ширина <input id="edW" class="edField" type="number" min="8" max="40"></label>
-            <label>Высота <input id="edH" class="edField" type="number" min="6" max="30"></label>
+            <label class="ch">Глава
+              <select id="edChapter" class="edField">
+                <option>Луг</option><option>Карьер</option><option>Ночная тюрьма</option>
+              </select>
+            </label>
+            <label title="Ширина">Шир. <input id="edW" class="edField" type="number" min="8" max="40"></label>
+            <label title="Высота">Выс. <input id="edH" class="edField" type="number" min="6" max="30"></label>
           </div>
         </div>
         <div class="edWood edPanel">
@@ -114,7 +116,11 @@
         </div>
         <div class="edWood edPanel edDraftsPanel">
           <h3>Мои черновики</h3>
-          <div id="edDrafts"></div>
+          <div id="edDrafts" class="edList"></div>
+        </div>
+        <div class="edWood edPanel edDraftsPanel">
+          <h3>Уровни игры</h3>
+          <div id="edLevels" class="edList"></div>
         </div>
         <button id="edExit" class="plankBtn">В меню</button>
       </div>

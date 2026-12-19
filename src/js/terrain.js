@@ -51,7 +51,8 @@
     g.fill();
   }
 
-  const PATH = '.@dL$oTEYA*';
+  const PATH = '.@dL$oTEYA*cP^>v<';
+  const ARROW_DIR = { '^': 'up', '>': 'right', v: 'down', '<': 'left' };
   const GRASS = ',123fGX';
 
   // ---------- Рисование карты ----------
@@ -60,7 +61,7 @@
     const h = map.length;
     const w = map[0].length;
     const at = (x, y) => (y < 0 || y >= h || x < 0 || x >= w ? 'H' : map[y][x]);
-    const isW = (c) => c === 'W' || c === 'B';
+    const isW = (c) => c === 'W' || c === 'B' || c === 'K' || c === 'k';
     const r = seeded(w * 31 + h);
 
     // 1. Пол: тропинка и трава
@@ -182,6 +183,10 @@
       else if (c === '$') drawCoin(g, px, py);
       else if (c === 'o') drawGem(g, px, py, hash(x, y));
       else if (c === 'E') drawEntrance(g, px, py);
+      else if (c === 'K') drawBranch(g, px, py, true);
+      else if (c === 'k') drawFloating(g, px, py, 0);
+      else if (c === 'P') drawPlate(g, px, py, 0);
+      else if (ARROW_DIR[c]) drawArrow(g, px, py, ARROW_DIR[c], 0);
     }
     // персонажи и шашки — сверху, чтобы перекрывали соседей
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -189,12 +194,272 @@
       if (opts.draw && opts.draw[c]) opts.draw[c](g, px, py, x, y, at);
       else if (c === 'd') { shadow(g, px + S / 2, py + S - 4, 12); g.drawImage(sp.dynamite, px, py - 2, S, S); }
       else if (c === 'T') drawDetonator(g, px, py);
+      else if (c === 'c') drawCrate(g, px, py);
       else if (c >= '1' && c <= '9') drawCritter(g, px, py, Sprites.FRIENDS[Number(c) - 1], { armsUp: true, wave: x + y });
       else if (c === 'A') drawIronCage(g, px, py, Sprites.FRIENDS[0], x + y);
       else if (c === '@') drawCritter(g, px, py, null, { helmet: true });
     }
 
     addNoise(cv, 10, 5);
+  }
+
+  // ---------- Новые механики (перенесено из design/mehaniki.html) ----------
+  const ease = (k) => 1 - Math.pow(1 - Math.max(0, Math.min(1, k)), 3);
+  // ---------- Сук ----------
+  // толстая кривая палка с тёмным контуром и светлой спинкой
+  function stick(g, pts, w) {
+    g.save();
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    const path = (dy) => {
+      g.beginPath();
+      pts.forEach(([x, y], i) => (i ? g.lineTo(x, y + dy) : g.moveTo(x, y + dy)));
+    };
+    path(0); g.strokeStyle = OUT; g.lineWidth = w + 3; g.stroke();
+    path(0); g.strokeStyle = '#7e4e22'; g.lineWidth = w; g.stroke();
+    path(w * 0.22); g.strokeStyle = '#5a3412'; g.lineWidth = w * 0.4; g.stroke();
+    path(-w * 0.2); g.strokeStyle = '#b07c40'; g.lineWidth = w * 0.3; g.stroke();
+    g.restore();
+  }
+  function leaf(g, x, y, a) {
+    g.save();
+    g.translate(x, y);
+    g.rotate(a);
+    g.beginPath();
+    g.ellipse(3.5, 0, 4, 2.3, 0, 0, Math.PI * 2);
+    g.fillStyle = '#5fae2e';
+    g.fill();
+    g.strokeStyle = OUT;
+    g.lineWidth = 1.2;
+    g.stroke();
+    g.fillStyle = '#9ad860';
+    g.fillRect(1.5, -1.2, 3, 1);
+    g.restore();
+  }
+  function rot(pts, [cx, cy], a, dx) {
+    const c = Math.cos(a), s = Math.sin(a);
+    return pts.map(([x, y]) => [cx + (x - cx) * c - (y - cy) * s + dx, cy + (x - cx) * s + (y - cy) * c]);
+  }
+  function splinter(g, x, y, dir) {
+    g.save();
+    g.fillStyle = '#f2d69c';
+    g.strokeStyle = OUT;
+    g.lineWidth = 1.2;
+    g.beginPath();
+    g.moveTo(x, y - 3);
+    g.lineTo(x + dir * 5, y - 1);
+    g.lineTo(x + dir * 2, y + 0.5);
+    g.lineTo(x + dir * 5, y + 2.5);
+    g.lineTo(x, y + 3);
+    g.closePath();
+    g.fill();
+    g.stroke();
+    g.restore();
+  }
+  function ripple(g, x, y, r, a) {
+    g.strokeStyle = `rgba(225,245,255,${a})`;
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.ellipse(x, y, r, r * 0.35, 0, 0, Math.PI * 2);
+    g.stroke();
+  }
+  // state: 0 — целый; дальше время ломания 0..1 (прогиб → щелчок → куски оседают)
+  // обломки плавают в воде: короткие, качаются, мостом больше не выглядят
+  function floatPiece(g, x, y, len, a, w, t, ph) {
+    const bob = Math.sin(t * 2.2 + ph) * 1.2;
+    const aa = a + Math.sin(t * 1.7 + ph) * 0.06;
+    ripple(g, x, y + 3 + bob * 0.3, len * 0.7, 0.55);
+    g.save();
+    g.translate(x, y + bob);
+    g.rotate(aa);
+    stick(g, [[-len / 2, 1], [-len / 6, -0.5], [len / 6, 0.5], [len / 2, -0.5]], w);
+    splinter(g, len / 2, -0.5, 1);
+    // нижняя часть в воде
+    g.fillStyle = 'rgba(40,110,200,.5)';
+    g.fillRect(-len / 2 - 3, 1.5, len + 9, 5);
+    g.restore();
+  }
+  function drawFloating(g, px, py, t, alpha = 1) {
+    g.save();
+    g.globalAlpha = alpha;
+    floatPiece(g, px + 14, py + 14, 15, -0.35, 5.5, t, 0);
+    floatPiece(g, px + 24, py + 25, 10, 0.5, 5, t, 2);
+    g.restore();
+  }
+  function drawBranch(g, px, py, onWater, br = 0, t = 0) {
+    if (br >= 1) return drawFloating(g, px, py, t);
+    if (br > 0.6) {
+      const f = ease((br - 0.6) / 0.4);
+      g.save(); g.globalAlpha = 1 - f; g.translate(0, f * 5);
+      drawBranchBreak(g, px, py, onWater, 0.6);
+      g.restore();
+      ripple(g, px + 10, py + 22, 6 + f * 8, 0.8 * (1 - f));
+      ripple(g, px + 28, py + 22, 5 + f * 7, 0.8 * (1 - f));
+      return drawFloating(g, px, py, t, f);
+    }
+    drawBranchBreak(g, px, py, onWater, br);
+  }
+  function drawBranchBreak(g, px, py, onWater, br = 0) {
+    g.save();
+    g.translate(px, py);
+    const L = onWater ? -3 : 2, R = onWater ? 39 : 34;
+    const sag = br > 0 && br < 0.35 ? Math.sin((br / 0.35) * Math.PI * 0.5) * 3 : 0;
+    const shake = br > 0 && br < 0.35 ? Math.sin(br * 120) * 0.8 : 0;
+    const k = ease((br - 0.35) / 0.25);
+    const left = [[L, 21], [9, 18 + sag * 0.6], [17, 20 + sag], [21.5, 18.5 + sag]];
+    const right = [[21.5, 18.5 + sag], [27, 17 + sag * 0.6], [R, 19]];
+    if (!onWater) shadow(g, 18, 27, 16);
+    if (onWater && br === 0) { ripple(g, 6, 23, 6, 0.5); ripple(g, 30, 22, 6, 0.5); }
+    g.translate(shake, 0);
+    const lp = rot(left, [L, 21], 0.16 * k, -1.5 * k);
+    const rp = rot(right, [R, 19], 0.38 * k, 2.5 * k);
+    // кольца на воде, где обломки уткнулись в воду
+    if (k > 0) {
+      ripple(g, lp[3][0], lp[3][1] + 4, 4 + 5 * k, 0.75 * (1 - k * 0.4));
+      ripple(g, rp[2][0] - 4, rp[2][1] + 4, 3 + 4 * k, 0.6);
+    }
+    stick(g, lp, 6);
+    stick(g, rp, 5.5);
+    // веточка с листьями — на длинном куске
+    const tw = rot([[17, 20 + sag], [20, 12 + sag], [23, 8 + sag]], [L, 21], 0.16 * k, -1.5 * k);
+    stick(g, tw, 2.5);
+    leaf(g, tw[2][0], tw[2][1], -0.6);
+    leaf(g, tw[1][0] + 1, tw[1][1] + 1, 0.4);
+    // сучок
+    blob(g, 9 - 1.5 * k, 18, 1.6, 1.4, '#3e2208');
+    if (br > 0 && br < 0.35) {
+      // трещина посередине
+      g.strokeStyle = '#2a1404';
+      g.lineWidth = 1.4;
+      g.beginPath();
+      g.moveTo(20, 15 + sag); g.lineTo(22.5, 18 + sag); g.lineTo(20.5, 20 + sag); g.lineTo(23, 22 + sag);
+      g.stroke();
+    }
+    if (k > 0) {
+      splinter(g, lp[3][0], lp[3][1], 1);
+      splinter(g, rp[0][0], rp[0][1], -1);
+      // щепки и брызги в момент щелчка
+      const f = (br - 0.35) / 0.4;
+      if (f > 0 && f < 1) {
+        const r = seeded(7);
+        for (let i = 0; i < 7; i++) {
+          const a = -Math.PI * (0.15 + r() * 0.7), v = 10 + r() * 12;
+          const x = 21 + Math.cos(a) * v * f, y = 18 + Math.sin(a) * v * f + 30 * f * f;
+          g.fillStyle = i % 2 ? '#f2d69c' : '#c8ecff';
+          g.globalAlpha = 1 - f;
+          g.fillRect(x - 1.5, y - 1, 3, 2);
+        }
+        g.globalAlpha = 1;
+      }
+    }
+    g.restore();
+  }
+
+  // ---------- Нажимная плита ----------
+  // load: 0 — пусто, 1 — мало веса (бревно, сук), 2 — прожата (ящик)
+  function drawPlate(g, px, py, load, t = 0) {
+    const sink = [0, 1.5, 3][load] + (load === 1 ? Math.sin(t * 9) * 0.6 : 0);
+    // углубление в земле
+    g.fillStyle = '#3e3022';
+    g.beginPath(); g.roundRect(px + 3, py + 4, 30, 29, 5); g.fill();
+    const x = px + 4, y = py + 3 + sink, w = 28, h = 27 - sink * 0.5;
+    if (load === 2) { g.save(); g.shadowColor = '#7cff4a'; g.shadowBlur = 10 + Math.sin(t * 4) * 3; }
+    const grd = g.createLinearGradient(0, y, 0, y + h);
+    grd.addColorStop(0, load === 2 ? '#a9b2a0' : '#c2c6cc');
+    grd.addColorStop(1, load === 2 ? '#6a7466' : '#7c828a');
+    g.fillStyle = grd;
+    g.beginPath(); g.roundRect(x, y, w, h, 4); g.fill();
+    if (load === 2) g.restore();
+    g.strokeStyle = OUT; g.lineWidth = 2;
+    g.beginPath(); g.roundRect(x, y, w, h, 4); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,.45)';
+    g.fillRect(x + 4, y + 2, w - 8, 1.5);
+    // вырезанная гирька в центре
+    g.fillStyle = 'rgba(30,20,12,.35)';
+    g.beginPath();
+    g.moveTo(px + 14, py + 12 + sink); g.lineTo(px + 22, py + 12 + sink);
+    g.lineTo(px + 25, py + 21 + sink); g.lineTo(px + 11, py + 21 + sink);
+    g.closePath(); g.fill();
+    g.beginPath(); g.arc(px + 18, py + 10 + sink, 2.5, 0, Math.PI * 2); g.lineWidth = 1.5; g.strokeStyle = 'rgba(30,20,12,.35)'; g.stroke();
+    // шкала веса: три деления
+    const lit = [0, 1, 3][load];
+    for (let i = 0; i < 3; i++) {
+      const bx = px + 9 + i * 7, by = y + h - 6;
+      g.fillStyle = i < lit ? (load === 2 ? '#8cff58' : '#ffb020') : '#4a4e54';
+      g.fillRect(bx, by, 5, 3);
+      g.strokeStyle = OUT; g.lineWidth = 1;
+      g.strokeRect(bx + 0.5, by + 0.5, 4, 2);
+    }
+  }
+  // ящик одного размера везде: на земле, на плите, в воде
+  const CRATE = 32;
+  function drawCrate(g, px, py, lift = 0) {
+    shadow(g, px + S / 2, py + S - 4, 14);
+    g.drawImage(sp.crate, px + (S - CRATE) / 2, py + S - CRATE - 3 - lift, CRATE, CRATE);
+  }
+  function drawLogOn(g, px, py, sink = 0) {
+    const y0 = py + 9 + sink, x0 = px + 2, len = S - 4, hgt = 18;
+    shadow(g, px + S / 2 + 2, py + S - 5, 16);
+    const grd = g.createLinearGradient(0, y0, 0, y0 + hgt);
+    grd.addColorStop(0, '#b07a3e'); grd.addColorStop(0.5, '#8a5826'); grd.addColorStop(1, '#5e3a16');
+    g.fillStyle = grd; g.fillRect(x0, y0, len, hgt);
+    g.strokeStyle = 'rgba(50,25,8,0.7)'; g.lineWidth = 1;
+    for (let i = 0; i < 5; i++) {
+      g.beginPath(); g.moveTo(x0 + 4 + i * 6, y0 + 3 + (i % 2) * 4); g.lineTo(x0 + 11 + i * 6, y0 + 3 + (i % 2) * 4); g.stroke();
+    }
+    g.strokeStyle = OUT; g.lineWidth = 1.5; g.strokeRect(x0 + 0.5, y0 + 0.5, len - 1, hgt - 1);
+    blob(g, x0 + len, y0 + hgt / 2, 5, hgt / 2, '#e0b878');
+    g.strokeStyle = OUT;
+    g.beginPath(); g.ellipse(x0 + len, y0 + hgt / 2, 5, hgt / 2, 0, 0, Math.PI * 2); g.stroke();
+  }
+  // предмет на плите: crate / log / branch
+  function plateWith(g, px, py, what, t) {
+    const load = what === 'crate' ? 2 : what ? 1 : 0;
+    drawPlate(g, px, py, load, t);
+    const sink = [0, 1.5, 3][load];
+    if (what === 'crate') drawCrate(g, px, py, 7 - sink);
+    if (what === 'log') drawLogOn(g, px, py - 6, sink); // повыше, чтобы шкала была видна
+    if (what === 'branch') drawBranch(g, px, py + sink - 2, false);
+  }
+
+  // ---------- Стрелка ----------
+  const DIR = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 };
+  function drawArrow(g, px, py, dir, t) {
+    // деревянная табличка, вбитая в тропинку
+    g.save();
+    shadow(g, px + S / 2, py + S - 3, 15);
+    const grd = g.createLinearGradient(0, py + 3, 0, py + 33);
+    grd.addColorStop(0, '#c48c4c'); grd.addColorStop(1, '#8a5626');
+    g.fillStyle = grd;
+    g.beginPath(); g.roundRect(px + 3, py + 3, 30, 30, 4); g.fill();
+    g.strokeStyle = 'rgba(60,30,10,.55)'; g.lineWidth = 1;
+    for (const yy of [13, 23]) { g.beginPath(); g.moveTo(px + 4, py + yy); g.lineTo(px + 32, py + yy); g.stroke(); }
+    g.fillStyle = '#3a2a1a';
+    for (const [a, b] of [[7, 7], [29, 7], [7, 29], [29, 29]]) { g.beginPath(); g.arc(px + a, py + b, 1.3, 0, Math.PI * 2); g.fill(); }
+    g.strokeStyle = OUT; g.lineWidth = 2;
+    g.beginPath(); g.roundRect(px + 3, py + 3, 30, 30, 4); g.stroke();
+    // стрелка краской
+    g.translate(px + S / 2, py + S / 2);
+    g.rotate(DIR[dir]);
+    const shape = () => {
+      g.beginPath();
+      g.moveTo(-11, -4); g.lineTo(1, -4); g.lineTo(1, -10); g.lineTo(12, 0);
+      g.lineTo(1, 10); g.lineTo(1, 4); g.lineTo(-11, 4); g.closePath();
+    };
+    shape();
+    g.fillStyle = '#ffc62a'; g.fill();
+    g.save();
+    shape(); g.clip();
+    // бегущий блик по направлению стрелки
+    const off = ((t * 24) % 30) - 15;
+    g.fillStyle = 'rgba(255,255,220,.75)';
+    g.beginPath(); g.moveTo(off - 3, -12); g.lineTo(off + 3, -12); g.lineTo(off + 9, 12); g.lineTo(off + 3, 12); g.fill();
+    g.fillStyle = '#d88a10';
+    g.fillRect(-12, 2, 26, 10);
+    g.restore();
+    shape();
+    g.strokeStyle = OUT; g.lineWidth = 2; g.stroke();
+    g.restore();
   }
 
   function shadow(g, x, y, rx) {
@@ -595,5 +860,5 @@
 
   window.Terrain = { S, OUT, sp, render, seeded, hash, canvas, addNoise, tint, blob, shadow,
     drawIronCage, drawGate, drawFence, drawCritter, drawLog, drawCoin, drawGem, drawBush,
-    drawDetonator, drawEntrance };
+    drawDetonator, drawEntrance, drawBranch, drawPlate, drawArrow, drawCrate };
 })();

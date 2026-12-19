@@ -87,6 +87,17 @@
       noiseBurst({ dur: 0.35, from: 1200, to: 250, type: 'bandpass', vol: 0.8, q: 1.5 });
       tone({ freq: 420, to: 180, dur: 0.15, type: 'sine', vol: 0.2 });
     },
+    crack() {
+      // сук трещит и щёлкает, обломки падают в воду
+      noiseBurst({ dur: 0.08, from: 3000, to: 1200, type: 'bandpass', vol: 0.9, q: 4 });
+      noiseBurst({ dur: 0.05, from: 4000, to: 2000, type: 'bandpass', vol: 0.7, q: 6 });
+      noiseBurst({ dur: 0.35, from: 1100, to: 250, type: 'bandpass', vol: 0.5, q: 1.5 });
+    },
+    plate() {
+      // каменная плита глухо щёлкает
+      tone({ freq: 140, to: 90, dur: 0.1, type: 'square', vol: 0.2 });
+      noiseBurst({ dur: 0.05, from: 900, to: 400, vol: 0.4 });
+    },
     freed() {
       // весёлое «ура» — короткая восходящая мелодия
       [523, 659, 784].forEach((f, i) =>

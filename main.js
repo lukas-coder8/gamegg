@@ -80,7 +80,8 @@ function isLevel(lv) {
 // Тот же порядок, что в src/js/storage.js: то же название — заменить на месте,
 // новый черновик — в начало, новый записанный уровень — в конец.
 function applyChange(list, op) {
-  const name = op.action === 'delete' ? op.name : op.level.name;
+  // oldName — правка записанного уровня с новым названием: заменить старый на месте
+  const name = op.action === 'delete' ? op.name : op.oldName || op.level.name;
   const i = list.findIndex((lv) => lv.name === name);
   if (op.action === 'delete') {
     if (i >= 0) list.splice(i, 1);

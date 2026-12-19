@@ -84,8 +84,8 @@
       'Как играть',
       'Друзья заперты в клетках — освободи их всех!\n\n' +
         'Стрелки или WASD — ходить и толкать ящики и динамит.\n' +
-        'Расставь динамит у клеток, потом подойди к ящику «ТНТ»\n' +
-        'и толкни его ручку (или нажми пробел) — взорвутся ВСЕ шашки разом.\n' +
+        'Расставь динамит у клеток, потом встань вплотную к ящику «ТНТ»\n' +
+        'и нажми пробел — взорвутся ВСЕ шашки разом.\n' +
         'Взрыв ломает кирпич, ящики и клетки вокруг шашки. Каменные стены не ломаются.\n' +
         'Не стой рядом с динамитом — взрыв опасен и для тебя!\n\n' +
         'Z — отменить ход, R — заново, M — звук, F11 — во весь экран.',
@@ -116,6 +116,7 @@
 
   function begin(s) {
     state = s;
+    platesKey = null;
     finished = false;
     endTimer = 0;
     renderer.snap(state);
@@ -333,6 +334,7 @@
   function doUndo() {
     if (screen !== 'game') return;
     if (Game.undo(state)) {
+      platesKey = null;
       finished = false;
       endTimer = 0;
       hideOverlay();
@@ -358,12 +360,38 @@
     if (res.moved) {
       if (res.pushed) Sfx.push();
       else Sfx.step();
-      if (res.collected) {
-        Sfx.collect();
-        renderer.collected(res.collected);
-      }
+      moveEvents(res);
       updateHud();
     }
+  }
+
+  // Что случилось при переходе героя (сам или на стрелке): сук сломался, что-то подобрал.
+  function moveEvents(res) {
+    for (const it of res.collected || []) {
+      Sfx.collect();
+      renderer.collected(it);
+    }
+    for (const p of res.snapped || []) {
+      Sfx.crack();
+      renderer.branchSnapped(p);
+    }
+  }
+
+  // Стрелки: всех, кто на них стоит, везёт на клетку дальше. Пока везёт — управление не работает.
+  function runConveyor() {
+    const res = Game.conveyor(state);
+    if (!res.moved.length) return false;
+    moveEvents(res);
+    updateHud();
+    return true;
+  }
+
+  // Плита щёлкнула (ящик встал или ушёл).
+  let platesKey = null; // null — уровень только начался, щелчка не нужно
+  function checkPlates() {
+    const key = Game.plates(state).map((p) => (p.pressed ? 1 : 0)).join('');
+    if (platesKey !== null && key !== platesKey) Sfx.plate();
+    platesKey = key;
   }
 
   // Шашка или бревно докатились до воды: бревно — мостик, шашка — тонет.
@@ -403,7 +431,11 @@
     last = now;
 
     if (screen === 'game') {
-      if (renderer.isIdle(state)) settleWater();
+      if (renderer.isIdle(state)) {
+        settleWater();
+        runConveyor();
+        checkPlates();
+      }
       if (!finished && !state.lost && renderer.isIdle(state)) {
         const action = queued || held[held.length - 1];
         queued = null;

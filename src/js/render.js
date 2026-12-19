@@ -26,6 +26,7 @@
       // только когда меняются клетки (мостик, сломанная решётка).
       this.terrain = null;
       this.terrainKey = null;
+      this.breaks = new Map(); // сломанные сучья: когда началась анимация
     }
 
     // Мгновенно поставить всех на их места (после загрузки или отмены хода).
@@ -36,6 +37,12 @@
       this.effects = [];
       this.shake = 0;
       this.terrainKey = null;
+      this.breaks.clear();
+    }
+
+    // Герой сошёл с сука: трещит → щелчок → падает в воду.
+    branchSnapped(p) {
+      this.breaks.set(p.x + ',' + p.y, this.time);
     }
 
     // Поле нового уровня: земля, вода, изгородь, решётки — по текущим клеткам.
@@ -240,6 +247,7 @@
       }
       if (!state.classic) {
         g.drawImage(this.terrainFor(state), ox, oy, lw, lh);
+        this.drawMechanics(g, state, ox, oy);
         // монетки и кристаллы лежат на земле и чуть покачиваются
         for (const it of state.items) {
           const bob = Math.sin(this.time * 3 + it.x + it.y) * 1.5;
@@ -347,6 +355,30 @@
       Sprites.drawFurball(g, 0, 0, friend, { armsUp: true, wave: this.time * 6 + o.id });
       g.restore();
       g.drawImage(this.sprites.cageBars, px, py);
+    }
+
+    // Плиты, стрелки и сучья — с анимацией, поэтому рисуются каждый кадр поверх поля.
+    drawMechanics(g, state, ox, oy) {
+      const t = this.time;
+      const loads = new Map(Game.plates(state).map((p) => [p.x + ',' + p.y, p.load]));
+      for (let y = 0; y < state.h; y++) {
+        for (let x = 0; x < state.w; x++) {
+          const tile = state.tiles[y][x];
+          const px = ox + x * T;
+          const py = oy + y * T;
+          if (tile === 'plate') {
+            inCell36(g, px, py, (gg) => Terrain.drawPlate(gg, 0, 0, loads.get(x + ',' + y) || 0, t));
+          } else if (Game.ARROWS[tile]) {
+            inCell36(g, px, py, (gg) => Terrain.drawArrow(gg, 0, 0, Game.ARROWS[tile], t));
+          } else if (tile === 'branch') {
+            inCell36(g, px, py, (gg) => Terrain.drawBranch(gg, 0, 0, true, 0, t));
+          } else if (tile === 'snapped') {
+            const start = this.breaks.get(x + ',' + y);
+            const br = start == null ? 1 : Math.min(1, 0.02 + (t - start) / 1.1);
+            inCell36(g, px, py, (gg) => Terrain.drawBranch(gg, 0, 0, true, br, t));
+          }
+        }
+      }
     }
 
     // Друг в железной клетке или в загоне за решёткой — машет лапами «спасите».

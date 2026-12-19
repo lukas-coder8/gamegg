@@ -84,7 +84,8 @@
 
   // То же правило, что в main.js: тот же номер — заменить на месте, новое — в конец (черновики — в начало).
   function apply(list, op) {
-    const i = list.findIndex((lv) => lv.name === (op.name || (op.level && op.level.name)));
+    // oldName — правка записанного уровня с новым названием: заменить старый на месте
+    const i = list.findIndex((lv) => lv.name === (op.name || op.oldName || (op.level && op.level.name)));
     if (op.action === 'delete') {
       if (i >= 0) list.splice(i, 1);
     } else if (i >= 0) {
@@ -104,6 +105,6 @@
     builtinNames: () => builtin.map((lv) => lv.name),
     saveDraft: (level) => change({ file: 'chernoviki', action: 'put', level: entry(level) }),
     deleteDraft: (name) => change({ file: 'chernoviki', action: 'delete', name }),
-    record: (level) => change({ file: 'zapisannye', action: 'put', level: entry(level) }),
+    record: (level, oldName) => change({ file: 'zapisannye', action: 'put', level: entry(level), oldName }),
   };
 })();

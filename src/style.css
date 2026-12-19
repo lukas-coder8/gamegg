@@ -369,7 +369,8 @@ kbd {
   border: none;
   border-radius: 4px;
   background: transparent;
-  cursor: pointer;
+  /* пасхалка: курсор не меняется, надпись не подсвечивается */
+  cursor: inherit;
 }
 #tntSecret:focus { outline: none; }
 
@@ -496,11 +497,11 @@ body.edBusy #editorScreen .edBtn, body.edBusy #edExit { pointer-events: none; op
   position: relative;
   flex: 1;
   min-height: 0;
-  padding: 24px;
+  padding: 34px;
 }
 #edScroll {
   position: absolute;
-  inset: 24px;
+  inset: 34px;
   overflow: auto;
   display: flex;
   background: #1e140c;
@@ -510,25 +511,54 @@ body.edBusy #editorScreen .edBtn, body.edBusy #edExit { pointer-events: none; op
 #edBoard, #edOver { display: block; }
 #edOver { position: absolute; left: 0; top: 0; cursor: crosshair; }
 /* «+» и «−» по краям поля */
-.edSide { position: absolute; display: flex; gap: 4px; z-index: 1; }
-.edSide.top { top: 1px; left: 50%; transform: translateX(-50%); }
-.edSide.bottom { bottom: 1px; left: 50%; transform: translateX(-50%); }
-.edSide.left { left: 1px; top: 50%; transform: translateY(-50%); flex-direction: column; }
-.edSide.right { right: 1px; top: 50%; transform: translateY(-50%); flex-direction: column; }
+/* «−» и «+» по краям поля, как в макете: круглые деревянные, «+» зелёный */
+.edSide { position: absolute; display: flex; gap: 8px; z-index: 1; }
+.edSide.top { top: 2px; left: 50%; transform: translateX(-50%); }
+.edSide.bottom { bottom: 2px; left: 50%; transform: translateX(-50%); }
+.edSide.left { left: 2px; top: 50%; transform: translateY(-50%); flex-direction: column; }
+.edSide.right { right: 2px; top: 50%; transform: translateY(-50%); flex-direction: column; }
 .edSide button {
-  width: 19px;
-  height: 19px;
+  width: 26px;
+  height: 26px;
   padding: 0;
-  border: 2px solid #1e140c;
+  border: 3px solid #1e140c;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #ffe08a, #c0821a);
-  color: #3a1e06;
-  font: 900 14px/1 Arial, sans-serif;
+  background: radial-gradient(circle at 35% 30%, #d8a060, #8a541e 70%);
+  box-shadow: inset 0 2px 0 rgba(255,220,160,.4), 0 3px 0 rgba(0,0,0,.45);
+  color: #fff3d0;
+  font: 900 17px/1 "Arial Black", Arial, sans-serif;
+  text-shadow: -1px -1px 0 #2a1404, 1px -1px 0 #2a1404, -1px 1px 0 #2a1404, 1px 1px 0 #2a1404;
   cursor: pointer;
-  box-shadow: 0 2px 0 rgba(0,0,0,.4);
 }
+.edSide button.plus { background: radial-gradient(circle at 35% 30%, #a8e060, #3f7a16 70%); }
 .edSide button:hover { filter: brightness(1.15); }
-.edSide button:active { transform: translateY(1px); }
+.edSide button:active { transform: translateY(2px); box-shadow: inset 0 2px 0 rgba(255,220,160,.4), 0 1px 0 rgba(0,0,0,.45); }
+.edSide button:disabled { filter: grayscale(1) brightness(.7); cursor: default; transform: none; }
+
+/* Табличка режима над полем */
+.edMode {
+  align-self: center;
+  margin: -2px 0 -3px;
+  padding: 3px 16px 4px;
+  border: 3px solid #1e140c;
+  border-radius: 7px;
+  background: linear-gradient(#5a3616, #3a2210);
+  font: 900 13px "Trebuchet MS", Verdana, sans-serif;
+  color: #ffe08a;
+  text-shadow: -1px -1px 0 #2a1404, 1px -1px 0 #2a1404, -1px 1px 0 #2a1404, 1px 1px 0 #2a1404;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.edMode.level { color: #b6f07a; }
+.edMode.new { color: #f0dcb0; }
+
+/* «● Не сохранено» / «✓ Сохранено» */
+.edNameRow { display: flex; align-items: baseline; justify-content: space-between; }
+#edSaved { font: 900 11px "Trebuchet MS", Verdana, sans-serif; text-shadow: -1px -1px 0 #2a1404, 1px -1px 0 #2a1404, -1px 1px 0 #2a1404, 1px 1px 0 #2a1404; }
+#edSaved.unsaved { color: #ffa030; }
+#edSaved.saved { color: #9ae060; }
 #edStatus {
   display: flex;
   justify-content: space-between;
@@ -561,8 +591,12 @@ body.edBusy #editorScreen .edBtn, body.edBusy #edExit { pointer-events: none; op
   user-select: text;
 }
 .edField:focus { outline: 2px solid #ffcf4a; }
-.edSizeRow { display: flex; gap: 6px; }
-.edSizeRow label { flex: 1; }
+.edSizeRow { display: flex; gap: 5px; }
+.edSizeRow label { flex: 0 0 44px; }
+.edSizeRow label.ch { flex: 1; min-width: 0; }
+.edSizeRow .edField { padding: 4px 3px; }
+.edSizeRow input::-webkit-inner-spin-button { display: none; }
+.edDraftsPanel { min-height: 70px; }
 #edChecks { list-style: none; margin: 0; padding: 0; font-size: 11.5px; }
 #edChecks li { display: flex; align-items: center; gap: 6px; padding: 1px 0; }
 #edChecks .m {
@@ -583,8 +617,9 @@ body.edBusy #editorScreen .edBtn, body.edBusy #edExit { pointer-events: none; op
 .edButtons { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .edButtons .wide { grid-column: span 2; }
 .edDraftsPanel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-#edDrafts { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
-#edDrafts .empty { font-weight: normal; color: #d8c090; }
+.edList { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+.edList .empty { font-weight: normal; color: #d8c090; }
+.edDraft.open { outline: 2px solid #ffcf4a; }
 .edDraft {
   display: flex;
   align-items: center;
