@@ -294,6 +294,7 @@ html, body {
 .icon.steps { background: var(--iconSteps); }
 .icon.coin { background: var(--iconCoin) center / 100% 100%; }
 .icon.gem { background: var(--iconGem) center / 100% 100%; }
+.icon.stick { background: var(--iconStick) center / 100% 100%; }
 .counter[hidden] { display: none; }
 .counter.small { font-size: 20px; }
 .counter.small .icon { width: 30px; height: 30px; margin: 0 5px; }

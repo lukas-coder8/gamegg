@@ -51,7 +51,7 @@
     g.fill();
   }
 
-  const PATH = '.@dL$oTEYA*cP^>v<#%_RmbO0iFZQUV';
+  const PATH = '.@dL$oTEYA*cP^>v<#%_RmbO0iFZQUVwenx';
   const ARROW_DIR = { '^': 'up', '>': 'right', v: 'down', '<': 'left' };
   const GRASS = ',123fGX';
   const CUR_DIR = { I: 'up', J: 'right', M: 'down', N: 'left' };
@@ -215,6 +215,7 @@
       else if (c === '_') drawRubble(g, px, py, sd);
       else if (c === 'R' || c === 'm') drawRails(g, px, py, at, x, y);
       else if (c === 'O') drawScree(g, px, py, sd);
+      else if (c === 'w' || c === 'e' || c === 'n') drawPrisonWall(g, px, py, 'wen'.indexOf(c), sd);
       else if (c === '0') drawBoulder(g, px, py, sd);
       else if (c === 'Z') drawSpot(g, px, py, 'down');
     }
@@ -253,6 +254,7 @@
       else if (c === 'm') drawCart(g, px, py);
       else if (c === 'b') drawBarrel(g, px, py, 0);
       else if (c === 'i') drawLantern(g, px, py, 1, 0);
+      else if (c === 'x') drawStick(g, px, py, false, 0);
       else if (c === 'F') drawLamppost(g, px, py, true, null);
       else if (c >= '1' && c <= '9') drawCritter(g, px, py, Sprites.FRIENDS[Number(c) - 1], { armsUp: true, wave: x + y });
       else if (c === 'A') drawIronCage(g, px, py, Sprites.FRIENDS[0], x + y);
@@ -497,6 +499,65 @@
     g.fillStyle = '#c02010'; g.font = 'bold 7px Arial'; g.textAlign = 'center'; g.fillText('ПОР', x, y + 4);
     blob(g, x - 4, y - 9, 2, 3, 'rgba(255,220,170,0.45)');
     if (glow) blob(g, x, y, 14, 16, `rgba(255,120,30,${0.35 * glow})`);
+  }
+
+  function drawPrisonWall(g, x, y, stage, seed) {
+    const WP = PAL.stone;
+    const r = rnd(seed);
+    if (stage === 2) {
+      for (let i = 0; i < 8; i++) {
+        const bx = x + 4 + r() * 24, by = y + 10 + r() * 20, w = 6 + r() * 6, h = 4 + r() * 4;
+        g.fillStyle = OUT; g.fillRect(bx - 1, by - 1, w + 2, h + 2);
+        g.fillStyle = WP[r() < 0.5 ? 0 : 2]; g.fillRect(bx, by, w, h);
+        g.fillStyle = WP[1]; g.fillRect(bx, by, w, 1);
+      }
+      g.fillStyle = OUT; g.fillRect(x, y, S, 5); g.fillStyle = WP[2]; g.fillRect(x, y, S, 3);
+      return;
+    }
+    g.fillStyle = OUT; g.fillRect(x, y, S, S);
+    for (let j = 0; j < 3; j++) for (let k = -1; k < 2; k++) {
+      const bx = x + k * 18 + (j % 2 ? 9 : 0), by = y + j * 12, x0 = Math.max(x, bx + 1), x1 = Math.min(x + S, bx + 17);
+      if (x1 <= x0) continue;
+      g.fillStyle = WP[0]; g.fillRect(x0, by + 1, x1 - x0, 10);
+      g.fillStyle = WP[1]; g.fillRect(x0, by + 1, x1 - x0, 2);
+      g.fillStyle = WP[2]; g.fillRect(x0, by + 8, x1 - x0, 3);
+      if (r() < 0.3) { g.fillStyle = 'rgba(80,120,60,0.6)'; g.fillRect(x0 + r() * 8, by + 8, 5, 2); }
+    }
+    if (stage === 1) {
+      g.fillStyle = OUT; g.fillRect(x + 12, y + 13, 12, 10);
+      g.fillStyle = '#2a2e3a'; g.fillRect(x + 13, y + 14, 10, 8);
+      g.strokeStyle = OUT; g.lineWidth = 2; g.beginPath();
+      g.moveTo(x + 18, y + 13); g.lineTo(x + 15, y + 6); g.lineTo(x + 19, y + 1);
+      g.moveTo(x + 24, y + 18); g.lineTo(x + 30, y + 16); g.lineTo(x + 35, y + 22);
+      g.moveTo(x + 14, y + 23); g.lineTo(x + 10, y + 30); g.lineTo(x + 12, y + 35);
+      g.moveTo(x + 12, y + 17); g.lineTo(x + 4, y + 14); g.stroke();
+      blob(g, x + 8, y + 33, 3, 2, WP[0]); blob(g, x + 27, y + 34, 2, 1.5, WP[0]);
+    }
+    g.strokeStyle = OUT; g.lineWidth = 2; g.strokeRect(x + 1, y + 1, S - 2, S - 2);
+  }
+  function drawStick(g, x, y, lit, t) {
+    blob(g, x + 18, y + 30, 9, 3, 'rgba(0,0,0,0.35)');
+    g.fillStyle = OUT; g.fillRect(x + 12, y + 10, 12, 21);
+    g.fillStyle = '#d8382a'; g.fillRect(x + 13, y + 11, 10, 19);
+    g.fillStyle = '#f07050'; g.fillRect(x + 14, y + 11, 3, 19);
+    g.fillStyle = '#3a2a1a'; g.fillRect(x + 13, y + 15, 10, 2); g.fillRect(x + 13, y + 25, 10, 2);
+    g.strokeStyle = '#3a2a1a'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x + 18, y + 11); g.quadraticCurveTo(x + 22, y + 5, x + 25, y + 6); g.stroke();
+    blob(g, x + 25, y + 6, 2.5, 2.5, OUT); blob(g, x + 25, y + 6, 1.6, 1.6, lit ? '#ff3020' : '#3a7a2a');
+    if (lit) { const k = 3 + Math.sin(t * 20) * 1.5; blob(g, x + 25, y + 6, k + 2, k + 2, 'rgba(255,200,60,0.5)'); blob(g, x + 25, y + 6, k, k, '#fff2a0'); }
+  }
+  function drawRemote(g, x, y, press) {
+    g.save();
+    g.translate(x, y);
+    g.rotate(-0.2);
+    g.strokeStyle = OUT; g.lineWidth = 3; g.beginPath(); g.moveTo(4, -6); g.lineTo(6, -18); g.stroke();
+    g.strokeStyle = '#9aa0a8'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(4, -6); g.lineTo(6, -18); g.stroke();
+    blob(g, 6, -19, 2.5, 2.5, OUT); blob(g, 6, -19, 1.6, 1.6, press ? '#ff4030' : '#802018');
+    g.fillStyle = OUT; g.fillRect(-6, -8, 13, 19);
+    g.fillStyle = '#2e6a3a'; g.fillRect(-5, -7, 11, 17);
+    g.fillStyle = '#4a9a5a'; g.fillRect(-5, -7, 3, 17);
+    g.fillStyle = '#b8dca0'; g.fillRect(-3, -5, 7, 5);
+    blob(g, 0.5, 5 + (press ? 1 : 0), 3, 3, OUT); blob(g, 0.5, 5 + (press ? 1 : 0), 2.2, 2.2, '#e8402a');
+    g.restore();
   }
 
   function drawLantern(g, px, py, on, t) {
@@ -1235,7 +1296,7 @@
     g.restore();
   }
 
-  window.Terrain = { S, OUT, sp, render, PALETTES, palette, chapterIndex, drawBrick, drawStone, drawRubble, rnd, drawDoor, MARK, drawLantern, drawLamppost, drawSpot, drawSand, drawRails, drawScree, drawBoulder, drawCart, drawBarrel, drawLily, drawReeds, drawPool, drawCurrent, drawDam, drawDry, seeded, hash, canvas, addNoise, tint, blob, shadow,
+  window.Terrain = { S, OUT, sp, render, PALETTES, palette, chapterIndex, drawBrick, drawStone, drawRubble, rnd, drawPrisonWall, drawStick, drawRemote, drawDoor, MARK, drawLantern, drawLamppost, drawSpot, drawSand, drawRails, drawScree, drawBoulder, drawCart, drawBarrel, drawLily, drawReeds, drawPool, drawCurrent, drawDam, drawDry, seeded, hash, canvas, addNoise, tint, blob, shadow,
     drawIronCage, drawGate, drawFence, drawCritter, drawLog, drawCoin, drawGem, drawBush,
     drawDetonator, drawEntrance, drawBranch, drawPlate, drawArrow, drawCrate };
 })();

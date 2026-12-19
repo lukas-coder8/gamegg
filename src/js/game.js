@@ -83,6 +83,9 @@
     Q: 'plateB',
     U: 'doorR',
     V: 'doorB',
+    w: 'pwall',
+    e: 'pcrack',
+    n: 'breach',
   };
   // Обратно: клетка → символ (для рисования поля новых уровней).
   const CHAR_BY_TILE = {};
@@ -90,7 +93,7 @@
 
   // По каким клеткам можно ходить и катить предметы.
   const WALKABLE = {
-    floor: true, grass: true, bridge: true, broken: true, plate: true, rubble: true, dry: true, rails: true, lantern: true, plateB: true,
+    floor: true, grass: true, bridge: true, broken: true, plate: true, rubble: true, dry: true, rails: true, lantern: true, plateB: true, breach: true,
     arrowU: true, arrowR: true, arrowD: true, arrowL: true,
   };
   // Стрелки: куда везут.
@@ -106,7 +109,8 @@
 
   // Что герой может двигать.
   const PUSHABLE = { crate: true, dynamite: true, log: true, cart: true, barrel: true };
-  const FUSED = { dynamite: true, barrel: true };
+  const FUSED = { dynamite: true, barrel: true, single: true };
+  const REMOTE_DELAY = 0.55;
   const LANTERN_MOVES = 14;
   const SPOT_TURN = ['down', 'left', 'up', 'right'];
   const PLATE_COLOR = { plate: 'red', plateB: 'blue' };
@@ -159,6 +163,7 @@
           else if (ch === 'T') objects.push({ id: nextId++, type: 'detonator', x, y, pressed: false });
           else if (ch === '$' && !classic) items.push({ id: nextId++, type: 'coin', x, y });
           else if (ch === 'o' && !classic) items.push({ id: nextId++, type: 'gem', x, y });
+          else if (ch === 'x' && !classic) items.push({ id: nextId++, type: 'stick', x, y });
           else if (ch === 'A' && !classic) {
             objects.push({ id: nextId++, type: 'cage', kind: 'iron', x, y, friend: friendNo++ });
           } else if (isDigit(ch)) {
@@ -275,6 +280,9 @@
       lostBy: null,
       sandSteps: 0,
       turn: 0,
+      sticks: 0,
+      placed: [],
+      nextId,
       history: [],
     };
   }
@@ -347,6 +355,8 @@
         sandSteps: s.sandSteps,
         turn: s.turn,
         lamps: s.lamps,
+        sticks: s.sticks,
+        placed: s.placed,
       })
     );
     if (s.history.length > 500) s.history.shift();
@@ -384,6 +394,7 @@
     if (item) {
       s.items = s.items.filter((i) => i !== item);
       if (item.type === 'coin') s.coins++;
+      else if (item.type === 'stick') s.sticks++;
       else s.gems++;
       (res.collected = res.collected || []).push(item);
     }
@@ -587,6 +598,41 @@
     return true;
   }
 
+  function place(s, dirName) {
+    if (dirName) s.hero.dir = dirName;
+    const d = DIRS[s.hero.dir];
+    const x = s.hero.x + d.x;
+    const y = s.hero.y + d.y;
+    if (s.sticks <= 0 || s.lost || !isWalkableTile(s, x, y) || objectAt(s, x, y)) return false;
+    if (s.items.some((i) => i.x === x && i.y === y)) return false;
+    saveHistory(s);
+    s.sticks--;
+    const o = { id: s.nextId++, type: 'single', x, y };
+    s.objects.push(o);
+    s.placed = [...s.placed, o.id];
+    s.moves++;
+    afterTurn(s, {});
+    return true;
+  }
+
+  function lastPlaced(s) {
+    for (let i = s.placed.length - 1; i >= 0; i--) {
+      const o = s.objects.find((q) => q.id === s.placed[i]);
+      if (o && o.fuse == null) return o;
+    }
+    return null;
+  }
+
+  function remote(s) {
+    const o = lastPlaced(s);
+    if (!o || hasLitDynamite(s)) return false;
+    saveHistory(s);
+    o.fuse = REMOTE_DELAY;
+    s.moves++;
+    afterTurn(s, {});
+    return o;
+  }
+
   // Пробел: нажать на подрывной ящик, если он рядом (сначала тот, что перед лицом).
   function use(s) {
     const order = [s.hero.dir, ...Object.keys(DIRS).filter((k) => k !== s.hero.dir)];
@@ -601,6 +647,24 @@
     return false;
   }
 
+  function act(s) {
+    if (useDetonatorNear(s)) return { detonated: use(s) };
+    const o = remote(s);
+    return o ? { remote: o } : {};
+  }
+
+  function useDetonatorNear(s) {
+    return Object.values(DIRS).some((d) => {
+      const o = objectAt(s, s.hero.x + d.x, s.hero.y + d.y);
+      return o && o.type === 'detonator';
+    });
+  }
+
+  function boomsLeft(s) {
+    return dynamiteLeft(s) + s.sticks + s.items.filter((i) => i.type === 'stick').length +
+      s.objects.filter((o) => o.type === 'single').length;
+  }
+
   function dynamiteLeft(s) {
     return s.objects.filter((o) => o.type === 'dynamite' && !o.sinking).length;
   }
@@ -611,7 +675,7 @@
 
   // Динамит кончился, а друзья ещё сидят — уровень уже не пройти.
   function isStuck(s) {
-    return !s.lost && !isWon(s) && dynamiteLeft(s) === 0;
+    return !s.lost && !isWon(s) && boomsLeft(s) === 0;
   }
 
   // Время идёт: после нажатия на ручку шашки взрываются.
@@ -677,9 +741,18 @@
     ev.explosions.push({ x: dyn.x, y: dyn.y, shape, type: dyn.type });
     const falls = [];
 
+    const single = dyn.type === 'single';
+    if (single && Math.hypot(s.hero.x - dyn.x, s.hero.y - dyn.y) < 2) {
+      lose(s, 'blast');
+      ev.heroHit = true;
+    }
     for (const [x, y] of blastCells(s, dyn.x, dyn.y, shape)) {
       const tile = tileAt(s, x, y);
-      if (tile === 'brick') {
+      if (single && (tile === 'pwall' || tile === 'pcrack')) {
+        s.tiles[y][x] = tile === 'pwall' ? 'pcrack' : 'breach';
+        s.tilesVersion++;
+        (ev.walls = ev.walls || []).push({ x, y, stage: tile === 'pwall' ? 1 : 2 });
+      } else if (tile === 'brick') {
         s.tiles[y][x] = s.classic ? 'floor' : 'rubble';
         s.tilesVersion++;
         ev.bricks.push({ x, y });
@@ -779,6 +852,11 @@
     DIRS,
     isClassic,
     newEvents,
+    place,
+    remote,
+    act,
+    boomsLeft,
+    lastPlaced,
     beam,
     doorOpen,
     DOOR_COLOR,

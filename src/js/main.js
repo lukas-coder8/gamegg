@@ -23,7 +23,7 @@
   let askOpen = false; // открыт вопрос редактора (Esc — «нет»)
 
   // Значки монетки и кристалла для панели — те же рисунки, что на поле.
-  for (const [name, draw] of [['--iconCoin', Terrain.drawCoin], ['--iconGem', Terrain.drawGem]]) {
+  for (const [name, draw] of [['--iconCoin', Terrain.drawCoin], ['--iconGem', Terrain.drawGem], ['--iconStick', (g, x, y) => Terrain.drawStick(g, x, y, false, 0)]]) {
     const c = Terrain.canvas(Terrain.S, Terrain.S);
     draw(c.getContext('2d'), 0, 0);
     document.documentElement.style.setProperty(name, `url(${c.toDataURL()})`);
@@ -153,6 +153,9 @@
     $('gemRow').hidden = !state.gemsTotal;
     $('coins').textContent = `${state.coins}/${state.coinsTotal}`;
     $('gems').textContent = `${state.gems}/${state.gemsTotal}`;
+    const sticks = state.sticks + state.items.filter((i) => i.type === 'stick').length + state.objects.filter((o) => o.type === 'single').length;
+    $('stickRow').hidden = !sticks;
+    $('sticks').textContent = `${state.sticks}`;
     $('btnSound').textContent = soundLabel();
     menu.refreshSound();
   }
@@ -305,6 +308,9 @@
         e.preventDefault();
         queued = 'use';
         break;
+      case 'KeyC':
+        queued = 'place';
+        break;
       case 'KeyZ':
       case 'Backspace':
         doUndo();
@@ -357,7 +363,20 @@
 
   // Одно действие героя: шаг или нажатие на подрывной ящик.
   function act(action) {
-    const res = action === 'use' ? { detonated: Game.use(state) } : Game.tryMove(state, action);
+    if (action === 'place') {
+      if (Game.place(state)) {
+        Sfx.push();
+        updateHud();
+      }
+      return;
+    }
+    const res = action === 'use' ? Game.act(state) : Game.tryMove(state, action);
+    if (res.remote) {
+      renderer.remotePressed();
+      if (Sfx.beep) Sfx.beep();
+      updateHud();
+      return;
+    }
     if (res.detonated) {
       Sfx.detonate();
       renderer.detonated(state);

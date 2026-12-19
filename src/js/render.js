@@ -88,6 +88,13 @@
         this.shake = Math.max(this.shake, 0.4);
       }
       for (const d of ev.drained || []) if (Math.random() < 0.3) this.debris(d.x, d.y, 3, ['#b8e0ff', '#6ab0f0', '#ffffff']);
+      for (const w of ev.walls || []) {
+        this.debris(w.x, w.y, 10, ['#6e7486', '#8c93a8', '#4a4f60']);
+        for (let i = 0; i < 4; i++) {
+          this.effects.push({ kind: 'smoke', x: w.x + (Math.random() - 0.5), y: w.y + (Math.random() - 0.5), vx: (Math.random() - 0.5) * 0.4, vy: -0.3, r: 10 + Math.random() * 8, t: 0, life: 1.2 });
+        }
+        this.shake = Math.max(this.shake, 0.5);
+      }
       for (const r of ev.rocks || []) {
         this.effects.push({ kind: 'rock', x: r.x, y: r.y, t: 0, life: 0.45 });
         this.debris(r.x, r.y, 8, ['#8a7a6a', '#5a4a3a', '#c8b8a0']);
@@ -111,6 +118,10 @@
           });
         }
       }
+    }
+
+    remotePressed() {
+      this.remoteT = this.time;
     }
 
     // Предмет упал в воду: круги и брызги.
@@ -269,7 +280,7 @@
         for (const it of state.items) {
           const bob = Math.sin(this.time * 3 + it.x + it.y) * 1.5;
           inCell36(g, ox + it.x * T, oy + it.y * T + bob, (gg) =>
-            it.type === 'coin' ? Terrain.drawCoin(gg, 0, 0) : Terrain.drawGem(gg, 0, 0)
+            it.type === 'coin' ? Terrain.drawCoin(gg, 0, 0) : it.type === 'stick' ? Terrain.drawStick(gg, 0, 0, false, 0) : Terrain.drawGem(gg, 0, 0)
           );
         }
       }
@@ -304,6 +315,11 @@
           inCell36(g, px, py, (gg) => Terrain.drawCart(gg, 0, 0, moving ? Math.sin(this.time * 30) * 0.04 : 0));
           continue;
         }
+        if (o.type === 'single') {
+          const last = Game.lastPlaced(state);
+          inCell36(g, px, py, (gg) => Terrain.drawStick(gg, 0, 0, o.fuse != null || (last && last.id === o.id && Math.sin(this.time * 6) > 0), this.time));
+          continue;
+        }
         if (o.type === 'barrel') {
           const glow = o.fuse != null ? 0.5 + Math.random() * 0.5 : 0;
           const j = o.fuse != null ? Math.round((Math.random() - 0.5) * 3) : 0;
@@ -319,7 +335,13 @@
         else if (o.type === 'dynamite') this.drawDynamite(g, px, py, o);
         else if (o.type === 'detonator') this.drawDetonator(g, px, py, o);
         else if (o.type === 'cage') this.drawCage(g, px, py, o);
-        else if (o.type === 'hero') this.drawHero(g, px, py, state);
+        else if (o.type === 'hero') {
+          this.drawHero(g, px, py, state);
+          if (this.remoteT != null && this.time - this.remoteT < 0.8) {
+            const k = this.time - this.remoteT;
+            inCell36(g, px + 22, py + 6 - Math.min(1, k * 6) * 4, (gg) => Terrain.drawRemote(gg, 12, 14, k > 0.25 && k < 0.45));
+          }
+        }
       }
 
       if (!state.classic) this.drawLight(g, state, ox, oy, vw, vh);
