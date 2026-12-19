@@ -68,7 +68,8 @@ if errorlevel 1 (
     exit /b 1
 )
 
-if not exist "node_modules\electron" set "UPDATED=1"
+rem path.txt появляется, только когда Electron скачан полностью
+if not exist "node_modules\electron\path.txt" set "UPDATED=1"
 if defined UPDATED (
     echo Устанавливаю зависимости, это бывает один раз после обновления...
     call npm install --no-audit --no-fund
