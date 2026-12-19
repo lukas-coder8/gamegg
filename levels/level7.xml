@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+
+<level number="7">
+
+  <background style="1" />
+  <music id="1" />
+  <ending number="4" />
+  
+  <wall i="0" j="0" frame="2" ID="brickWall" />
+  <wall i="1" j="0" frame="10" ID="brickWall" />
+  <wall i="2" j="0" frame="9" ID="brickWall" />
+  <wall i="3" j="0" frame="4" ID="brickWall" />
+  <wall i="4" j="0" frame="10" ID="brickWall" />
+  <wall i="5" j="0" frame="5" ID="brickWall" />
+  <wall i="6" j="0" frame="9" ID="brickWall" />
+  <wall i="7" j="0" frame="1" ID="brickWall" />
+  <wall i="9" j="0" frame="3" ID="brickWall" />
+  <wall i="10" j="0" frame="9" ID="brickWall" />
+  <wall i="11" j="0" frame="10" ID="brickWall" />
+  <wall i="12" j="0" frame="4" ID="brickWall" />
+  <wall i="13" j="0" frame="10" ID="brickWall" />
+  <wall i="14" j="0" frame="9" ID="brickWall" />
+  <wall i="15" j="0" frame="0" ID="brickWall" />
+  <wall i="0" j="1" frame="8" ID="brickWall" />
+  <wall i="3" j="1" frame="8" ID="brickWall" />
+  <wall i="12" j="1" frame="8" ID="brickWall" />
+  <wall i="15" j="1" frame="8" ID="brickWall" />
+  <wall i="0" j="2" frame="7" ID="brickWall" />
+  <wall i="3" j="2" frame="6" ID="brickWall" />
+  <wall i="12" j="2" frame="7" ID="brickWall" />
+  <wall i="15" j="2" frame="7" ID="brickWall" />
+  <wall i="0" j="3" frame="8" ID="brickWall" />
+  <wall i="12" j="3" frame="8" ID="brickWall" />
+  <wall i="15" j="3" frame="8" ID="brickWall" />
+  <wall i="0" j="4" frame="8" ID="brickWall" />
+  <wall i="12" j="4" frame="7" ID="brickWall" />
+  <wall i="15" j="4" frame="7" ID="brickWall" />
+  <wall i="0" j="5" frame="2" ID="brickWall" />
+  <wall i="1" j="5" frame="9" ID="brickWall" />
+  <wall i="2" j="5" frame="10" ID="brickWall" />
+  <wall i="3" j="5" frame="1" ID="brickWall" />
+  <wall i="12" j="5" frame="2" ID="brickWall" />
+  <wall i="13" j="5" frame="1" ID="brickWall" />
+  <wall i="15" j="5" frame="8" ID="brickWall" />
+  <wall i="0" j="6" frame="8" ID="brickWall" />
+  <wall i="12" j="6" frame="8" ID="brickWall" />
+  <wall i="15" j="6" frame="7" ID="brickWall" />
+  <wall i="0" j="7" frame="7" ID="brickWall" />
+  <wall i="3" j="7" frame="7" ID="brickWall" />
+  <wall i="12" j="7" frame="3" ID="brickWall" />
+  <wall i="13" j="7" frame="1" ID="brickWall" />
+  <wall i="15" j="7" frame="8" ID="brickWall" />
+  <wall i="0" j="8" frame="8" ID="brickWall" />
+  <wall i="3" j="8" frame="8" ID="brickWall" />
+  <wall i="15" j="8" frame="7" ID="brickWall" />
+  <wall i="0" j="9" frame="3" ID="brickWall" />
+  <wall i="1" j="9" frame="9" ID="brickWall" />
+  <wall i="2" j="9" frame="10" ID="brickWall" />
+  <wall i="3" j="9" frame="1" ID="brickWall" />
+  <wall i="12" j="9" frame="2" ID="brickWall" />
+  <wall i="13" j="9" frame="1" ID="brickWall" />
+  <wall i="15" j="9" frame="8" ID="brickWall" />
+  <wall i="12" j="10" frame="6" ID="brickWall" />
+  <wall i="15" j="10" frame="7" ID="brickWall" />
+  <wall i="15" j="11" frame="6" ID="brickWall" />
+  <wall i="0" j="12" frame="2" ID="brickWall" />
+  <wall i="1" j="12" frame="1" ID="brickWall" />
+  <wall i="3" j="12" frame="7" ID="brickWall" />
+  <wall i="12" j="12" frame="7" ID="brickWall" />
+  <wall i="0" j="13" frame="8" ID="brickWall" />
+  <wall i="3" j="13" frame="8" ID="brickWall" />
+  <wall i="12" j="13" frame="8" ID="brickWall" />
+  <wall i="0" j="14" frame="3" ID="brickWall" />
+  <wall i="1" j="14" frame="1" ID="brickWall" />
+  <wall i="3" j="14" frame="6" ID="brickWall" />
+  <wall i="12" j="14" frame="3" ID="brickWall" />
+  <wall i="13" j="14" frame="9" ID="brickWall" />
+  <wall i="14" j="14" frame="10" ID="brickWall" />
+  <wall i="15" j="14" frame="1" ID="brickWall" />
+  
+  
+  <water i="7" j="1" ID="19" />
+  <water i="7" j="2" ID="15" />
+  <water i="8" j="2" ID="12" />
+  <water i="9" j="2" ID="11" />
+  <water i="10" j="2" ID="14" />
+  <water i="10" j="3" ID="10" />
+  <water i="10" j="4" ID="9" />
+  <water i="6" j="5" ID="0" />
+  <water i="8" j="5" ID="0" />
+  <water i="10" j="5" ID="20" />
+  <water i="7" j="6" ID="0" />
+  <water i="7" j="9" ID="19" />
+  <water i="9" j="9" ID="19" />
+  <water i="7" j="10" ID="20" />
+  <water i="9" j="10" ID="20" />
+  <water i="8" j="11" ID="19" />
+  <water i="8" j="12" ID="8" />
+  <water i="7" j="12" ID="13" />
+  <water i="9" j="12" ID="14" />
+  <water i="7" j="13" ID="20" />
+  <water i="9" j="13" ID="20" />
+  
+  <still i="7" j="8" ID="palm" />
+  <over i="7" j="7" ID="palm" />
+  <still i="5" j="3" ID="palm" />
+  <over i="5" j="2" ID="palm" />
+  <still i="10" j="13" ID="palm" />
+  <over i="10" j="12" ID="palm" />
+  
+  <shaggy i="8" j="0" type="main" />
+  <shaggy i="7" j="5" type="trapped" />
+  <shaggy i="8" j="10" type="trapped" />
+  <shaggy i="2" j="13" type="trapped" />
+  <shaggy i="8" j="13" type="trapped" />
+  
+  <crates i="7" j="4" type="front" />
+  <crates i="8" j="9" type="front" />
+  <crates i="2" j="12" type="front" />
+  <crates i="8" j="14" type="back" />
+  
+  <collectable i="13" j="6" type="greenDiamond" />
+  <collectable i="12" j="8" type="blueDiamond" />
+  <collectable i="12" j="11" type="blueDiamond" />
+  <collectable i="13" j="13" type="greenDiamond" />
+
+  <collectable i="9" j="1" type="coin" />
+  <collectable i="10" j="1" type="coin" />
+  <collectable i="11" j="1" type="coin" />
+  <collectable i="11" j="2" type="coin" />
+  <collectable i="11" j="3" type="coin" />
+
+  <collectable i="4" j="12" type="coin" />
+  <collectable i="4" j="13" type="coin" />
+  <collectable i="4" j="14" type="coin" />
+  <collectable i="6" j="14" type="coin" />
+  
+  <dynamite i="2" j="2" />
+  <dynamite i="2" j="7" />
+  <dynamite i="4" j="11" />
+  <dynamite i="14" j="12" />
+  
+  <hole i="3" j="4" filled="0" />
+  <hole i="3" j="6" filled="0" />
+  <hole i="8" j="7" filled="0" />
+  <hole i="8" j="8" filled="0" />
+  <hole i="1" j="10" filled="0" />
+  <hole i="3" j="10" filled="0" />
+  
+  <trunk i="3" j="3" />
+  <trunk i="14" j="5" />
+  <trunk i="9" j="7" />
+  <trunk i="9" j="8" />
+  <trunk i="2" j="10" />
+  <trunk i="1" j="11" />
+  <trunk i="1" j="13" />
+  <trunk i="2" j="14" />
+  <trunk i="5" j="14" />
+  
+  <detonator i="14" j="1" />
+  
+  </level>

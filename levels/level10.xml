@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+
+<level number="10">
+
+  <background style="1" />
+  <music id="3" />
+  <ending number="1" />
+  
+  <wall i="2" j="0" frame="4" ID="woodWall2" />
+  <wall i="13" j="0" frame="4" ID="woodWall2" />
+  <wall i="2" j="2" frame="2" ID="woodWall2" />
+  <wall i="3" j="2" frame="15" ID="woodWall2" />
+  <wall i="4" j="2" frame="13" ID="woodWall2" />
+  <wall i="5" j="2" frame="14" ID="woodWall2" />
+  <wall i="6" j="2" frame="15" ID="woodWall2" />
+  <wall i="7" j="2" frame="13" ID="woodWall2" />
+  <wall i="8" j="2" frame="14" ID="woodWall2" />
+  <wall i="9" j="2" frame="3" ID="woodWall2" />
+  <wall i="11" j="2" frame="0" ID="woodWall2" />
+  <wall i="13" j="2" frame="0" ID="woodWall2" />
+  <wall i="11" j="3" frame="17" ID="woodWall2" />
+  <wall i="13" j="3" frame="16" ID="woodWall2" />
+  <wall i="2" j="4" frame="0" ID="woodWall2" />
+  <wall i="4" j="4" frame="2" ID="woodWall2" />
+  <wall i="5" j="4" frame="15" ID="woodWall2" />
+  <wall i="6" j="4" frame="14" ID="woodWall2" />
+  <wall i="7" j="4" frame="13" ID="woodWall2" />
+  <wall i="8" j="4" frame="15" ID="woodWall2" />
+  <wall i="9" j="4" frame="8" ID="woodWall2" />
+  <wall i="11" j="4" frame="18" ID="woodWall2" />
+  <wall i="13" j="4" frame="17" ID="woodWall2" />
+  <wall i="2" j="5" frame="16" ID="woodWall2" />
+  <wall i="9" j="5" frame="16" ID="woodWall2" />
+  <wall i="11" j="5" frame="16" ID="woodWall2" />
+  <wall i="13" j="5" frame="18" ID="woodWall2" />
+  <wall i="2" j="6" frame="17" ID="woodWall2" />
+  <wall i="4" j="6" frame="0" ID="woodWall2" />
+  <wall i="9" j="6" frame="17" ID="woodWall2" />
+  <wall i="11" j="6" frame="18" ID="woodWall2" />
+  <wall i="13" j="6" frame="17" ID="woodWall2" />
+  <wall i="2" j="7" frame="18" ID="woodWall2" />
+  <wall i="4" j="7" frame="17" ID="woodWall2" />
+  <wall i="6" j="7" frame="0" ID="woodWall2" />
+  <wall i="9" j="7" frame="18" ID="woodWall2" />
+  <wall i="11" j="7" frame="17" ID="woodWall2" />
+  <wall i="13" j="7" frame="16" ID="woodWall2" />
+  <wall i="2" j="8" frame="16" ID="woodWall2" />
+  <wall i="4" j="8" frame="16" ID="woodWall2" />
+  <wall i="6" j="8" frame="18" ID="woodWall2" />
+  <wall i="9" j="8" frame="16" ID="woodWall2" />
+  <wall i="11" j="8" frame="16" ID="woodWall2" />
+  <wall i="13" j="8" frame="18" ID="woodWall2" />
+  <wall i="2" j="9" frame="18" ID="woodWall2" />
+  <wall i="4" j="9" frame="18" ID="woodWall2" />
+  <wall i="6" j="9" frame="5" ID="woodWall2" />
+  <wall i="7" j="9" frame="15" ID="woodWall2" />
+  <wall i="8" j="9" frame="13" ID="woodWall2" />
+  <wall i="9" j="9" frame="6" ID="woodWall2" />
+  <wall i="11" j="9" frame="1" ID="woodWall2" />
+  <wall i="13" j="9" frame="17" ID="woodWall2" />
+  <wall i="2" j="10" frame="17" ID="woodWall2" />
+  <wall i="4" j="10" frame="16" ID="woodWall2" />
+  <wall i="13" j="10" frame="16" ID="woodWall2" />
+  <wall i="2" j="11" frame="16" ID="woodWall2" />
+  <wall i="4" j="11" frame="1" ID="woodWall2" />
+  <wall i="6" j="11" frame="2" ID="woodWall2" />
+  <wall i="7" j="11" frame="14" ID="woodWall2" />
+  <wall i="8" j="11" frame="13" ID="woodWall2" />
+  <wall i="9" j="11" frame="14" ID="woodWall2" />
+  <wall i="10" j="11" frame="15" ID="woodWall2" />
+  <wall i="11" j="11" frame="3" ID="woodWall2" />
+  <wall i="13" j="11" frame="1" ID="woodWall2" />
+  <wall i="2" j="12" frame="18" ID="woodWall2" />
+
+  <wall i="1" j="13" frame="2" ID="woodWall2" />
+  <wall i="2" j="13" frame="6" ID="woodWall2" />
+  <wall i="4" j="13" frame="2" ID="woodWall2" />
+  <wall i="5" j="13" frame="15" ID="woodWall2" />
+  <wall i="6" j="13" frame="14" ID="woodWall2" />
+  <wall i="7" j="13" frame="13" ID="woodWall2" />
+  <wall i="8" j="13" frame="15" ID="woodWall2" />
+  <wall i="9" j="13" frame="14" ID="woodWall2" />
+  <wall i="10" j="13" frame="15" ID="woodWall2" />
+  <wall i="11" j="13" frame="13" ID="woodWall2" />
+  <wall i="12" j="13" frame="14" ID="woodWall2" />
+  <wall i="13" j="13" frame="3" ID="woodWall2" />
+  <wall i="15" j="13" frame="4" ID="woodWall2" />
+  
+  <wall i="7" j="6" frame="4" ID="woodWall2" />
+  
+  <shaggy i="5" j="7" type="main" />
+  <shaggy i="7" j="7" type="trapped" />
+  <shaggy i="8" j="7" type="trapped" />
+  <shaggy i="7" j="8" type="trapped" />
+  <shaggy i="8" j="8" type="trapped" />
+
+
+  <collectable i="0" j="12" type="blueDiamond" />
+  <collectable i="0" j="13" type="blueDiamond" />  
+  <collectable i="0" j="14" type="blueDiamond" />
+  <collectable i="1" j="14" type="blueDiamond" />
+  <collectable i="2" j="14" type="blueDiamond" />
+  <collectable i="3" j="14" type="blueDiamond" />
+  <collectable i="5" j="14" type="blueDiamond" />
+  <collectable i="6" j="14" type="blueDiamond" />
+  <collectable i="7" j="14" type="blueDiamond" />
+  <collectable i="9" j="14" type="blueDiamond" />
+  <collectable i="10" j="14" type="blueDiamond" />
+  <collectable i="12" j="14" type="blueDiamond" />
+
+  <collectable i="3" j="10" type="coin" />
+  <collectable i="3" j="11" type="coin" />
+  <collectable i="3" j="12" type="coin" />
+  <collectable i="4" j="12" type="coin" />
+  <collectable i="5" j="12" type="coin" />
+  <collectable i="7" j="12" type="coin" />
+  <collectable i="8" j="12" type="coin" />
+  <collectable i="10" j="12" type="coin" />
+
+  <collectable i="5" j="8" type="greenDiamond" />
+  <collectable i="5" j="9" type="greenDiamond" />
+  <collectable i="5" j="10" type="greenDiamond" />
+  <collectable i="6" j="10" type="greenDiamond" />
+  <collectable i="7" j="10" type="greenDiamond" />
+  <collectable i="9" j="10" type="greenDiamond" />
+  
+  <dynamite i="7" j="5" />
+  
+  <hole i="2" j="3" filled="0" />
+  <hole i="6" j="5" filled="0" />
+  <hole i="3" j="7" filled="0" />
+  <hole i="11" j="10" filled="0" />
+  <hole i="5" j="11" filled="0" />
+  <hole i="3" j="13" filled="0" />
+  
+  <trunk i="1" j="0" />
+  <trunk i="4" j="0" />
+  <trunk i="8" j="0" />
+  <trunk i="0" j="1" />
+  <trunk i="7" j="1" />
+  <trunk i="10" j="0" />
+  <trunk i="15" j="0" />
+  <trunk i="1" j="2" />
+  <trunk i="15" j="2" />
+  <trunk i="14" j="3" />
+  <trunk i="0" j="5" />
+  <trunk i="1" j="6" />
+  <trunk i="5" j="5" />
+  <trunk i="15" j="5" />
+  <trunk i="5" j="6" />
+  <trunk i="14" j="6" />
+  <trunk i="15" j="7" />
+  <trunk i="0" j="8" />
+  <trunk i="1" j="8" />
+  <trunk i="1" j="10" />
+  <trunk i="15" j="9" />
+  <trunk i="0" j="11" />
+  <trunk i="14" j="11" />
+
+  <trunk i="13" j="12" />
+  <trunk i="15" j="12" />
+
+  <trunk i="10" j="2" />
+  <trunk i="12" j="2" />
+  <trunk i="11" j="0" />
+  <trunk i="11" j="1" />
+
+  <crates i="8" j="6" type="front" />  
+
+  <detonator i="15" j="14" />
+  
+</level>

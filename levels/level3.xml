@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+
+<level number="3">
+
+  <background style="0" />
+  <music id="3" />
+  <ending number="3" />
+
+  <wall i="1" j="1" frame="2" ID="woodWall1" />
+  <wall i="2" j="1" frame="10" ID="woodWall1" />
+  <wall i="3" j="1" frame="10" ID="woodWall1" />
+  <wall i="12" j="1" frame="2" ID="woodWall1" />
+  <wall i="14" j="1" frame="2" ID="woodWall1" />
+  <wall i="1" j="2" frame="8" ID="woodWall1" />
+  <wall i="12" j="2" frame="8" ID="woodWall1" />
+  <wall i="14" j="2" frame="8" ID="woodWall1" />
+  <wall i="1" j="3" frame="5" ID="woodWall1" />
+  <wall i="2" j="3" frame="10" ID="woodWall1" />
+  <wall i="3" j="3" frame="10" ID="woodWall1" />
+  <wall i="12" j="3" frame="5" ID="woodWall1" />
+  <wall i="13" j="3" frame="10" ID="woodWall1" />
+  <wall i="14" j="3" frame="5" ID="woodWall1" />
+  <wall i="1" j="11" frame="2" ID="woodWall1" />
+  <wall i="2" j="11" frame="10" ID="woodWall1" />
+  <wall i="3" j="11" frame="2" ID="woodWall1" />
+  <wall i="12" j="11" frame="11" ID="woodWall1" />
+  <wall i="13" j="11" frame="11" ID="woodWall1" />
+  <wall i="14" j="11" frame="0" ID="woodWall1" />
+  <wall i="1" j="12" frame="8" ID="woodWall1" />
+  <wall i="3" j="12" frame="8" ID="woodWall1" />
+  <wall i="14" j="12" frame="6" ID="woodWall1" />
+  <wall i="1" j="13" frame="5" ID="woodWall1" />
+  <wall i="3" j="13" frame="5" ID="woodWall1" />
+  <wall i="12" j="13" frame="11" ID="woodWall1" />
+  <wall i="13" j="13" frame="11" ID="woodWall1" />
+  <wall i="14" j="13" frame="3" ID="woodWall1" />
+  
+  <wall i="0" j="0" frame="10" ID="bushWall" />
+  <wall i="1" j="0" frame="6" ID="bushWall" />
+  <wall i="14" j="0" frame="7" ID="bushWall" />
+  <wall i="15" j="0" frame="1" ID="bushWall" />
+  <wall i="0" j="1" frame="5" ID="bushWall" />
+  <wall i="15" j="1" frame="5" ID="bushWall" />
+  <wall i="4" j="4" frame="10" ID="bushWall" />
+  <wall i="5" j="4" frame="8" ID="bushWall" />
+  <wall i="6" j="4" frame="6" ID="bushWall" />
+  <wall i="8" j="4" frame="7" ID="bushWall" />
+  <wall i="9" j="4" frame="8" ID="bushWall" />
+  <wall i="10" j="4" frame="8" ID="bushWall" />
+  <wall i="11" j="4" frame="1" ID="bushWall" />
+  <wall i="4" j="5" frame="5" ID="bushWall" />
+  <wall i="11" j="5" frame="4" ID="bushWall" />
+  <wall i="11" j="6" frame="4" ID="bushWall" />
+  <wall i="4" j="7" frame="3" ID="bushWall" />
+  <wall i="11" j="7" frame="5" ID="bushWall" />
+  <wall i="4" j="8" frame="4" ID="bushWall" />
+  <wall i="4" j="9" frame="4" ID="bushWall" />
+  <wall i="11" j="9" frame="3" ID="bushWall" />
+  <wall i="4" j="10" frame="9" ID="bushWall" />
+  <wall i="5" j="10" frame="8" ID="bushWall" />
+  <wall i="6" j="10" frame="8" ID="bushWall" />
+  <wall i="7" j="10" frame="6" ID="bushWall" />
+  <wall i="9" j="10" frame="7" ID="bushWall" />
+  <wall i="10" j="10" frame="8" ID="bushWall" />
+  <wall i="11" j="10" frame="2" ID="bushWall" />
+  <wall i="0" j="13" frame="3" ID="bushWall" />
+  <wall i="15" j="13" frame="3" ID="bushWall" />
+  <wall i="0" j="14" frame="9" ID="bushWall" />
+  <wall i="1" j="14" frame="6" ID="bushWall" />
+  <wall i="14" j="14" frame="7" ID="bushWall" />
+  <wall i="15" j="14" frame="2" ID="bushWall" />
+  
+  <shaggy i="2" j="2" type="trapped" />
+  <shaggy i="13" j="2" type="trapped" />
+  <shaggy i="8" j="6" type="main" />
+  <shaggy i="2" j="12" type="trapped" />
+  <shaggy i="13" j="12" type="trapped" />
+  
+  <crates i="13" j="1" type="front" />
+  <crates i="3" j="2" type="right" />
+  <crates i="12" j="12" type="left" />
+  <crates i="2" j="13" type="back" />
+  
+  <collectable i="6" j="1" type="coin" />
+  <collectable i="7" j="1" type="coin" />
+  <collectable i="8" j="1" type="coin" />
+  <collectable i="9" j="1" type="coin" />
+  <collectable i="5" j="2" type="coin" />
+  <collectable i="10" j="2" type="coin" />
+  <collectable i="2" j="5" type="blueDiamond" />
+  <collectable i="5" j="5" type="greenDiamond" />
+  <collectable i="6" j="5" type="greenDiamond" />
+  <collectable i="9" j="5" type="greenDiamond" />
+  <collectable i="10" j="5" type="greenDiamond" />
+  <collectable i="13" j="5" type="blueDiamond" />
+  <collectable i="1" j="6" type="blueDiamond" />
+  <collectable i="5" j="6" type="greenDiamond" />
+  <collectable i="10" j="6" type="greenDiamond" />
+  <collectable i="14" j="6" type="blueDiamond" />
+  <collectable i="2" j="7" type="blueDiamond" />
+  <collectable i="13" j="7" type="blueDiamond" />
+  <collectable i="1" j="8" type="blueDiamond" />
+  <collectable i="5" j="8" type="greenDiamond" />
+  <collectable i="10" j="8" type="greenDiamond" />
+  <collectable i="14" j="8" type="blueDiamond" />
+  <collectable i="2" j="9" type="blueDiamond" />
+  <collectable i="5" j="9" type="greenDiamond" />
+  <collectable i="6" j="9" type="greenDiamond" />
+  <collectable i="9" j="9" type="greenDiamond" />
+  <collectable i="10" j="9" type="greenDiamond" />
+  <collectable i="13" j="9" type="blueDiamond" />
+  <collectable i="5" j="12" type="coin" />
+  <collectable i="10" j="12" type="coin" />
+  <collectable i="6" j="13" type="coin" />
+  <collectable i="7" j="13" type="coin" />
+  <collectable i="8" j="13" type="coin" />
+  <collectable i="9" j="13" type="coin" />
+  
+  <dynamite i="7" j="4" />
+  <dynamite i="4" j="6" />
+  <dynamite i="11" j="8" />
+  <dynamite i="8" j="10" />
+  
+  <detonator i="7" j="7" />
+
+  <message i="8" j="8" number="3" arrow="0" />
+
+  
+</level>
