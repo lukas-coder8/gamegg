@@ -1,44 +1,23 @@
 [
   {
-    "name": "Уровень 7",
+    "name": "Уровень 8",
     "chapter": "Луг",
     "map": [
-      "HHHEHHHHHHHHHHHHHHHH",
-      "HWY.LLWWWWWWWW*oo*WH",
-      "HWY.......L....WdoWH",
-      "HWYL........L...W*WH",
-      "HWY...L...L.dL....WH",
-      "HWY...L.....L...WoWH",
-      "HWLL...........WoAWH",
-      "HW.....L..L....WooWH",
-      "HW..L...........WoWH",
-      "HW.****L....L....LWH",
-      "HW.WWW**......L.W.WH",
-      "HWGW2WW*.L.....WW.WH",
-      "HW2W,G........L...WH",
-      "HTWWWWWWWWWWWWWWWWdH",
-      "Hoo$W$W$W$$W$W$W$ooH"
-    ]
-  },
-  {
-    "name": "Уровень 5",
-    "chapter": "Луг",
-    "map": [
-      "WWWWWWWWWWWWWWWWWWWW",
-      "WHHHHHHHHHHHHHHHHHHW",
-      "WHWWWL..Y.Y..L.WWWHW",
-      "WHWAW...YY.L...WAWHW",
-      "WHWWW.Y.....Y..WWWHW",
-      "WH...LLW$W$W....LLHW",
-      "WH.Y...$WWW$L..Y.LHW",
-      "WHL....WWAWW......HW",
-      "WH...L.$WWW$..L...HW",
-      "WH..T..W$W$W.....*HW",
-      "WH....Y.d...Y....*HW",
-      "WH.d.....Y.....d.*HW",
-      "WHY...L....L....**HW",
-      "WHHHHHHH.HHHHHHHHHHW",
-      "WWWWWWWWEWWWWWWWWWWW"
+      "HHHHHHHHHHEHHHHHHHHH",
+      "HooooooooooooooooooH",
+      "HoHooHHHHHHHHHHHHHoH",
+      "HoHooHoooooooooooHoH",
+      "HoHooHoHHHHHHHHooHoH",
+      "HoHooHoH2,WoooHooHoH",
+      "HoHooHoH,2GodoHooHoH",
+      "HoHooHoH2,WoooHooHoH",
+      "HoHooHoHHHHHHoHooHoH",
+      "HoHooHooooooooHooHoH",
+      "HoHooHHHHHHHHHHooHoH",
+      "HoHHooooooooooooHHoH",
+      "HoHoHHHHHHTHHHHHoHoH",
+      "HooooooooooooooooooH",
+      "HHHHHHHHHHHHHHHHHHHH"
     ]
   },
   {
