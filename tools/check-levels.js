@@ -66,7 +66,7 @@ class Heap {
 }
 
 function solve(def) {
-  if (!/[#%]/.test(def.map.join(''))) return solveNew(def);
+  if (!Game.isClassic(def.map)) return solveNew(def);
   const rows = def.map;
   const h = rows.length;
   const w = Math.max(...rows.map((r) => r.length));
@@ -269,7 +269,7 @@ function solveNew(def) {
     return sum;
   };
   // «Простые» клетки: по ним герой ходит без последствий (не сук, не стрелка, без предмета).
-  const PLAIN = { floor: 1, grass: 1, bridge: 1, broken: 1, plate: 1 };
+  const PLAIN = { floor: 1, grass: 1, bridge: 1, broken: 1, plate: 1, rubble: 1 };
   const W = s0.w;
   function reach(s) {
     const occ = new Set(s.objects.map((o) => o.y * W + o.x));
@@ -397,7 +397,7 @@ LEVELS.forEach((def, i) => {
   const rp = replay(def, r.plan);
   if (!rp.won) failed++;
   console.log(
-    `${rp.won ? '✓' : '✗'} ${i + 1}. ${def.name}: ${r.pushes} ${/[#%]/.test(def.map.join('')) ? 'толчков' : 'ходов'}, ${r.moves} шагов (${sec} с)` +
+    `${rp.won ? '✓' : '✗'} ${i + 1}. ${def.name}: ${r.pushes} ${Game.isClassic(def.map) ? 'толчков' : 'ходов'}, ${r.moves} шагов (${sec} с)` +
       (rp.won ? '' : ' — движок не засчитал победу!') + warn
   );
   console.log(`     решение: ${r.plan}`);

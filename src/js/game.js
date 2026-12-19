@@ -46,6 +46,7 @@
     '.': 'floor',
     '#': 'stone',
     '%': 'brick',
+    _: 'rubble',
     ',': 'grass',
     H: 'hedge',
     Y: 'bush',
@@ -70,7 +71,7 @@
 
   // По каким клеткам можно ходить и катить предметы.
   const WALKABLE = {
-    floor: true, grass: true, bridge: true, broken: true, plate: true,
+    floor: true, grass: true, bridge: true, broken: true, plate: true, rubble: true,
     arrowU: true, arrowR: true, arrowD: true, arrowL: true,
   };
   // Стрелки: куда везут.
@@ -87,6 +88,10 @@
   const CHAIN_TIME = 0.25; // через сколько взрывается динамит, задетый соседним взрывом
 
   const isDigit = (ch) => ch >= '1' && ch <= '9';
+  const isClassic = (rows) => {
+    const all = rows.join('');
+    return /[#%]/.test(all) && !/[^ .#%cd@T1-9]/.test(all);
+  };
 
   function createState(def) {
     const rows = def.map;
@@ -94,7 +99,7 @@
     const w = Math.max(...rows.map((r) => r.length));
     const all = rows.join('');
     // Старые уровни — с каменными стенами; всё остальное — новый вид.
-    const classic = /[#%]/.test(all);
+    const classic = isClassic(rows);
     const tiles = [];
     const objects = [];
     const items = [];
@@ -488,7 +493,8 @@
     for (const [x, y] of blastCells(s, dyn.x, dyn.y)) {
       const tile = tileAt(s, x, y);
       if (tile === 'brick') {
-        s.tiles[y][x] = 'floor';
+        s.tiles[y][x] = s.classic ? 'floor' : 'rubble';
+        s.tilesVersion++;
         ev.bricks.push({ x, y });
       } else if (tile === 'gate') {
         s.tiles[y][x] = 'broken';
@@ -526,6 +532,7 @@
 
   window.Game = {
     DIRS,
+    isClassic,
     createState,
     tileAt,
     objectAt,

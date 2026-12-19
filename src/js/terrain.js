@@ -51,7 +51,7 @@
     g.fill();
   }
 
-  const PATH = '.@dL$oTEYA*cP^>v<';
+  const PATH = '.@dL$oTEYA*cP^>v<#%_';
   const ARROW_DIR = { '^': 'up', '>': 'right', v: 'down', '<': 'left' };
   const GRASS = ',123fGX';
 
@@ -202,6 +202,13 @@
 
     drawFlowerBeds(g, at, w, h);
 
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const c = at(x, y), px = x * S, py = y * S, sd = hash(x, y) % 9973 + 1;
+      if (c === '%') drawBrick(g, px, py, sd);
+      else if (c === '#') drawStone(g, px, py, sd);
+      else if (c === '_') drawRubble(g, px, py, sd);
+    }
+
     // 4. Предметы на клетках
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const c = at(x, y), px = x * S, py = y * S;
@@ -234,6 +241,57 @@
     g.fillStyle = P.light;
     g.fillRect(0, 0, cv.width, cv.height);
     addNoise(cv, 10, 5);
+  }
+
+  function rnd(seed) {
+    let v = seed % 2147483647 || 1;
+    return () => ((v = (v * 16807) % 2147483647) - 1) / 2147483646;
+  }
+  function drawBrick(g, x, y, seed, pal) {
+    const c = (pal || PAL).brick;
+    g.fillStyle = OUT; g.fillRect(x, y, S, S);
+    const r = rnd(seed), rows = 4, bh = S / rows;
+    for (let j = 0; j < rows; j++) {
+      const off = j % 2 ? -9 : 0;
+      for (let k = 0; k < 3; k++) {
+        const bx = x + off + k * 18, by = y + j * bh;
+        const x0 = Math.max(x, bx + 1), x1 = Math.min(x + S, bx + 17);
+        if (x1 <= x0) continue;
+        g.fillStyle = r() * 0.25 > 0.18 ? c[2] : c[0]; g.fillRect(x0, by + 1, x1 - x0, bh - 2);
+        g.fillStyle = c[1]; g.fillRect(x0, by + 1, x1 - x0, 2);
+        g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(x0, by + bh - 3, x1 - x0, 2);
+        if (r() < 0.35) { g.fillStyle = c[3]; g.fillRect(x0 + 2 + r() * 8, by + 3 + r() * 3, 2, 1); }
+        if (r() < 0.25) { g.fillStyle = OUT; g.beginPath(); g.moveTo(x1 - 1, by + 1); g.lineTo(x1 - 4, by + 1); g.lineTo(x1 - 1, by + 4); g.fill(); }
+      }
+    }
+    g.strokeStyle = OUT; g.lineWidth = 2; g.strokeRect(x + 1, y + 1, S - 2, S - 2);
+  }
+  function drawRubble(g, x, y, seed, pal) {
+    const c = (pal || PAL).brick;
+    const r = rnd(seed + 5);
+    for (let i = 0; i < 7; i++) {
+      const bx = x + 5 + r() * 22, by = y + 8 + r() * 20, w = 5 + r() * 6, h = 3 + r() * 3;
+      g.fillStyle = OUT; g.fillRect(bx - 1, by - 1, w + 2, h + 2);
+      g.fillStyle = c[0]; g.fillRect(bx, by, w, h); g.fillStyle = c[1]; g.fillRect(bx, by, w, 1);
+    }
+    g.fillStyle = 'rgba(60,40,20,0.35)';
+    for (let i = 0; i < 12; i++) g.fillRect(x + r() * S, y + r() * S, 1, 1);
+  }
+  function drawStone(g, x, y, seed, pal) {
+    const c = (pal || PAL).stone;
+    const r = rnd(seed);
+    blob(g, x + 18, y + 31, 15, 4, 'rgba(0,0,0,0.3)');
+    const pts = [];
+    for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283, rr = 14 + r() * 3; pts.push([x + 18 + Math.cos(a) * rr, y + 18 + Math.sin(a) * rr * 0.9]); }
+    const path = () => { g.beginPath(); pts.forEach(([px, py], i) => (i ? g.lineTo(px, py) : g.moveTo(px, py))); g.closePath(); };
+    g.fillStyle = OUT; path(); g.fill();
+    g.save(); g.clip();
+    g.fillStyle = c[0]; g.fillRect(x, y, S, S);
+    blob(g, x + 14, y + 12, 10, 7, c[1]); blob(g, x + 22, y + 28, 12, 6, c[2]);
+    blob(g, x + 11, y + 9, 4, 2, 'rgba(255,255,255,0.6)');
+    g.strokeStyle = c[2]; g.lineWidth = 1; g.beginPath(); g.moveTo(x + 20, y + 10); g.lineTo(x + 24, y + 18); g.lineTo(x + 21, y + 24); g.stroke();
+    g.restore();
+    g.strokeStyle = OUT; g.lineWidth = 2; path(); g.stroke();
   }
 
   // ---------- Новые механики (перенесено из design/mehaniki.html) ----------
@@ -891,7 +949,7 @@
     g.restore();
   }
 
-  window.Terrain = { S, OUT, sp, render, PALETTES, palette, chapterIndex, seeded, hash, canvas, addNoise, tint, blob, shadow,
+  window.Terrain = { S, OUT, sp, render, PALETTES, palette, chapterIndex, drawBrick, drawStone, drawRubble, rnd, seeded, hash, canvas, addNoise, tint, blob, shadow,
     drawIronCage, drawGate, drawFence, drawCritter, drawLog, drawCoin, drawGem, drawBush,
     drawDetonator, drawEntrance, drawBranch, drawPlate, drawArrow, drawCrate };
 })();
