@@ -1,0 +1,5 @@
+{
+  // VS Code сам предложит поставить эти расширения при открытии папки.
+  // Русский язык интерфейса VS Code.
+  "recommendations": ["MS-CEINTL.vscode-language-pack-ru"]
+}
