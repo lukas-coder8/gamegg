@@ -36,11 +36,13 @@
         <button id="btnPrev" class="btn small" title="Предыдущий уровень">&#9664;</button>
         <button id="btnNext" class="btn small" title="Следующий уровень">&#9654;</button>
       </div>
+      <button id="btnSound" class="btn">Звук: вкл</button>
 
       <div class="help">
         <b>Стрелки / WASD</b> — ходить<br>
+        <b>Пробел</b> — поджечь динамит<br>
         <b>Z</b> — отменить ход<br>
-        <b>R</b> — заново<br>
+        <b>R</b> — заново, <b>M</b> — звук<br>
         <b>F11</b> — во весь экран
       </div>
     </aside>
@@ -49,7 +51,10 @@
       <div class="bigMessage">
         <div id="overlayTitle" class="outlined">Ура!</div>
         <div id="overlayText"></div>
-        <button id="overlayBtn" class="btn">Дальше</button>
+        <div class="overlayButtons">
+          <button id="overlayBtn" class="btn">Дальше</button>
+          <button id="overlayBtn2" class="btn" hidden>Заново</button>
+        </div>
       </div>
     </div>
   </div>
@@ -57,6 +62,7 @@
   <script src="levels/levels.js"></script>
   <script src="js/game.js"></script>
   <script src="js/sprites.js"></script>
+  <script src="js/sfx.js"></script>
   <script src="js/render.js"></script>
   <script src="js/main.js"></script>
 </body>

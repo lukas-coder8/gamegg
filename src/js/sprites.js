@@ -311,6 +311,7 @@
   //   opts.look   — направление взгляда {x, y}
   //   opts.helmet — каска подрывника (герой)
   //   opts.armsUp — лапы вверх («спасите!»), opts.wave — фаза махания
+  //   opts.cheer  — лапы вверх, но от радости (освобождённый друг)
   //   opts.walk   — фаза шага (0 — стоит)
   function drawFurball(g, cx, footY, c, opts = {}) {
     const look = opts.look || { x: 0, y: 1 };
@@ -472,7 +473,7 @@
       g.fill();
       g.fillStyle = '#ffffff';
       g.fillRect(ex + look.x * 1.5 - 1.5, ey - 1, 1.5, 1.5);
-      if (opts.armsUp) {
+      if (opts.armsUp && !opts.cheer) {
         // испуганные бровки
         g.strokeStyle = OUTLINE;
         g.beginPath();
@@ -485,7 +486,7 @@
     g.fillStyle = '#5a1410';
     g.strokeStyle = OUTLINE;
     g.beginPath();
-    if (opts.armsUp) {
+    if (opts.armsUp && !opts.cheer) {
       // кричит «спасите!»
       g.ellipse(lx, by + 6 + ly, 3, 3.5, 0, 0, Math.PI * 2);
     } else {
@@ -495,7 +496,7 @@
     }
     g.fill();
     g.stroke();
-    if (!opts.armsUp) {
+    if (!opts.armsUp || opts.cheer) {
       // язычок
       g.fillStyle = '#e8606a';
       g.fillRect(lx - 1.5, by + 6 + ly, 3, 1.5);

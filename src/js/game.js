@@ -19,8 +19,12 @@
   //   '1'..'9'  клетка с другом (номер = какой друг)
   const TILE_BY_CHAR = { ' ': 'void', '.': 'floor', '#': 'stone', '%': 'brick' };
 
-  // Что герой может двигать.
+  // Что герой может двигать (горящий динамит тоже — так веселее).
   const PUSHABLE = { crate: true, dynamite: true };
+
+  const FUSE_TIME = 3; // секунд горит фитиль после поджога
+  const CHAIN_TIME = 0.25; // через сколько взрывается динамит, задетый соседним взрывом
+  const BLAST_RADIUS = 1; // взрыв задевает квадрат 3×3 вокруг шашки
 
   function createState(def) {
     const rows = def.map;
@@ -65,6 +69,7 @@
       moves: 0,
       friendsTotal: objects.filter((o) => o.type === 'cage').length,
       friendsFreed: 0,
+      lost: false, // герой попал под взрыв
       history: [],
     };
   }
@@ -91,6 +96,7 @@
         hero: s.hero,
         moves: s.moves,
         friendsFreed: s.friendsFreed,
+        lost: s.lost,
       })
     );
     if (s.history.length > 500) s.history.shift();
@@ -137,9 +143,84 @@
     return { moved: true };
   }
 
-  function isWon(s) {
-    return s.friendsTotal > 0 && s.friendsFreed >= s.friendsTotal;
+  // Поджечь динамит, который лежит прямо перед героем.
+  function light(s) {
+    const d = DIRS[s.hero.dir];
+    const obj = objectAt(s, s.hero.x + d.x, s.hero.y + d.y);
+    if (!obj || obj.type !== 'dynamite' || obj.fuse != null) return null;
+    saveHistory(s);
+    obj.fuse = FUSE_TIME;
+    s.moves++;
+    return obj;
   }
 
-  window.Game = { DIRS, createState, tileAt, objectAt, tryMove, undo, isWon };
+  function hasLitDynamite(s) {
+    return s.objects.some((o) => o.type === 'dynamite' && o.fuse != null);
+  }
+
+  // Время идёт: фитили догорают, динамит взрывается.
+  // Возвращает всё, что случилось за этот кадр, для эффектов и звуков.
+  function tick(s, dt) {
+    const ev = { explosions: [], bricks: [], destroyed: [], freed: [], heroHit: false };
+    if (s.lost) return ev;
+    for (const o of s.objects) {
+      if (o.type === 'dynamite' && o.fuse != null) o.fuse -= dt;
+    }
+    // Цикл, а не один проход: взрыв может поджечь соседний динамит.
+    let boom;
+    while ((boom = s.objects.find((o) => o.type === 'dynamite' && o.fuse != null && o.fuse <= 0))) {
+      explode(s, boom, ev);
+    }
+    return ev;
+  }
+
+  function explode(s, dyn, ev) {
+    s.objects = s.objects.filter((o) => o !== dyn);
+    ev.explosions.push({ x: dyn.x, y: dyn.y });
+
+    for (let y = dyn.y - BLAST_RADIUS; y <= dyn.y + BLAST_RADIUS; y++) {
+      for (let x = dyn.x - BLAST_RADIUS; x <= dyn.x + BLAST_RADIUS; x++) {
+        if (tileAt(s, x, y) === 'brick') {
+          s.tiles[y][x] = 'floor';
+          ev.bricks.push({ x, y });
+        }
+
+        const obj = objectAt(s, x, y);
+        if (obj) {
+          if (obj.type === 'crate') {
+            s.objects = s.objects.filter((o) => o !== obj);
+            ev.destroyed.push(obj);
+          } else if (obj.type === 'cage') {
+            s.objects = s.objects.filter((o) => o !== obj);
+            s.friendsFreed++;
+            ev.freed.push(obj);
+          } else if (obj.type === 'dynamite' && (obj.fuse == null || obj.fuse > CHAIN_TIME)) {
+            obj.fuse = CHAIN_TIME; // цепная реакция
+          }
+        }
+
+        if (s.hero.x === x && s.hero.y === y) {
+          s.lost = true;
+          ev.heroHit = true;
+        }
+      }
+    }
+  }
+
+  function isWon(s) {
+    return !s.lost && s.friendsTotal > 0 && s.friendsFreed >= s.friendsTotal;
+  }
+
+  window.Game = {
+    DIRS,
+    createState,
+    tileAt,
+    objectAt,
+    tryMove,
+    light,
+    tick,
+    hasLitDynamite,
+    undo,
+    isWon,
+  };
 })();

@@ -190,7 +190,9 @@ html, body {
 }
 #overlayTitle { font-size: 44px; }
 #overlayText { margin: 12px 0 22px; font-size: 18px; color: #5a3a10; }
-#overlayBtn { width: 200px; }
+.overlayButtons { display: flex; gap: 14px; justify-content: center; }
+.overlayButtons .btn { min-width: 160px; padding: 0 16px; }
+.overlayButtons .btn[hidden] { display: none; }
 @keyframes popIn {
   from { transform: scale(0.3); opacity: 0; }
   to { transform: scale(1); opacity: 1; }
