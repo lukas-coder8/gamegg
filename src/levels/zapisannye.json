@@ -19,5 +19,26 @@
       "WHHHHHHH.HHHHHHHHHHW",
       "WWWWWWWWEWWWWWWWWWWW"
     ]
+  },
+  {
+    "name": "Уровень 6",
+    "chapter": "Луг",
+    "map": [
+      "HHHHHHHHHHHHHHHHHHHH",
+      "HWWWWWHHY.$$YYHHH2HH",
+      "HWWAWWHHY.....HHHGHH",
+      "HWWGWWHHH.d........H",
+      "HHH.HH....WWWW..HHHH",
+      "H*...Y.L..WooW.L...H",
+      "H.d.HHH...WWWW..Y..H",
+      "H.@.H..............H",
+      "E...H..*W**.$....L.H",
+      "H...H..*oo*....$.W.H",
+      "H.T...L****.H.W,WWWH",
+      "H..YY.......$$WWWffH",
+      "H.....d..L....W,WG3H",
+      "HYY*.L........WWWfHH",
+      "HHHHHHHHHHHHHHHHHHHH"
+    ]
   }
 ]
