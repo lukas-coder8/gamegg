@@ -427,6 +427,54 @@
     return c;
   }
 
+  function drawn(w, h, fn) {
+    const c = makeCanvas(w, h);
+    fn(c.getContext('2d'));
+    return c;
+  }
+  const iconGem = () => drawn(40, 48, (g) => {
+    g.beginPath(); g.moveTo(20, 3); g.lineTo(36, 16); g.lineTo(20, 45); g.lineTo(4, 16); g.closePath();
+    g.fillStyle = '#4ab0ff'; g.fill(); g.lineWidth = 4; g.strokeStyle = OUTLINE; g.stroke();
+    g.fillStyle = '#c8ecff'; g.beginPath(); g.moveTo(20, 3); g.lineTo(4, 16); g.lineTo(20, 20); g.closePath(); g.fill();
+    g.fillStyle = '#1e6ab8'; g.beginPath(); g.moveTo(20, 20); g.lineTo(36, 16); g.lineTo(20, 45); g.closePath(); g.fill();
+  });
+  const iconPass = () => drawn(52, 40, (g) => {
+    const w = 52, h = 40, r = h * 0.16;
+    g.beginPath();
+    g.moveTo(3, 3); g.lineTo(w - 3, 3); g.lineTo(w - 3, h / 2 - r); g.arc(w - 3, h / 2, r, -Math.PI / 2, Math.PI / 2, true);
+    g.lineTo(w - 3, h - 3); g.lineTo(3, h - 3); g.lineTo(3, h / 2 + r); g.arc(3, h / 2, r, Math.PI / 2, -Math.PI / 2, true); g.closePath();
+    g.fillStyle = '#f6d878'; g.fill(); g.lineWidth = 3.5; g.strokeStyle = OUTLINE; g.stroke();
+    g.setLineDash([3, 3]); g.lineWidth = 1.5; g.strokeStyle = '#a87a28';
+    g.beginPath(); g.moveTo(w * 0.68, 7); g.lineTo(w * 0.68, h - 7); g.stroke(); g.setLineDash([]);
+    const cx = w * 0.36, cy = h / 2, R = h * 0.26;
+    g.beginPath();
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, rr = i % 2 ? R * 0.45 : R; g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); }
+    g.closePath(); g.fillStyle = '#c83020'; g.fill(); g.lineWidth = 2; g.strokeStyle = OUTLINE; g.stroke();
+  });
+  const iconBook = () => drawn(48, 48, (g) => {
+    g.lineJoin = 'round'; g.lineWidth = 3.5; g.strokeStyle = OUTLINE;
+    g.fillStyle = '#3a8ad8'; g.beginPath(); g.moveTo(24, 12); g.quadraticCurveTo(14, 6, 4, 9); g.lineTo(4, 38); g.quadraticCurveTo(14, 35, 24, 41); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#d84a3a'; g.beginPath(); g.moveTo(24, 12); g.quadraticCurveTo(34, 6, 44, 9); g.lineTo(44, 38); g.quadraticCurveTo(34, 35, 24, 41); g.closePath(); g.fill(); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 2;
+    for (const y of [18, 25]) { g.beginPath(); g.moveTo(9, y); g.lineTo(19, y + 2); g.moveTo(29, y + 2); g.lineTo(39, y); g.stroke(); }
+  });
+  const iconFlag = () => drawn(48, 48, (g) => {
+    g.lineJoin = 'round'; g.lineWidth = 3.5; g.strokeStyle = OUTLINE;
+    g.fillStyle = '#8a5a26'; g.fillRect(9, 4, 6, 41); g.strokeRect(9, 4, 6, 41);
+    g.fillStyle = '#e8402a'; g.beginPath(); g.moveTo(15, 6); g.quadraticCurveTo(28, 2, 42, 9); g.lineTo(34, 16); g.lineTo(42, 24); g.quadraticCurveTo(28, 18, 15, 24); g.closePath(); g.fill(); g.stroke();
+  });
+  const iconChest = () => drawn(48, 48, (g) => {
+    g.lineJoin = 'round'; g.lineWidth = 3.5; g.strokeStyle = OUTLINE;
+    g.fillStyle = '#9a5f26'; g.beginPath(); g.roundRect(5, 20, 38, 22, 3); g.fill(); g.stroke();
+    g.fillStyle = '#b8783a'; g.beginPath(); g.moveTo(5, 22); g.quadraticCurveTo(24, 2, 43, 22); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#ffd23a'; g.fillRect(20, 20, 8, 11); g.strokeRect(20, 20, 8, 11);
+    g.fillStyle = '#e0b020'; g.fillRect(5, 26, 38, 4); g.strokeRect(5, 26, 38, 4);
+  });
+  const plankFinal = () => drawn(80, 66, (g) => {
+    g.drawImage(plank(80, 66, 12), 0, 0);
+    g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(255,190,60,0.35)'; g.fillRect(0, 0, 80, 66);
+  });
+
   // Все текстуры — в CSS-переменные, чтобы стили могли ими пользоваться.
   function installTextures() {
     const root = document.documentElement.style;
@@ -442,6 +490,12 @@
     root.setProperty('--iconSteps', url(iconSteps()));
     root.setProperty('--iconLock', url(iconLock()));
     root.setProperty('--iconStar', url(iconStar()));
+    root.setProperty('--iconGem', url(iconGem()));
+    root.setProperty('--iconPass', url(iconPass()));
+    root.setProperty('--iconBook', url(iconBook()));
+    root.setProperty('--iconFlag', url(iconFlag()));
+    root.setProperty('--iconChest', url(iconChest()));
+    root.setProperty('--plankFinal', url(plankFinal()));
   }
 
   const logo = buildLogo();
