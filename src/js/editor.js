@@ -92,6 +92,9 @@
 
   const $ = (id) => document.getElementById(id);
 
+  const SECTION_NAMES = [['tutorial', 'Обучение'], ['main', 'Основная'], ['bonus', 'Бонус']];
+  const GOAL_NAMES = { rescue: 'Освободить друзей', collect: 'Собрать всё' };
+
   class Editor {
     // hooks: { ask(title, text, yes, no) → Promise<bool>, play(level), exit() }
     constructor(hooks) {
@@ -319,7 +322,7 @@
         }
         const g = this.board.getContext('2d');
         g.clearRect(0, 0, this.board.width, this.board.height);
-        Terrain.render(this.board, this.rows(), { draw, chapter: $('edChapter').value });
+        Terrain.render(this.board, this.rows(), { draw, chapter: this.lookName() });
         this.dirty = false;
         this.check();
         this.status();
@@ -418,7 +421,18 @@
       $('edW').onchange = sizeInput;
       $('edH').onchange = sizeInput;
       $('edName').oninput = () => this.status();
-      $('edChapter').onchange = () => { this.dirty = true; this.status(); };
+      for (const c of CHAPTERS) $('edChapter').add(new Option(c.dev ? c.name + ' (разработчик)' : c.name, c.name));
+      for (const c of CHAPTERS.filter((x) => !x.dev)) $('edLook').add(new Option(c.name, c.name));
+      for (const [v, t] of SECTION_NAMES) $('edSection').add(new Option(t, v));
+      $('edChapter').onchange = () => { this.metaChanged(); this.status(); };
+      $('edSection').onchange = () => this.metaChanged();
+      $('edLook').onchange = () => { this.dirty = true; };
+      $('edGoalAdd').onclick = () => {
+        const used = this.goals;
+        const next = Object.keys(Game.GOALS).find((t) => !used.includes(t)) || 'rescue';
+        this.goals.push(next);
+        this.renderGoals();
+      };
       $('edNew').onclick = () => this.askNew();
       $('edSave').onclick = () => this.saveDraft();
       $('edRecord').onclick = () => this.record();
@@ -458,8 +472,83 @@
 
     // ---------- Уровень, проверка, кнопки ----------
 
+    isDevChapter() {
+      const c = CHAPTERS.find((x) => x.name === $('edChapter').value);
+      return !!(c && c.dev);
+    }
+
+    lookName() {
+      return this.isDevChapter() ? $('edLook').value : $('edChapter').value;
+    }
+
     level() {
-      return { name: $('edName').value.trim() || 'Без названия', chapter: $('edChapter').value, map: this.rows() };
+      const dev = this.isDevChapter();
+      const section = dev ? 'main' : $('edSection').value;
+      const lv = { name: $('edName').value.trim() || 'Без названия', chapter: $('edChapter').value, map: this.rows() };
+      if (this.levelId) lv.id = this.levelId;
+      if (section !== 'main') lv.section = section;
+      if (section === 'tutorial' && $('edSandbox').checked) lv.sandbox = true;
+      if (this.goals.length && !(this.goals.length === 1 && this.goals[0] === 'rescue')) lv.goals = this.goals.slice();
+      if (section === 'bonus') lv.need = Math.max(0, Number($('edNeed').value) || 0);
+      if (this.quests) lv.quests = this.quests;
+      if (dev && $('edLook').value) lv.look = $('edLook').value;
+      return lv;
+    }
+
+    setMeta(lv) {
+      this.levelId = lv.id || null;
+      this.quests = Array.isArray(lv.quests) ? lv.quests.slice() : null;
+      this.goals = Array.isArray(lv.goals) && lv.goals.length ? lv.goals.slice() : ['rescue'];
+      $('edSection').value = lv.section || 'main';
+      $('edSandbox').checked = !!lv.sandbox;
+      $('edNeed').value = typeof lv.need === 'number' ? lv.need : 0;
+      $('edLook').value = lv.look || $('edLook').options[0].value;
+      this.metaChanged();
+    }
+
+    metaChanged() {
+      const dev = this.isDevChapter();
+      const section = $('edSection').value;
+      $('edSectionRow').hidden = dev;
+      $('edSandboxRow').hidden = dev || section !== 'tutorial';
+      if (dev || section !== 'tutorial') $('edSandbox').checked = false;
+      $('edNeedRow').hidden = dev || section !== 'bonus';
+      $('edLookRow').hidden = !dev;
+      $('edId').textContent = this.levelId || 'выдастся при сохранении';
+      this.renderGoals();
+      this.dirty = true;
+    }
+
+    renderGoals() {
+      const box = $('edGoals');
+      box.innerHTML = '';
+      this.goals.forEach((g, k) => {
+        const row = document.createElement('div');
+        row.className = 'edGoalRow';
+        const sel = document.createElement('select');
+        sel.className = 'edField';
+        const types = Object.keys(GOAL_NAMES).concat(Object.keys(Game.GOALS).filter((t) => !GOAL_NAMES[t]));
+        for (const t of types) sel.add(new Option(GOAL_NAMES[t] || t, t));
+        sel.value = g;
+        sel.onchange = () => { this.goals[k] = sel.value; };
+        const del = document.createElement('button');
+        del.className = 'edBtn';
+        del.textContent = '×';
+        del.title = 'Убрать цель';
+        del.onclick = () => {
+          this.goals.splice(k, 1);
+          this.renderGoals();
+        };
+        row.append(sel, del);
+        box.appendChild(row);
+      });
+    }
+
+    ensureId() {
+      if (!this.levelId) {
+        this.levelId = LevelStore.nextId($('edChapter').value);
+        $('edId').textContent = this.levelId;
+      }
     }
 
     key() {
@@ -475,8 +564,9 @@
     }
 
     // Режим: новый уровень, черновик или правка записанного уровня. Табличка над полем.
-    setMode(kind, name) {
-      this.mode = { kind, name };
+    setMode(kind, id) {
+      this.mode = { kind, id };
+      const name = $('edName').value.trim();
       const el = $('edMode');
       el.className = 'edMode ' + kind;
       el.textContent = kind === 'draft' ? `Черновик: ${name}` : kind === 'level' ? `Правка уровня: ${name}` : 'Новый уровень';
@@ -511,7 +601,8 @@
 
     newLevel() {
       $('edName').value = this.nextName();
-      $('edChapter').value = CHAPTERS[0].name;
+      $('edChapter').value = (CHAPTERS.find((c) => !c.dev) || CHAPTERS[0]).name;
+      this.setMeta({});
       this.undoStack.length = 0;
       this.redoStack.length = 0;
       this.load(this.blank());
@@ -576,17 +667,17 @@
       box.innerHTML = list.length ? '' : '<span class="empty">Пока пусто</span>';
       for (const lv of list) {
         const d = document.createElement('div');
-        const open = this.mode && this.mode.kind === kind && this.mode.name === lv.name;
+        const open = this.mode && this.mode.kind === kind && this.mode.id === lv.id;
         d.className = 'edDraft' + (open ? ' open' : '');
         d.title = 'Открыть на поле';
         d.innerHTML = '<b></b><span></span>' + (kind === 'draft' ? '<button title="Удалить черновик">×</button>' : '');
         d.querySelector('b').textContent = lv.name;
-        d.querySelector('span').textContent = lv.chapter;
+        d.querySelector('span').textContent = lv.chapter + (lv.id ? ' · ' + lv.id : '');
         d.onclick = () => this.openLevel(lv, kind);
         if (kind === 'draft') {
           d.querySelector('button').onclick = (e) => {
             e.stopPropagation();
-            this.deleteDraft(lv.name);
+            this.deleteDraft(lv.id, lv.name);
           };
         }
         box.appendChild(d);
@@ -594,8 +685,8 @@
     }
 
     // Открыть черновик или записанный уровень на поле.
-    async editLevel(name) {
-      const lv = LEVELS.find((l) => l.name === name);
+    async editLevel(id) {
+      const lv = LEVELS.find((l) => l.id === id || l.name === id);
       if (!lv) return;
       this.mode = this.mode || { kind: 'new' };
       await this.openLevel(lv, 'level', true);
@@ -606,17 +697,18 @@
       this.remember();
       $('edName').value = lv.name;
       $('edChapter').value = CHAPTERS.some((c) => c.name === lv.chapter) ? lv.chapter : CHAPTERS[0].name;
+      this.setMeta(lv);
       this.load(lv.map);
       this.markSaved();
-      this.setMode(kind, lv.name);
+      this.setMode(kind, lv.id);
       this.showDrafts();
     }
 
-    async deleteDraft(name) {
+    async deleteDraft(id, name) {
       if (!(await this.hooks.ask('Удалить черновик?', `«${name}» пропадёт из черновиков.`, 'Удалить', 'Отмена'))) return;
-      const ok = await this.send(() => LevelStore.deleteDraft(name), `Черновик «${name}» удалён`);
-      // открытый на поле черновик удалили — теперь это просто новый уровень
-      if (ok && this.mode.kind === 'draft' && this.mode.name === name) {
+      const ok = await this.send(() => LevelStore.deleteDraft(id, name), `Черновик «${name}» удалён`);
+      if (ok && this.mode.kind === 'draft' && this.mode.id === id) {
+        this.levelId = null;
         this.setMode('new');
         this.savedKey = null;
         this.showDrafts();
@@ -624,12 +716,13 @@
     }
 
     async saveDraft() {
+      this.ensureId();
       const lv = this.level();
       $('edName').value = lv.name;
       const ok = await this.send(() => LevelStore.saveDraft(lv), `Черновик «${lv.name}» сохранён`);
       if (ok) {
         this.markSaved();
-        this.setMode('draft', lv.name);
+        this.setMode('draft', lv.id);
         this.showDrafts();
       }
     }
@@ -649,26 +742,20 @@
     }
 
     async record() {
+      this.ensureId();
       const lv = this.level();
       $('edName').value = lv.name;
-      // правка записанного уровня — заменяем его на месте (даже если название поменяли)
-      const editing = this.mode.kind === 'level' ? this.mode.name : null;
-      const replacing = LevelStore.levels().find((r) => r.name === (editing || lv.name));
-      if (editing && editing !== lv.name && LevelStore.levels().some((r) => r.name === lv.name)) {
-        this.toast('Уровень с таким названием уже есть в игре');
-        return;
-      }
+      const replacing = LevelStore.levels().find((r) => r.id === lv.id);
       if (replacing &&
         !(await this.hooks.ask('Заменить?', `Уровень «${replacing.name}» уже записан в игру.`, 'Заменить', 'Отмена'))) return;
       // записал черновик — он переезжает в игру и из черновиков удаляется
-      const draft = this.mode.kind === 'draft' && LevelStore.drafts().some((d) => d.name === this.mode.name) ? this.mode.name
-        : LevelStore.drafts().some((d) => d.name === lv.name) ? lv.name : null;
+      const draft = LevelStore.drafts().find((d) => d.id === lv.id);
       if (draft && !replacing && !(await this.hooks.ask('Записать в игру?', 'Черновик будет удалён.', 'Записать', 'Отмена'))) return;
-      const ok = await this.send(() => LevelStore.record(lv, replacing && replacing.name), `Уровень «${lv.name}» записан в игру`, true);
+      const ok = await this.send(() => LevelStore.record(lv), `Уровень «${lv.name}» записан в игру`, true);
       if (!ok) return;
-      if (draft) await this.send(() => LevelStore.deleteDraft(draft), `Уровень «${lv.name}» записан в игру`);
+      if (draft) await this.send(() => LevelStore.deleteDraft(draft.id, draft.name), `Уровень «${lv.name}» записан в игру`);
       this.markSaved();
-      this.setMode('level', lv.name);
+      this.setMode('level', lv.id);
       this.showDrafts();
     }
 

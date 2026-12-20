@@ -1,31 +1,23 @@
-// Прогресс игрока: какие уровни пройдены и с каким числом ходов.
-// Хранится в localStorage окна игры. Ключ — название уровня, а не номер:
-// записанные из редактора уровни встают в конец своей главы и сдвигают номера.
+// Прогресс игрока. Хранится в localStorage окна игры. Ключ — id уровня.
+// Обучение и основная часть открываются по порядку, бонусы — по ключу главы и кристаллам.
 (function () {
-  const KEY = 'gamegg.progress';
+  const KEY = 'gamegg.progress.v2';
   // Флаг разработки: все уровни открыты. ВЫКЛЮЧИТЬ (false) перед сборкой в exe.
   const DEV_ALL_OPEN = true;
+  const SECTIONS = ['tutorial', 'main', 'bonus'];
+
+  function fresh() {
+    return { best: {}, medals: {}, gems: {}, done: {}, keys: {}, quests: {} };
+  }
 
   function load() {
     try {
-      const data = JSON.parse(localStorage.getItem(KEY));
-      if (data && typeof data.best === 'object') {
-        // Старое сохранение — по номерам уровней. Номера тогда совпадали
-        // с порядком в levels.js, по нему и переводим в названия.
-        if (!data.byName) {
-          const best = {};
-          for (const [k, v] of Object.entries(data.best)) {
-            const lv = LEVELS[Number(k)];
-            if (lv) best[lv.name] = v;
-          }
-          return { byName: true, best };
-        }
-        return data;
-      }
+      const d = JSON.parse(localStorage.getItem(KEY));
+      if (d && typeof d.best === 'object') return { ...fresh(), ...d };
     } catch (e) {
       // испорченное сохранение — начинаем заново
     }
-    return { byName: true, best: {} }; // best[название уровня] = лучший результат по ходам
+    return fresh();
   }
 
   let data = load();
@@ -34,71 +26,184 @@
     localStorage.setItem(KEY, JSON.stringify(data));
   }
 
-  const nameOf = (i) => (LEVELS[i] ? LEVELS[i].name : null);
+  const lvl = (i) => LEVELS[i];
+  const keyOf = (i) => (lvl(i) ? lvl(i).id || lvl(i).name : null);
+  const sectionOf = (i) => (lvl(i) && lvl(i).section) || 'main';
+  const isSandbox = (i) => !!(lvl(i) && lvl(i).sandbox);
+
+  function chapterIndexByName(name) {
+    return CHAPTERS.findIndex((c) => c.name === name);
+  }
+
+  function chapterOf(i) {
+    return Math.max(0, chapterIndexByName(lvl(i).chapter));
+  }
+
+  const isDevChapter = (ch) => !!(CHAPTERS[ch] && CHAPTERS[ch].dev);
+  const visibleChapter = (ch) => !isDevChapter(ch) || DEV_ALL_OPEN;
+
+  function levelsOfChapter(ch) {
+    const list = [];
+    LEVELS.forEach((lv, i) => {
+      if (chapterOf(i) === ch) list.push(i);
+    });
+    if (isDevChapter(ch)) return list;
+    return list.sort((a, b) => SECTIONS.indexOf(sectionOf(a)) - SECTIONS.indexOf(sectionOf(b)) || a - b);
+  }
+
+  function places(ch, section) {
+    return levelsOfChapter(ch).filter((i) => sectionOf(i) === section);
+  }
+
+  // Номер внутри раздела (в Сборнике — внутри главы); считается, не хранится.
+  function number(i) {
+    const ch = chapterOf(i);
+    const list = isDevChapter(ch) ? levelsOfChapter(ch) : places(ch, sectionOf(i));
+    return list.indexOf(i) + 1;
+  }
+
+  // Обучение и основная часть всех настоящих глав — одна цепочка, открывается по порядку.
+  function campaign() {
+    const list = [];
+    CHAPTERS.forEach((c, ch) => {
+      if (c.dev) return;
+      list.push(...places(ch, 'tutorial'), ...places(ch, 'main'));
+    });
+    return list;
+  }
 
   function isDone(i) {
-    const n = nameOf(i);
-    return n != null && data.best[n] != null;
+    const k = keyOf(i);
+    return k != null && (data.best[k] != null || !!data.done[k]);
   }
 
-  // Уровень открыт, если пройден предыдущий (первый открыт всегда).
+  function chapterGems(ch) {
+    let sum = 0;
+    for (const i of levelsOfChapter(ch)) {
+      if (isSandbox(i) || !['tutorial', 'main'].includes(sectionOf(i))) continue;
+      sum += data.gems[keyOf(i)] || 0;
+    }
+    return sum;
+  }
+
+  function hasKey(ch) {
+    return !!(CHAPTERS[ch] && data.keys[CHAPTERS[ch].name]);
+  }
+
+  function isFinal(i) {
+    if (isDevChapter(chapterOf(i)) || sectionOf(i) !== 'main' || isSandbox(i)) return false;
+    const list = places(chapterOf(i), 'main');
+    return list[list.length - 1] === i;
+  }
+
+  function bonusNeed(i) {
+    return (lvl(i) && lvl(i).need) || 0;
+  }
+
+  // Что нужно бонусу и что уже есть: для экрана выбора.
+  function bonusState(i) {
+    const ch = chapterOf(i);
+    const need = bonusNeed(i);
+    const gems = chapterGems(ch);
+    return { key: hasKey(ch), gems, need, open: hasKey(ch) && gems >= need };
+  }
+
   function isUnlocked(i) {
-    return DEV_ALL_OPEN || i === 0 || isDone(i) || isDone(i - 1);
+    if (!lvl(i)) return false;
+    if (DEV_ALL_OPEN) return true;
+    const ch = chapterOf(i);
+    if (isDevChapter(ch)) return false;
+    if (sectionOf(i) === 'bonus') return bonusState(i).open;
+    const seq = campaign();
+    const at = seq.indexOf(i);
+    return at === 0 || isDone(i) || (at > 0 && isDone(seq[at - 1]));
   }
 
-  function markDone(i, moves, medal) {
-    const n = nameOf(i);
-    if (n == null) return;
-    if (data.best[n] == null || moves < data.best[n]) data.best[n] = moves;
-    data.medals = data.medals || {};
-    if (medal && (data.medals[n] || 0) < medal) data.medals[n] = medal;
+  // Что открывать после уровня: следующее место цепочки; у бонусов и Сборника — ничего.
+  function nextAfter(i) {
+    const ch = chapterOf(i);
+    if (isDevChapter(ch)) {
+      const list = levelsOfChapter(ch);
+      const at = list.indexOf(i);
+      return at >= 0 && at + 1 < list.length ? list[at + 1] : null;
+    }
+    if (sectionOf(i) === 'bonus') return null;
+    const seq = campaign();
+    const at = seq.indexOf(i);
+    return at >= 0 && at + 1 < seq.length ? seq[at + 1] : null;
+  }
+
+  // Последний уровень игры — последний основной уровень последней главы.
+  function isLastOfGame(i) {
+    const seq = campaign();
+    return seq.length > 0 && seq[seq.length - 1] === i;
+  }
+
+  // Результат прохождения. Возвращает { key: true }, если выдан ключ главы.
+  function markDone(i, moves, medal, gems) {
+    const k = keyOf(i);
+    const out = { key: false };
+    if (k == null) return out;
+    if (isSandbox(i)) {
+      data.done[k] = true;
+      save();
+      return out;
+    }
+    if (data.best[k] == null || moves < data.best[k]) data.best[k] = moves;
+    if (medal && (data.medals[k] || 0) < medal) data.medals[k] = medal;
+    if ((gems || 0) > (data.gems[k] || 0)) data.gems[k] = gems;
+    if (isFinal(i) && !data.keys[lvl(i).chapter]) {
+      data.keys[lvl(i).chapter] = true;
+      out.key = true;
+    }
     save();
+    return out;
   }
 
   function medalFor(s) {
-    if (!s.friendsTotal || s.friendsFreed < s.friendsTotal) return 0;
+    if (s.sandbox) return 0;
     const coins = s.coins >= s.coinsTotal;
     const gems = s.gems >= s.gemsTotal;
     return coins && gems ? 3 : coins || gems ? 2 : 1;
   }
 
-  // С какого уровня продолжать: первый открытый и ещё не пройденный.
+  // С какого уровня продолжать: первое открытое и ещё не пройденное место цепочки.
+  // null — настоящих уровней ещё нет.
   function current() {
-    for (let i = 0; i < LEVELS.length; i++) {
-      if (isUnlocked(i) && !isDone(i)) return i;
-    }
-    return LEVELS.length - 1;
+    const seq = campaign();
+    if (!seq.length) return null;
+    for (const i of seq) if (isUnlocked(i) && !isDone(i)) return i;
+    return seq[seq.length - 1];
   }
 
-  function chapterOf(levelIndex) {
-    let ch = 0;
-    CHAPTERS.forEach((c, i) => {
-      if (levelIndex >= c.from) ch = i;
-    });
-    return ch;
+  function campaignChapters() {
+    return CHAPTERS.map((c, i) => i).filter((i) => !isDevChapter(i));
   }
 
-  // Глава, до которой дошёл игрок, — по ней выбирается вид меню.
+  // Глава, до которой дошёл игрок, — по ней выбирается вид меню (0 — первая настоящая).
   function reachedChapter() {
+    const seq = campaign();
     let last = -1;
-    for (let i = 0; i < LEVELS.length; i++) if (isDone(i)) last = i;
+    for (let k = 0; k < seq.length; k++) if (isDone(seq[k])) last = k;
+    const chs = campaignChapters();
     if (last < 0) return 0;
-    const ch = chapterOf(last);
-    const list = levelsOfChapter(ch);
-    if (list[list.length - 1] === last && ch + 1 < CHAPTERS.length) return ch + 1;
-    return ch;
-  }
-
-  function levelsOfChapter(ch) {
-    const from = CHAPTERS[ch].from;
-    const to = ch + 1 < CHAPTERS.length ? CHAPTERS[ch + 1].from : Infinity;
-    const list = [];
-    for (let i = from; i < Math.min(to, LEVELS.length); i++) list.push(i);
-    return list;
+    const i = seq[last];
+    const at = chs.indexOf(chapterOf(i));
+    const rest = seq.slice(last + 1).filter((j) => chapterOf(j) === chapterOf(i));
+    if (!rest.length && at + 1 < chs.length) return at + 1;
+    return Math.max(0, at);
   }
 
   function reset() {
-    data = { byName: true, best: {} };
+    data = fresh();
+    save();
+  }
+
+  function setQuest(i, quest, value) {
+    const k = keyOf(i);
+    if (k == null) return;
+    data.quests[k] = data.quests[k] || {};
+    data.quests[k][quest] = value;
     save();
   }
 
@@ -110,9 +215,25 @@
     chapterOf,
     reachedChapter,
     medalFor,
-    medal: (i) => (data.medals && data.medals[nameOf(i)]) || 0,
+    medal: (i) => data.medals[keyOf(i)] || 0,
+    gemsOf: (i) => data.gems[keyOf(i)] || 0,
     levelsOfChapter,
-    best: (i) => data.best[nameOf(i)],
+    places,
+    number,
+    campaign,
+    nextAfter,
+    isLastOfGame,
+    isFinal,
+    isSandbox,
+    sectionOf,
+    isDevChapter,
+    visibleChapter,
+    chapterGems,
+    hasKey,
+    bonusState,
+    quests: (i) => data.quests[keyOf(i)] || {},
+    setQuest,
+    best: (i) => data.best[keyOf(i)],
     reset,
     dev: DEV_ALL_OPEN,
   };

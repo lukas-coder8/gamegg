@@ -61,43 +61,33 @@ function readList(which) {
 // Пишем так, чтобы каждая строка карты была на своей строке — удобно смотреть изменения в git.
 function writeList(which, list) {
   if (which === 'levels') return LevelsFile.write(FILES.levels, list, LevelsFile.read(FILES.levels).chapters);
-  const q = JSON.stringify;
-  const body = list
-    .map(
-      (lv) =>
-        `  {\n    "name": ${q(lv.name)},\n    "chapter": ${q(lv.chapter)},\n    "map": [\n` +
-        lv.map.map((r) => `      ${q(r)}`).join(',\n') +
-        `\n    ]\n  }`
-    )
-    .join(',\n');
-  fs.writeFileSync(FILES[which], list.length ? `[\n${body}\n]\n` : '[]\n', 'utf8');
+  fs.writeFileSync(FILES[which], LevelsFile.formatDrafts(list), 'utf8');
 }
 
 function isLevel(lv) {
   return (
-    lv && typeof lv.name === 'string' && lv.name.trim() && typeof lv.chapter === 'string' &&
+    lv && typeof lv.id === 'string' && lv.id.trim() && typeof lv.name === 'string' && lv.name.trim() && typeof lv.chapter === 'string' &&
     Array.isArray(lv.map) && lv.map.length && lv.map.every((r) => typeof r === 'string')
   );
 }
 
-// Тот же порядок, что в src/js/storage.js: то же название — заменить на месте,
+// Тот же порядок, что в src/js/storage.js: тот же id — заменить на месте,
 // новый черновик — в начало, новый записанный уровень — в конец.
 function applyChange(list, op) {
-  // oldName — правка записанного уровня с новым названием: заменить старый на месте
-  const name = op.action === 'delete' ? op.name : op.oldName || op.level.name;
-  const i = list.findIndex((lv) => lv.name === name);
+  const id = op.action === 'delete' ? op.id : op.level.id;
+  const i = list.findIndex((lv) => lv.id === id);
   if (op.action === 'delete') {
     if (i >= 0) list.splice(i, 1);
     return;
   }
-  const lv = { name: op.level.name, chapter: op.level.chapter, map: op.level.map.slice() };
+  const lv = LevelsFile.normalize(op.level);
   if (i >= 0) list[i] = lv;
   else if (op.file === 'chernoviki') list.unshift(lv);
   else list.push(lv);
 }
 
 function commitMessage(op) {
-  const name = op.action === 'delete' ? op.name : op.level.name;
+  const name = op.action === 'delete' ? op.name || op.id : op.level.name;
   if (op.file === 'levels') return `Редактор: записан уровень „${name}“`;
   if (op.action === 'delete') return `Редактор: удалён черновик „${name}“`;
   return `Редактор: черновик „${name}“`;
@@ -133,7 +123,7 @@ async function pushOrigin() {
 async function changeLevels(op) {
   if (!FILES[op.file] || !['put', 'delete'].includes(op.action)) return { ok: false, error: 'неверный запрос' };
   if (op.action === 'put' && !isLevel(op.level)) return { ok: false, error: 'неверный уровень' };
-  if (op.action === 'delete' && typeof op.name !== 'string') return { ok: false, error: 'неверный запрос' };
+  if (op.action === 'delete' && typeof op.id !== 'string') return { ok: false, error: 'неверный запрос' };
 
   const rel = path.relative(__dirname, FILES[op.file]).split(path.sep).join('/');
   const inRepo = (await git(['rev-parse', '--is-inside-work-tree'], 10000)).ok;
@@ -178,10 +168,10 @@ async function pendingLevels() {
   try {
     if (head.ok) old = LevelsFile.parse(head.out).levels;
   } catch (e) {}
-  const key = (lv) => JSON.stringify([lv.chapter, lv.map]);
+  const key = (lv) => JSON.stringify(LevelsFile.normalize({ ...lv, id: '' }));
   return readList('levels')
     .filter((lv) => {
-      const o = old.find((x) => x.name === lv.name);
+      const o = old.find((x) => (lv.id && x.id ? x.id === lv.id : x.name === lv.name));
       return !o || key(o) !== key(lv);
     })
     .map((lv) => lv.name);

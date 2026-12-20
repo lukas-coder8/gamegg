@@ -79,7 +79,7 @@
   let PAL = PALETTES[0];
   function chapterIndex(name) {
     if (typeof name === 'number') return Math.max(0, Math.min(2, name));
-    const list = window.CHAPTERS || [];
+    const list = (window.CHAPTERS || []).filter((c) => !c.dev);
     const i = list.findIndex((c) => c.name === name);
     return i < 0 ? 0 : Math.min(2, i);
   }

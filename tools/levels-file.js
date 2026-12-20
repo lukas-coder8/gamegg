@@ -1,37 +1,91 @@
 const fs = require('fs');
 const vm = require('vm');
 
+const SECTIONS = ['tutorial', 'main', 'bonus'];
+const sectionOf = (lv) => (SECTIONS.includes(lv.section) ? lv.section : 'main');
+
+function normalize(lv) {
+  const o = {};
+  if (lv.id) o.id = String(lv.id);
+  o.name = lv.name;
+  o.chapter = lv.chapter;
+  if (lv.section === 'tutorial' || lv.section === 'bonus') o.section = lv.section;
+  if (lv.sandbox) o.sandbox = true;
+  if (Array.isArray(lv.goals) && lv.goals.length && !(lv.goals.length === 1 && lv.goals[0] === 'rescue')) o.goals = lv.goals.map(String);
+  if (typeof lv.need === 'number' && lv.need >= 0) o.need = lv.need;
+  if (Array.isArray(lv.quests)) o.quests = lv.quests;
+  if (lv.look) o.look = String(lv.look);
+  o.map = lv.map.map(String);
+  return o;
+}
+
 function parse(text) {
   const box = { window: {} };
   vm.runInNewContext(text, box);
-  return { levels: box.window.LEVELS || [], chapters: (box.window.CHAPTERS || []).map((c) => ({ name: c.name })) };
+  const chapters = (box.window.CHAPTERS || []).map((c) => {
+    const o = { name: c.name };
+    if (c.prefix) o.prefix = c.prefix;
+    if (c.dev) o.dev = true;
+    return o;
+  });
+  return { levels: box.window.LEVELS || [], chapters };
 }
 
 function read(file) {
   return parse(fs.readFileSync(file, 'utf8'));
 }
 
+function sortLevels(levels, chapters) {
+  const names = chapters.map((c) => c.name);
+  const rank = (lv) => {
+    const c = names.indexOf(lv.chapter);
+    if (c < 0) return names.length * 10;
+    return c * 10 + (chapters[c].dev ? 0 : SECTIONS.indexOf(sectionOf(lv)));
+  };
+  return levels
+    .map((lv, i) => ({ lv, i, r: rank(lv) }))
+    .sort((a, b) => a.r - b.r || a.i - b.i)
+    .map((x) => x.lv);
+}
+
+function fields(lv, pad, mapIndent, mapEnd, join) {
+  const q = JSON.stringify;
+  const o = normalize(lv);
+  const lines = [];
+  for (const k of Object.keys(o)) {
+    if (k === 'map') continue;
+    lines.push(`${pad}${join ? q(k) : k}: ${q(o[k])}`);
+  }
+  lines.push(`${pad}${join ? '"map"' : 'map'}: [\n` + o.map.map((r) => `${mapIndent}${q(r)}`).join(join ? ',\n' : ',\n') + (join ? '' : ',') + `\n${mapEnd}]`);
+  return lines;
+}
+
 function format(levels, chapters) {
   const q = JSON.stringify;
+  const sorted = sortLevels(levels, chapters);
   const names = chapters.map((c) => c.name);
-  const sorted = [];
-  const ch = chapters.map((c) => {
-    const from = sorted.length;
-    for (const lv of levels) if (lv.chapter === c.name) sorted.push(lv);
-    return `  { name: ${q(c.name)}, from: ${from} },`;
+  const ch = chapters.map((c, idx) => {
+    const from = sorted.filter((lv) => {
+      const k = names.indexOf(lv.chapter);
+      return k >= 0 && k < idx;
+    }).length;
+    let line = `  { name: ${q(c.name)}, from: ${from}`;
+    if (c.prefix) line += `, prefix: ${q(c.prefix)}`;
+    if (c.dev) line += `, dev: true`;
+    return line + ' },';
   });
-  for (const lv of levels) if (!names.includes(lv.chapter)) sorted.push(lv);
-  const lvs = sorted.map(
-    (lv) =>
-      `  {\n    name: ${q(lv.name)},\n    chapter: ${q(lv.chapter)},\n    map: [\n` +
-      lv.map.map((r) => `      ${q(r)},`).join('\n') +
-      `\n    ],\n  },`
-  );
+  const lvs = sorted.map((lv) => `  {\n${fields(lv, '    ', '      ', '    ', false).join(',\n')},\n  },`);
   return `window.CHAPTERS = [\n${ch.join('\n')}\n];\n\nwindow.LEVELS = [\n${lvs.join('\n')}\n];\n`;
+}
+
+function formatDrafts(list) {
+  if (!list.length) return '[]\n';
+  const body = list.map((lv) => `  {\n${fields(lv, '    ', '      ', '    ', true).join(',\n')}\n  }`).join(',\n');
+  return `[\n${body}\n]\n`;
 }
 
 function write(file, levels, chapters) {
   fs.writeFileSync(file, format(levels, chapters), 'utf8');
 }
 
-module.exports = { parse, read, format, write };
+module.exports = { parse, read, format, formatDrafts, write, normalize, sortLevels, sectionOf, SECTIONS };

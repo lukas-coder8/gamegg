@@ -239,7 +239,8 @@
       }
       l.color = best.color;
     }
-    const chapterNo = (window.CHAPTERS || []).findIndex((c) => c.name === def.chapter);
+    const look = def.look || def.chapter;
+    const chapterNo = (window.CHAPTERS || []).filter((c) => !c.dev).findIndex((c) => c.name === look);
 
     // Нет героя — ставим его у входа или на первую свободную клетку
     // (так можно сыграть даже недоделанный уровень из редактора).
@@ -286,8 +287,12 @@
     if (!hero) throw new Error(`В уровне "${def.name}" нет героя '@' и некуда его поставить`);
 
     return {
+      id: def.id || null,
       name: def.name,
-      chapter: def.chapter,
+      chapter: look,
+      section: def.section || 'main',
+      sandbox: !!def.sandbox,
+      goals: Array.isArray(def.goals) && def.goals.length ? def.goals.slice() : ['rescue'],
       classic,
       blast: classic ? 'square' : 'cross',
       w,
@@ -713,7 +718,7 @@
 
   // Динамит кончился, а друзья ещё сидят — уровень уже не пройти.
   function isStuck(s) {
-    return !s.lost && !isWon(s) && boomsLeft(s) === 0;
+    return !s.lost && !isWon(s) && s.goals.includes('rescue') && s.friendsFreed < s.friendsTotal && boomsLeft(s) === 0;
   }
 
   // Время идёт: после нажатия на ручку шашки взрываются.
@@ -882,8 +887,17 @@
     }
   }
 
+  const GOALS = {
+    rescue: (s) => s.friendsTotal > 0 && s.friendsFreed >= s.friendsTotal,
+    collect: (s) => s.coinsTotal + s.gemsTotal > 0 && s.coins >= s.coinsTotal && s.gems >= s.gemsTotal,
+  };
+
+  function goalDone(s, g) {
+    return GOALS[g] ? GOALS[g](s) : false;
+  }
+
   function isWon(s) {
-    return !s.lost && s.friendsTotal > 0 && s.friendsFreed >= s.friendsTotal;
+    return !s.lost && s.goals.length > 0 && s.goals.every((g) => goalDone(s, g));
   }
 
   window.Game = {
@@ -921,5 +935,7 @@
     isStuck,
     undo,
     isWon,
+    goalDone,
+    GOALS,
   };
 })();

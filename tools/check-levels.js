@@ -438,6 +438,11 @@ function replay(def, plan) {
 let failed = 0;
 LEVELS.forEach((def, i) => {
   if (only != null && i !== only) return;
+  const goals = Array.isArray(def.goals) && def.goals.length ? def.goals : ['rescue'];
+  if (def.sandbox || !goals.includes('rescue') || goals.some((g) => g !== 'rescue')) {
+    console.log(`- ${i + 1}. ${def.name}: пропущен (${def.sandbox ? 'песочница, ' : ''}цели: ${goals.join(', ')})`);
+    return;
+  }
   const t0 = Date.now();
   const r = solve(def);
   const sec = ((Date.now() - t0) / 1000).toFixed(1);

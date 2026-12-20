@@ -95,12 +95,19 @@
           <input id="edName" class="edField" maxlength="40" spellcheck="false">
           <div class="edSizeRow">
             <label class="ch">Глава
-              <select id="edChapter" class="edField">
-                <option>Луг</option><option>Карьер</option><option>Ночная тюрьма</option>
-              </select>
+              <select id="edChapter" class="edField"></select>
             </label>
             <label title="Ширина">Шир. <input id="edW" class="edField" type="number" min="8" max="40"></label>
             <label title="Высота">Выс. <input id="edH" class="edField" type="number" min="6" max="30"></label>
+          </div>
+          <div class="edMeta">ID: <b id="edId">—</b></div>
+          <label class="edMeta" id="edSectionRow">Раздел <select id="edSection" class="edField"></select></label>
+          <label class="edMeta" id="edSandboxRow"><input type="checkbox" id="edSandbox"> Песочница (без медалей и кристаллов)</label>
+          <label class="edMeta" id="edNeedRow">Кристаллов для открытия <input id="edNeed" class="edField" type="number" min="0" max="999"></label>
+          <label class="edMeta" id="edLookRow">Вид поля <select id="edLook" class="edField"></select></label>
+          <div class="edMeta">Цели
+            <div id="edGoals"></div>
+            <button class="edBtn" id="edGoalAdd" type="button">+ цель</button>
           </div>
         </div>
         <div class="edWood edPanel">

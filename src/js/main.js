@@ -68,7 +68,11 @@
   }
 
   function onMenuAction(id) {
-    if (id === 'play') startLevel(Progress.current());
+    if (id === 'play') {
+      const cur = Progress.current();
+      if (cur == null) openLevels();
+      else startLevel(cur);
+    }
     else if (id === 'levels') openLevels();
     else if (id === 'help') showHelp();
     else if (id === 'sound') toggleSound();
@@ -89,9 +93,10 @@
     });
   }
 
-  function openLevels() {
+  function openLevels(chapter) {
     showScreen('levels');
-    levelSelect.show(Progress.chapterOf(Progress.current()));
+    const cur = Progress.current();
+    levelSelect.show(chapter != null ? chapter : cur != null ? Progress.chapterOf(cur) : 0);
   }
 
   function showHelp() {
@@ -139,7 +144,7 @@
     // в пробе вместо «Уровни» и «Меню» — одна кнопка «В редактор»
     $('btnLevels').hidden = !!testLevel;
     $('btnMenu').textContent = testLevel ? 'В редактор' : 'Меню';
-    $('levelLabel').textContent = testLevel ? 'Проба' : 'Уровень';
+    $('levelLabel').textContent = testLevel ? 'Проба' : state.sandbox ? 'Песочница' : 'Уровень';
     updateHud();
   }
 
@@ -148,11 +153,11 @@
     else startLevel(levelIndex);
   }
 
-  async function openInEditor(name) {
+  async function openInEditor(id) {
     if (!editor) return;
     if (!(await editor.leaveOk())) return;
     showScreen('editor');
-    await editor.editLevel(name);
+    await editor.editLevel(id);
   }
 
   function backToEditor() {
@@ -162,7 +167,7 @@
 
   function updateHud() {
     $('levelTitle').textContent = testLevel ? `Проба: ${state.name}` : state.name;
-    $('levelNumber').textContent = testLevel ? '✎' : levelIndex + 1;
+    $('levelNumber').textContent = testLevel ? '✎' : Progress.number(levelIndex);
     $('friends').textContent = `${state.friendsFreed}/${state.friendsTotal}`;
     $('coinRow').hidden = !state.coinsTotal;
     $('gemRow').hidden = !state.gemsTotal;
@@ -236,26 +241,41 @@
     } else if (testLevel) {
       const medal = Progress.medalFor(state);
       Sfx.win();
-      if (Sfx.medal) Sfx.medal(medal);
-      showOverlay('Ура!', 'Все друзья на свободе!' + treasureText() + '\n' + MEDAL_NAME[medal] + '.', [
+      if (medal && Sfx.medal) Sfx.medal(medal);
+      showOverlay(state.sandbox ? 'Пройдено!' : 'Ура!', winText() + medalLine(medal), [
         ['В редактор', backToEditor],
         ['Заново', restart],
       ], medal);
     } else {
       const medal = Progress.medalFor(state);
       Sfx.win();
-      if (Sfx.medal) Sfx.medal(medal);
-      Progress.markDone(levelIndex, state.moves, medal);
-      const last = levelIndex === LEVELS.length - 1;
+      if (medal && Sfx.medal) Sfx.medal(medal);
+      const res = Progress.markDone(levelIndex, state.moves, medal, state.gems);
+      const next = Progress.nextAfter(levelIndex);
+      const last = Progress.isLastOfGame(levelIndex);
+      const keyLine = res.key ? `\n🔑 Получен ключ главы «${LEVELS[levelIndex].chapter}»!` : '';
+      const button = next != null ? ['Дальше', () => startLevel(next)]
+        : last ? ['В меню', () => showScreen('menu')]
+        : ['К уровням', () => openLevels(Progress.chapterOf(levelIndex))];
       showOverlay(
-        'Ура!',
-        (last
-          ? `Все друзья на свободе!\nЭто последний уровень — новые скоро будут!`
-          : `Все друзья на свободе!`) + treasureText() + '\n' + MEDAL_NAME[medal] + '.',
-        [last ? ['В меню', () => showScreen('menu')] : ['Дальше', () => startLevel(levelIndex + 1)]],
+        state.sandbox ? 'Пройдено!' : 'Ура!',
+        winText() + (last ? '\nЭто последний уровень — новые скоро будут!' : '') + medalLine(medal) + keyLine,
+        [button],
         medal
       );
     }
+  }
+
+  function winText() {
+    const rescue = state.goals.includes('rescue');
+    const collect = state.goals.includes('collect');
+    if (state.sandbox) return '⭐ Задание выполнено.';
+    const text = rescue && collect ? 'Все друзья на свободе, всё собрано!' : collect ? 'Всё собрано!' : rescue ? 'Все друзья на свободе!' : 'Цель выполнена!';
+    return text + (collect ? '' : treasureText());
+  }
+
+  function medalLine(medal) {
+    return medal ? '\n' + MEDAL_NAME[medal] + '.' : '';
   }
 
   // Сколько собрано монеток и кристаллов — для сообщения о победе.
@@ -495,7 +515,7 @@
 
   $('btnUndo').onclick = doUndo;
   $('btnRestart').onclick = restart;
-  $('btnLevels').onclick = openLevels;
+  $('btnLevels').onclick = () => openLevels(Progress.chapterOf(levelIndex));
   $('btnMenu').onclick = () => (testLevel ? backToEditor() : showScreen('menu'));
   $('btnSound').onclick = toggleSound;
   $('btnBackToMenu').onclick = () => showScreen('menu');
