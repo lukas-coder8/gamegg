@@ -51,7 +51,7 @@
     g.fill();
   }
 
-  const PATH = '.@dL$oTEYA*cP^>v<#%_RmbO0iFZQUVwenxga';
+  const PATH = '.@dL$oTEYA*cP^>v<#%_RmbO0iFZQUVwenxgaystjl';
   const ARROW_DIR = { '^': 'up', '>': 'right', v: 'down', '<': 'left' };
   const GRASS = ',123456789fGX';
   const CUR_DIR = { I: 'up', J: 'right', M: 'down', N: 'left' };
@@ -214,7 +214,10 @@
 
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const c = at(x, y), px = x * S, py = y * S, sd = hash(x, y) % 9973 + 1;
-      if (c === '%') drawBrick(g, px, py, sd, null, { x, y, l: at(x - 1, y) === '%', r: at(x + 1, y) === '%', u: at(x, y - 1) === '%', d: at(x, y + 1) === '%' });
+      const bk = (ch) => ch === '%' || ch === 's';
+      if (c === '%') drawBrick(g, px, py, sd, null, { x, y, l: bk(at(x - 1, y)), r: bk(at(x + 1, y)), u: at(x, y - 1) === '%', d: bk(at(x, y + 1)) });
+      else if (c === 's') drawBrokenBrick(g, px, py, { x, y, l: bk(at(x - 1, y)), r: bk(at(x + 1, y)), d: bk(at(x, y + 1)) });
+      else if (c === 'l') { g.fillStyle = '#000'; g.fillRect(px, py, S, S); }
       else if (c === '#') drawStone(g, px, py, sd);
       else if (c === '_') drawRubble(g, px, py, sd);
       else if (c === 'R' || c === 'm') drawRails(g, px, py, at, x, y);
@@ -229,7 +232,9 @@
       const c = at(x, y), px = x * S, py = y * S;
       if (c === 'Y') drawBush(g, px, py, hash(x, y));
       // клумбы рисуются отдельно, общим пятном (см. drawFlowerBeds)
-      else if (c === 'f') drawFence(g, px, py, at, x, y);
+      else if (c === 'f') drawFence(g, px, py, at, x, y, fenceKind(opts.chapter || 0));
+      else if (c === 'j' || c === 't') drawWoodGate(g, px, py, at, x, y, c === 't');
+      else if (c === 'y') drawBrokenBranch(g, px, py, hash(x, y));
       else if (c === 'G' || c === 'X') drawGate(g, px, py, at, x, y, c === 'X');
       else if (c === 'B') drawLog(g, px, py, true);
       else if (c === 'L') drawLog(g, px, py, false);
@@ -1492,7 +1497,7 @@
   };
 
   function fenceLinks(at, x, y) {
-    const f = (c) => c === 'f' || c === 'G' || c === 'X';
+    const f = (c) => c === 'f' || c === 'G' || c === 'X' || c === 'j' || c === 't';
     return { l: f(at(x - 1, y)), r: f(at(x + 1, y)), u: f(at(x, y - 1)), d: f(at(x, y + 1)) };
   }
 

@@ -88,6 +88,11 @@
     n: 'breach',
     g: 'hatch',
     a: 'rope',
+    l: 'lava',
+    y: 'twig',
+    s: 'ruin',
+    j: 'wgate',
+    t: 'wbroken',
   };
   // Обратно: клетка → символ (для рисования поля новых уровней).
   const CHAR_BY_TILE = {};
@@ -95,14 +100,14 @@
 
   // По каким клеткам можно ходить и катить предметы.
   const WALKABLE = {
-    floor: true, grass: true, bridge: true, broken: true, plate: true, rubble: true, dry: true, rails: true, lantern: true, plateB: true, breach: true, hatch: true, rope: true,
+    floor: true, grass: true, bridge: true, broken: true, wbroken: true, plate: true, rubble: true, dry: true, rails: true, lantern: true, plateB: true, breach: true, hatch: true, rope: true,
     arrowU: true, arrowR: true, arrowD: true, arrowL: true,
   };
   // Стрелки: куда везут.
   const ARROWS = { arrowU: 'up', arrowR: 'right', arrowD: 'down', arrowL: 'left' };
   const CURRENTS = { curU: 'up', curR: 'right', curD: 'down', curL: 'left' };
   const WATERY = { water: true, lily: true, pool: true, curU: true, curR: true, curD: true, curL: true };
-  const SINKS = { ...WATERY, sand: true };
+  const SINKS = { ...WATERY, sand: true, lava: true };
   const DRAINS = { ...WATERY, bridge: true, branch: true, snapped: true };
   // Клетки, которые рисуются поверх воды или пола отдельно (с анимацией) — в карте поля их нет.
   const DRAWN_APART = {
@@ -225,7 +230,7 @@
             const ny = cy + d.y;
             const key = `${nx},${ny}`;
             const c = at(nx, ny);
-            if (c === 'G') gates.add(key);
+            if (c === 'G' || c === 'j') gates.add(key);
             else if (o.kind === 'pen' && (isDigit(c) || c === '.') && !seen.has(key)) {
               seen.add(key);
               stack.push([nx, ny]);
@@ -372,7 +377,7 @@
   // Герой ходит ещё и по суку (предметы — нет).
   function heroCanStand(s, x, y) {
     const t = tileAt(s, x, y);
-    return isWalkableTile(s, x, y) || t === 'branch' || t === 'lily' || t === 'pool' || t === 'sand';
+    return isWalkableTile(s, x, y) || t === 'branch' || t === 'lily' || t === 'pool' || t === 'sand' || t === 'lava';
   }
 
   function lose(s, by, res) {
@@ -452,6 +457,7 @@
     s.hero.x = nx;
     s.hero.y = ny;
     if (tileAt(s, nx, ny) === 'pool') lose(s, 'drown', res);
+    if (tileAt(s, nx, ny) === 'lava') lose(s, 'lava', res);
     const item = s.items.find((i) => i.x === nx && i.y === ny);
     if (item) {
       s.items = s.items.filter((i) => i !== item);
@@ -628,7 +634,7 @@
     const ev = { bridges: [], sank: [] };
     for (const o of s.objects) {
       if (!o.sinking) continue;
-      if (o.type === 'log' && tileAt(s, o.x, o.y) === 'sand') {
+      if (o.type === 'log' && (tileAt(s, o.x, o.y) === 'sand' || tileAt(s, o.x, o.y) === 'lava')) {
         ev.sank.push({ x: o.x, y: o.y, type: o.type, sand: true });
       } else if (o.type === 'log' && CURRENTS[tileAt(s, o.x, o.y)]) {
         o.sinking = false;
@@ -822,8 +828,8 @@
       } else if (tile === 'dam') {
         ev.drained.push({ x, y });
         drain(s, x, y, ev);
-      } else if (tile === 'gate') {
-        s.tiles[y][x] = 'broken';
+      } else if (tile === 'gate' || tile === 'wgate') {
+        s.tiles[y][x] = tile === 'gate' ? 'broken' : 'wbroken';
         s.tilesVersion++;
         ev.gates.push({ x, y });
         // друзья, чей загон закрывала эта решётка, свободны

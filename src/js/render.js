@@ -646,7 +646,7 @@
         return;
       }
       g.save();
-      if (by === 'blast') g.filter = 'brightness(0.3)';
+      if (by === 'blast' || by === 'lava') g.filter = 'brightness(0.3)';
       if (by === 'cart' || by === 'rock') {
         g.translate(px + T / 2, py + T - 4);
         g.scale(1.35, 0.45);
