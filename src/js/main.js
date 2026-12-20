@@ -281,14 +281,15 @@
   let queued = null;
 
   window.addEventListener('keydown', (e) => {
+    const code = Keys.codeOf(e);
     // Сообщение на экране: Enter/пробел — главная кнопка, Esc — закрыть справку.
     if (!$('overlay').hidden) {
-      if (e.code === 'Enter' || e.code === 'Space') {
+      if (code === 'Enter' || code === 'Space') {
         e.preventDefault();
         if (!e.repeat) $('overlayBtn').click();
       }
-      if (e.code === 'Escape' && askOpen) $('overlayBtn2').click();
-      if (e.code === 'KeyZ' && screen === 'game') doUndo();
+      if (code === 'Escape' && askOpen) $('overlayBtn2').click();
+      if (code === 'KeyZ' && screen === 'game') doUndo();
       return;
     }
 
@@ -296,41 +297,41 @@
     if (e.target && ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
 
     if (screen === 'editor') {
-      editor.onKey(e);
+      editor.onKey(e, code);
       return;
     }
 
-    if (e.code === 'KeyM' && !e.repeat) {
+    if (code === 'KeyM' && !e.repeat) {
       toggleSound();
       return;
     }
 
     if (screen === 'menu') {
       // Ctrl+1/2/3 — посмотреть меню другой главы (для проверки).
-      if (e.ctrlKey && ['Digit1', 'Digit2', 'Digit3'].includes(e.code)) {
-        menuChapterOverride = Number(e.code.slice(-1)) - 1;
+      if (e.ctrlKey && ['Digit1', 'Digit2', 'Digit3'].includes(code)) {
+        menuChapterOverride = Number(code.slice(-1)) - 1;
         menu.show(menuChapterOverride);
-      } else if (e.code === 'Enter' || e.code === 'Space') {
+      } else if (code === 'Enter' || code === 'Space') {
         onMenuAction('play');
       }
       return;
     }
 
     if (screen === 'levels') {
-      if (e.code === 'Escape') showScreen('menu');
+      if (code === 'Escape') showScreen('menu');
       return;
     }
 
     // экран игры
-    const dir = KEY_DIRS[e.code];
+    const dir = KEY_DIRS[code];
     if (dir) {
       e.preventDefault();
       if (!held.includes(dir)) held.push(dir);
       if (!e.repeat) queued = dir;
       return;
     }
-    if (e.repeat && e.code !== 'KeyZ') return;
-    switch (e.code) {
+    if (e.repeat && code !== 'KeyZ') return;
+    switch (code) {
       case 'Space':
       case 'KeyE':
         e.preventDefault();
@@ -363,7 +364,8 @@
   });
 
   window.addEventListener('keyup', (e) => {
-    const dir = KEY_DIRS[e.code];
+    const code = Keys.codeOf(e);
+    const dir = KEY_DIRS[code];
     if (!dir) return;
     const i = held.indexOf(dir);
     if (i >= 0) held.splice(i, 1);

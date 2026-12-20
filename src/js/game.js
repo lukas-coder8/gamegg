@@ -637,15 +637,12 @@
     return true;
   }
 
-  function place(s, dirName) {
-    if (dirName) s.hero.dir = dirName;
+  function place(s) {
     if (s.sticks <= 0 || s.lost) return false;
-    const free = (x, y) => isWalkableTile(s, x, y) && !objectAt(s, x, y) && !s.items.some((i) => i.x === x && i.y === y);
-    const order = dirName ? [dirName] : [s.hero.dir, ...Object.keys(DIRS).filter((k) => k !== s.hero.dir)];
-    const dn = order.find((k) => free(s.hero.x + DIRS[k].x, s.hero.y + DIRS[k].y));
-    if (!dn) return false;
-    const x = s.hero.x + DIRS[dn].x;
-    const y = s.hero.y + DIRS[dn].y;
+    const x = s.hero.x;
+    const y = s.hero.y;
+    if (!isWalkableTile(s, x, y) || ARROWS[tileAt(s, x, y)]) return false;
+    if (objectAt(s, x, y) || s.items.some((i) => i.x === x && i.y === y)) return false;
     saveHistory(s);
     s.sticks--;
     const o = { id: s.nextId++, type: 'single', x, y };

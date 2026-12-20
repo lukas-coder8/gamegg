@@ -365,7 +365,7 @@ function solveNew(def) {
         heap.push(g + 1 + 5 * h(c), { s: c, g: g + 1, k: nk });
       }
       const extra = [];
-      if (s.sticks) for (const [, , m] of DIR) extra.push(['c' + m, (c) => Game.place(c, MOVES.find((mv) => mv[1] === m)[0])]);
+      if (s.sticks) extra.push(['c', (c) => Game.place(c)]);
       if (Math.abs(x - det.x) + Math.abs(y - det.y) === 1 && Game.dynamiteLeft(s)) extra.push(['!', (c) => {
         if (!Game.use(c)) return false;
         for (let i = 0; i < 200 && Game.hasLitDynamite(c); i++) Game.tick(c, 0.05);
@@ -422,7 +422,7 @@ function replay(def, plan) {
       for (let t = 0; t < 3 && Game.hasLitDynamite(s); t += 0.05) Game.tick(s, 0.05);
       Game.resolve(s);
     }
-    else if (ch === 'c') Game.place(s, M[plan[++i]]);
+    else if (ch === 'c') Game.place(s);
     else {
       Game.tryMove(s, M[ch]);
       Game.resolve(s);

@@ -439,18 +439,18 @@
     }
 
     // Клавиши, пока открыт редактор. Возвращает true, если нажатие обработано.
-    onKey(e) {
+    onKey(e, code) {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return false;
-      if (e.ctrlKey && e.code === 'KeyZ') { this.undo(); e.preventDefault(); return true; }
-      if (e.ctrlKey && e.code === 'KeyY') { this.redo(); e.preventDefault(); return true; }
+      if (e.ctrlKey && code === 'KeyZ') { this.undo(); e.preventDefault(); return true; }
+      if (e.ctrlKey && code === 'KeyY') { this.redo(); e.preventDefault(); return true; }
       if (e.ctrlKey || e.altKey) return false;
-      if (e.code === 'KeyB') { this.setTool('brush'); return true; }
-      if (e.code === 'KeyR') { this.setTool('rect'); return true; }
-      if (e.code === 'KeyF') { this.setTool('fill'); return true; }
-      if (e.code === 'KeyG') { this.toggleGrid(); return true; }
-      if (e.code === 'Escape') { this.exit(); return true; }
+      if (code === 'KeyB') { this.setTool('brush'); return true; }
+      if (code === 'KeyR') { this.setTool('rect'); return true; }
+      if (code === 'KeyF') { this.setTool('fill'); return true; }
+      if (code === 'KeyG') { this.toggleGrid(); return true; }
+      if (code === 'Escape') { this.exit(); return true; }
       // буква клавиши по коду — чтобы работало и в русской раскладке
-      const key = e.code.startsWith('Key') ? e.code.slice(3).toLowerCase() : e.code.startsWith('Digit') ? e.code.slice(5) : '';
+      const key = code.startsWith('Key') ? code.slice(3).toLowerCase() : code.startsWith('Digit') ? code.slice(5) : '';
       const ch = Object.keys(INFO).find((c) => INFO[c].key === key);
       if (ch) { this.pick(ch); return true; }
       return false;
