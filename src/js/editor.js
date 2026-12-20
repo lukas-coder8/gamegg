@@ -801,7 +801,7 @@
         <select class="edField" data-st><option value="">Все</option><option value="verified">✓ Проходимые</option><option value="unchecked">Не проверены</option></select>
         <select class="edField" data-sort><option value="file">Порядок игры</option><option value="name">По названию</option><option value="size">По размеру</option></select>
         <button class="edBtn" data-all="1" type="button">Развернуть всё</button>
-        <button class="edBtn" data-all="0" type="button">Свернуть всё</button>`;
+        <button class="edBtn" data-all="0" type="button">Свернуть всё</button>` + (kind === 'level' ? '<span class="hint">⠿ — перетащи, чтобы поменять порядок</span>' : '');
       bar.querySelector('.q').oninput = (e) => { st.q = e.target.value; this.showDrafts(); };
       bar.querySelector('[data-st]').onchange = (e) => { st.st = e.target.value; this.showDrafts(); };
       bar.querySelector('[data-sort]').onchange = (e) => { st.sort = e.target.value; this.showDrafts(); };
@@ -895,6 +895,7 @@
       const same = LevelStore.levels().every((lv, k) => lv.id === ids[k]);
       this.order = same ? null : ids;
       this.showDrafts();
+      if (this.order) this.saveOrder();
     }
 
     async saveOrder() {
@@ -910,7 +911,7 @@
       const open = this.mode && this.mode.kind === kind && this.mode.id === lv.id;
       d.className = 'edDraft' + (open ? ' open' : '') + (lv.status === 'verified' ? ' verified' : '');
       d.title = 'Открыть на поле';
-      d.innerHTML = '<b></b><span></span>' + (kind === 'draft' ? '<button title="Удалить черновик">×</button>' : '');
+      d.innerHTML = (kind === 'level' && canDrag ? '<i class="grip" title="Тащи, чтобы поменять порядок">⠿</i>' : '') + '<b></b><span></span>' + (kind === 'draft' ? '<button title="Удалить черновик">×</button>' : '');
       d.querySelector('b').textContent = (lv.status === 'verified' ? '✓ ' : '') + lv.name;
       d.querySelector('span').textContent = `${Math.max(...lv.map.map((r) => r.length))}×${lv.map.length}`;
       d.onclick = () => this.openLevel(lv, kind);
@@ -919,6 +920,7 @@
         d.title = 'Открыть на поле. Перетащи, чтобы изменить порядок внутри раздела';
         d.ondragstart = (e) => {
           this.dragId = lv.id;
+          d.classList.add('dragging');
           e.dataTransfer.effectAllowed = 'move';
           e.dataTransfer.setData('text/plain', lv.id);
         };
@@ -934,7 +936,7 @@
           d.classList.remove('dropTo');
           this.dropLevel(this.dragId, lv.id);
         };
-        d.ondragend = () => { this.dragId = null; };
+        d.ondragend = () => { this.dragId = null; d.classList.remove('dragging'); };
       }
       if (kind === 'draft') {
         d.querySelector('button').onclick = (e) => {

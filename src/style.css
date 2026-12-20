@@ -818,3 +818,7 @@ body.edBusy #editorScreen .edBtn, body.edBusy #edExit { pointer-events: none; op
 .edLP:not(.closed) { position: relative; z-index: 4; box-shadow: inset 0 2px 0 rgba(255,220,160,.35), 0 8px 18px rgba(0,0,0,.7); }
 .edTree { max-height: 430px; }
 #edStatus { gap: 14px; }
+.edDraft .grip { font-style: normal; color: #ffe08a; cursor: grab; margin-right: -2px; font-size: 14px; }
+.edDraft[draggable="true"] { cursor: grab; }
+.edDraft.dragging { opacity: .45; }
+.edBar .hint { font: normal 11px "Trebuchet MS", Verdana, sans-serif; color: #d8c090; white-space: nowrap; }
