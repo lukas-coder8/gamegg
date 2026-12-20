@@ -158,7 +158,27 @@
   }
 
   // За пределами уровня — заросли.
-  function drawVoid(g, variant) {
+  const VOID_LOOK = [
+    null,
+    { base: '#6a3e1e', dark: '#4e2c14', mid: '#9a6234', light: '#c48a52' },
+    { base: '#1a1e2a', dark: '#11141c', mid: '#323a4c', light: '#4a5468' },
+  ];
+  function drawVoidRocks(g, variant, c) {
+    g.fillStyle = c.base;
+    g.fillRect(0, 0, T, T);
+    const r = seeded(91 + variant * 37);
+    for (let i = 0; i < 9; i++) {
+      const x = r() * T, y = r() * T, rx = 5 + r() * 7, ry = rx * (0.6 + r() * 0.3);
+      g.fillStyle = c.dark;
+      g.beginPath(); g.ellipse(x + 1, y + 2, rx, ry, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = c.mid;
+      g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = c.light;
+      g.beginPath(); g.ellipse(x - rx * 0.3, y - ry * 0.35, rx * 0.45, ry * 0.35, 0, 0, Math.PI * 2); g.fill();
+    }
+  }
+  function drawVoid(g, variant, look) {
+    if (look) return drawVoidRocks(g, variant, VOID_LOOK[look]);
     g.fillStyle = '#244d16';
     g.fillRect(0, 0, T, T);
     const r = seeded(77 + variant * 53);
@@ -569,6 +589,7 @@
       stone: [0, 1].map((v) => tile((g) => drawStone(g, v), 30, v + 11)),
       brick: tile(drawBrick, 28, 21),
       void: [0, 1, 2, 3].map((v) => tile((g) => drawVoid(g, v), 22, v + 31)),
+      voidBy: [0, 1, 2].map((k) => [0, 1, 2, 3].map((v) => tile((g) => drawVoid(g, v, k), 22, v + 31 + k * 7))),
       crate: tile(drawCrate, 22, 41),
       dynamite: tile(drawDynamite, 14, 51),
       detonator: tile(drawDetonator, 10, 81),

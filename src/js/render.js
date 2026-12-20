@@ -272,7 +272,7 @@
           const tile = Game.tileAt(state, x, y);
           const px = ox + x * T;
           const py = oy + y * T;
-          if (tile === 'void') g.drawImage(sp.void[hash(x, y) % 4], px, py);
+          if (tile === 'void') g.drawImage((state.classic ? sp.void : sp.voidBy[Terrain.chapterIndex(state.chapter)])[hash(x, y) % 4], px, py);
           else if (!state.classic) continue; // поле нового вида рисуется целиком ниже
           else if (tile === 'stone') g.drawImage(sp.stone[hash(x, y) % 2], px, py);
           else if (tile === 'brick') g.drawImage(sp.brick, px, py);
@@ -280,14 +280,6 @@
         }
       }
       if (!state.classic) {
-        const ci = Terrain.chapterIndex(state.chapter);
-        if (ci) {
-          g.save();
-          g.globalCompositeOperation = 'multiply';
-          g.fillStyle = ci === 1 ? '#d89a5a' : '#4a5878';
-          g.fillRect(-T * 2, -T * 2, vw + T * 4, vh + T * 4);
-          g.restore();
-        }
         g.drawImage(this.terrainFor(state), ox, oy, lw, lh);
         this.drawMechanics(g, state, ox, oy);
         // монетки и кристаллы лежат на земле и чуть покачиваются

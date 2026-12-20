@@ -254,7 +254,7 @@ window.LEVELS = [
     id: "sb-13",
     name: "Кирпич1",
     chapter: "Сборник",
-    look: "Луг",
+    look: "Карьер",
     status: "verified",
     solution: "DRRRDURRRURRRDDDDDLULDDDDDDDRRRRRULRRUDLLLLLDLLLLLLLDRUURURRUUURUUUUUURLRULLLLULDURRRRRRRRRRDDLLLLLULDDRDLULDDDDDDDDDRDLLLLDLURRRUUUURRUUUUURRRRRUUUUR!",
     map: [

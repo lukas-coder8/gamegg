@@ -211,6 +211,7 @@
     g.drawImage(leaves, 0, 0);
 
     drawFlowerBeds(g, at, w, h);
+    drawScreeHeaps(g, at, w, h);
 
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const c = at(x, y), px = x * S, py = y * S, sd = hash(x, y) % 9973 + 1;
@@ -221,7 +222,6 @@
       else if (c === '#') drawStone(g, px, py, sd);
       else if (c === '_') drawRubble(g, px, py, sd);
       else if (c === 'R' || c === 'm') drawRails(g, px, py, at, x, y);
-      else if (c === 'O') drawScree(g, px, py, sd);
       else if (c === 'w' || c === 'e' || c === 'n') {
         const pw = (ch) => ch === 'w' || ch === 'e';
         drawPrisonWall(g, px, py, 'wen'.indexOf(c), sd, c === 'n' ? null : { x, y, l: pw(at(x - 1, y)), r: pw(at(x + 1, y)), u: pw(at(x, y - 1)), d: pw(at(x, y + 1)) });
@@ -505,22 +505,77 @@
       }
     }
   }
-  function drawScree(g, x, y, seed) {
+  function drawScree(g, x, y, seed, nb) {
     const c = PAL.stone;
     const r = rnd(seed + 7);
-    g.fillStyle = OUT;
-    g.beginPath(); g.moveTo(x - 1, y + 34); g.lineTo(x + 6, y + 2); g.lineTo(x + 30, y + 1); g.lineTo(x + 37, y + 34); g.closePath(); g.fill();
-    g.fillStyle = c[2];
-    g.beginPath(); g.moveTo(x + 1, y + 32); g.lineTo(x + 7, y + 4); g.lineTo(x + 29, y + 3); g.lineTo(x + 35, y + 32); g.closePath(); g.fill();
+    const L = nb && nb.l, R = nb && nb.r, U = nb && nb.u, D = nb && nb.d;
+    const poly = (k) => {
+      g.beginPath();
+      g.moveTo(L ? x : x - 1 + k * 2, D ? y + S : y + 34 - k * 2);
+      g.lineTo(L ? x : x + 6 + k, U ? y : y + 2 + k * 2);
+      g.lineTo(R ? x + S : x + 30 - k, U ? y : y + 1 + k * 2);
+      g.lineTo(R ? x + S : x + 37 - k * 2, D ? y + S : y + 34 - k * 2);
+      g.closePath();
+    };
+    g.fillStyle = OUT; poly(0); g.fill();
+    g.fillStyle = c[2]; poly(1); g.fill();
     for (let i = 0; i < 9; i++) {
-      const bx = x + 6 + r() * 24, by = y + 6 + r() * 22, rr = 3 + r() * 4;
+      const bx = x + (L ? 2 : 6) + r() * (R ? 32 : 24), by = y + (U ? 2 : 6) + r() * (D ? 30 : 22), rr = 3 + r() * 4;
       blob(g, bx, by, rr + 1.2, rr * 0.8 + 1.2, OUT);
       blob(g, bx, by, rr, rr * 0.8, r() < 0.5 ? c[0] : c[1]);
       blob(g, bx - rr * 0.3, by - rr * 0.3, rr * 0.35, rr * 0.25, 'rgba(255,255,255,0.45)');
     }
+    if (D) return;
     g.fillStyle = 'rgba(255,230,150,0.8)';
     g.beginPath(); g.moveTo(x + 18, y + 33); g.lineTo(x + 14, y + 27); g.lineTo(x + 22, y + 27); g.closePath(); g.fill();
     g.strokeStyle = OUT; g.lineWidth = 1; g.stroke();
+  }
+  function drawScreeHeaps(g, at, w, h) {
+    const cells = [];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (at(x, y) === 'O') cells.push([x, y]);
+    if (!cells.length) return;
+    const c = PAL.stone;
+    const W = w * S, H = h * S;
+    const mask = canvas(W, H);
+    const m = mask.getContext('2d');
+    m.fillStyle = '#000';
+    for (const [x, y] of cells) {
+      const px = x * S, py = y * S, r = rnd(hash(x, y) % 997 + 3);
+      const L = at(x - 1, y) === 'O', R = at(x + 1, y) === 'O', U = at(x, y - 1) === 'O', D = at(x, y + 1) === 'O';
+      m.fillRect(px + (L ? 0 : 5), py + (U ? 0 : 7), S - (L ? 0 : 5) - (R ? 0 : 5), S - (U ? 0 : 7) - (D ? 0 : 3));
+      const lumps = [];
+      if (!U) for (let i = 0; i < 3; i++) lumps.push([px + 7 + i * 11 + r() * 3, py + 9 + r() * 2, 7 + r() * 2]);
+      if (!D) for (let i = 0; i < 3; i++) lumps.push([px + 7 + i * 11 + r() * 3, py + S - 6, 6 + r() * 2]);
+      if (!L) for (let i = 0; i < 3; i++) lumps.push([px + 7, py + 9 + i * 10 + r() * 2, 6 + r() * 2]);
+      if (!R) for (let i = 0; i < 3; i++) lumps.push([px + S - 7, py + 9 + i * 10 + r() * 2, 6 + r() * 2]);
+      for (const [lx, ly, lr] of lumps) { m.beginPath(); m.arc(lx, ly, lr, 0, Math.PI * 2); m.fill(); }
+    }
+    g.globalAlpha = 0.35;
+    g.drawImage(tint(mask, '#000'), 2, 4);
+    g.globalAlpha = 1;
+    const dark = tint(mask, OUT);
+    for (const [ox, oy] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) g.drawImage(dark, ox, oy);
+    const body = canvas(W, H);
+    const b = body.getContext('2d');
+    b.drawImage(tint(mask, c[2]), 0, 0);
+    b.globalCompositeOperation = 'source-atop';
+    for (const [x, y] of cells) {
+      const r = rnd(hash(x, y) % 997 + 41);
+      for (let i = 0; i < 11; i++) {
+        const bx = x * S + 2 + r() * (S - 4), by = y * S + 2 + r() * (S - 4), rr = 3 + r() * 4;
+        blob(b, bx + 0.8, by + 1.2, rr + 1, rr * 0.8 + 1, OUT);
+        blob(b, bx, by, rr, rr * 0.8, r() < 0.5 ? c[0] : c[1]);
+        blob(b, bx - rr * 0.3, by - rr * 0.3, rr * 0.35, rr * 0.25, 'rgba(255,255,255,0.45)');
+      }
+    }
+    g.drawImage(body, 0, 0);
+    for (const [x, y] of cells) {
+      if (at(x, y + 1) === 'O') continue;
+      const px = x * S, py = y * S;
+      g.fillStyle = 'rgba(255,230,150,0.85)';
+      g.beginPath(); g.moveTo(px + 18, py + 34); g.lineTo(px + 14, py + 29); g.lineTo(px + 22, py + 29); g.closePath(); g.fill();
+      g.strokeStyle = OUT; g.lineWidth = 1; g.stroke();
+    }
   }
   function drawBoulder(g, x, y, seed) {
     drawStone(g, x, y, seed + 101);
