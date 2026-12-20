@@ -822,3 +822,4 @@ body.edBusy #editorScreen .edBtn, body.edBusy #edExit { pointer-events: none; op
 .edDraft[draggable="true"] { cursor: grab; }
 .edDraft.dragging { opacity: .45; }
 .edBar .hint { font: normal 11px "Trebuchet MS", Verdana, sans-serif; color: #d8c090; white-space: nowrap; }
+.edSec > .edFold.dropTo { outline: 2px dashed #ffcf4a; border-radius: 4px; }

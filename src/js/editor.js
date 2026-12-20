@@ -801,7 +801,7 @@
         <select class="edField" data-st><option value="">Все</option><option value="verified">✓ Проходимые</option><option value="unchecked">Не проверены</option></select>
         <select class="edField" data-sort><option value="file">Порядок игры</option><option value="name">По названию</option><option value="size">По размеру</option></select>
         <button class="edBtn" data-all="1" type="button">Развернуть всё</button>
-        <button class="edBtn" data-all="0" type="button">Свернуть всё</button>` + (kind === 'level' ? '<span class="hint">⠿ — перетащи, чтобы поменять порядок</span>' : '');
+        <button class="edBtn" data-all="0" type="button">Свернуть всё</button>` + (kind === 'level' ? '<span class="hint">⠿ — перетащи: порядок или другой раздел (можно на заголовок раздела)</span>' : '');
       bar.querySelector('.q').oninput = (e) => { st.q = e.target.value; this.showDrafts(); };
       bar.querySelector('[data-st]').onchange = (e) => { st.st = e.target.value; this.showDrafts(); };
       bar.querySelector('[data-sort]').onchange = (e) => { st.sort = e.target.value; this.showDrafts(); };
@@ -860,6 +860,12 @@
             if (!inS.length && (q || st.st)) continue;
             const sEl = fold('sec:' + name + '|' + sv, 'edSec', sn, inS.length, !inS.length);
             if (inS.length) sEl.querySelector('.edBody').appendChild(grid(inS));
+            if (canDrag) {
+              const h = sEl.firstChild;
+              h.ondragover = (e) => { if (!this.canDropTo(name)) return; e.preventDefault(); h.classList.add('dropTo'); };
+              h.ondragleave = () => h.classList.remove('dropTo');
+              h.ondrop = (e) => { e.preventDefault(); h.classList.remove('dropTo'); this.dropLevel(this.dragId, null, sv); };
+            }
             body.appendChild(sEl);
           }
         }
@@ -884,18 +890,43 @@
       return all;
     }
 
-    dropLevel(dragId, targetId) {
-      const list = this.orderedLevels().slice();
+    canDropTo(chapter) {
+      const from = this.orderedLevels().find((x) => x.id === this.dragId);
+      if (!from || from.chapter !== chapter) return false;
+      return true;
+    }
+
+    async dropLevel(dragId, targetId, toSec) {
+      let list = this.orderedLevels().slice();
+      const item = list.find((lv) => lv.id === dragId);
+      const target = targetId ? list.find((lv) => lv.id === targetId) : null;
+      if (!item || item === target || (target && target.chapter !== item.chapter)) return;
+      const c = CHAPTERS.find((x) => x.name === item.chapter);
+      const sec = target ? (SECTION_NAMES.some(([v]) => v === target.section) ? target.section : 'main') : toSec;
+      if (c && !c.dev && sec && this.groupOf(item) !== item.chapter + '|' + sec) {
+        const moved = { ...item, section: sec };
+        if (sec === 'main') delete moved.section;
+        if (sec !== 'tutorial') delete moved.sandbox;
+        if (sec !== 'bonus') delete moved.need;
+        else if (typeof moved.need !== 'number') moved.need = 0;
+        const name = SECTION_NAMES.find(([v]) => v === sec)[1];
+        if (!(await this.send(() => LevelStore.record(moved), `«${item.name}» перенесён в раздел «${name}»`, true))) return;
+        if (this.mode && this.mode.kind === 'level' && this.mode.id === item.id) {
+          this.setMeta(moved);
+          this.markSaved();
+        }
+        this.order = null;
+        list = this.orderedLevels().slice();
+      }
+      if (!target) return this.showDrafts();
       const from = list.findIndex((lv) => lv.id === dragId);
-      const to = list.findIndex((lv) => lv.id === targetId);
-      if (from < 0 || to < 0 || from === to || this.groupOf(list[from]) !== this.groupOf(list[to])) return;
-      const [item] = list.splice(from, 1);
-      list.splice(to, 0, item);
+      const [it] = list.splice(from, 1);
+      list.splice(list.findIndex((lv) => lv.id === targetId), 0, it);
       const ids = list.map((lv) => lv.id);
       const same = LevelStore.levels().every((lv, k) => lv.id === ids[k]);
       this.order = same ? null : ids;
       this.showDrafts();
-      if (this.order) this.saveOrder();
+      if (this.order) await this.saveOrder();
     }
 
     async saveOrder() {
@@ -925,8 +956,7 @@
           e.dataTransfer.setData('text/plain', lv.id);
         };
         d.ondragover = (e) => {
-          const from = this.orderedLevels().find((x) => x.id === this.dragId);
-          if (!from || this.groupOf(from) !== this.groupOf(lv)) return;
+          if (!this.canDropTo(lv.chapter)) return;
           e.preventDefault();
           d.classList.add('dropTo');
         };
