@@ -20,6 +20,18 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Один черновик релиза заранее: иначе electron-builder при параллельной
+      # загрузке файлов создаёт два релиза с одним тегом (exe в одном, blockmap в другом).
+      - name: Черновик релиза
+        shell: bash
+        run: gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --draft --title "${GITHUB_REF_NAME#v}" --notes "Выпуск ${GITHUB_REF_NAME#v}"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - run: npm run release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Опубликовать релиз
+        shell: bash
+        run: gh release edit "$GITHUB_REF_NAME" --draft=false --latest
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
