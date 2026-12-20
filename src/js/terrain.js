@@ -221,7 +221,7 @@
       else if (c === '#') drawStone(g, px, py, sd);
       else if (c === '_') drawRubble(g, px, py, sd);
       else if (c === 'R' || c === 'm') drawRails(g, px, py, at, x, y);
-      else if (c === 'O') drawScree(g, px, py, sd);
+      else if (c === 'O') drawScree(g, px, py, sd, { l: at(x - 1, y) === 'O', r: at(x + 1, y) === 'O', u: at(x, y - 1) === 'O', d: at(x, y + 1) === 'O' });
       else if (c === 'w' || c === 'e' || c === 'n') {
         const pw = (ch) => ch === 'w' || ch === 'e';
         drawPrisonWall(g, px, py, 'wen'.indexOf(c), sd, c === 'n' ? null : { x, y, l: pw(at(x - 1, y)), r: pw(at(x + 1, y)), u: pw(at(x, y - 1)), d: pw(at(x, y + 1)) });
@@ -505,19 +505,27 @@
       }
     }
   }
-  function drawScree(g, x, y, seed) {
+  function drawScree(g, x, y, seed, nb) {
     const c = PAL.stone;
     const r = rnd(seed + 7);
-    g.fillStyle = OUT;
-    g.beginPath(); g.moveTo(x - 1, y + 34); g.lineTo(x + 6, y + 2); g.lineTo(x + 30, y + 1); g.lineTo(x + 37, y + 34); g.closePath(); g.fill();
-    g.fillStyle = c[2];
-    g.beginPath(); g.moveTo(x + 1, y + 32); g.lineTo(x + 7, y + 4); g.lineTo(x + 29, y + 3); g.lineTo(x + 35, y + 32); g.closePath(); g.fill();
+    const L = nb && nb.l, R = nb && nb.r, U = nb && nb.u, D = nb && nb.d;
+    const poly = (k) => {
+      g.beginPath();
+      g.moveTo(L ? x : x - 1 + k * 2, D ? y + S : y + 34 - k * 2);
+      g.lineTo(L ? x : x + 6 + k, U ? y : y + 2 + k * 2);
+      g.lineTo(R ? x + S : x + 30 - k, U ? y : y + 1 + k * 2);
+      g.lineTo(R ? x + S : x + 37 - k * 2, D ? y + S : y + 34 - k * 2);
+      g.closePath();
+    };
+    g.fillStyle = OUT; poly(0); g.fill();
+    g.fillStyle = c[2]; poly(1); g.fill();
     for (let i = 0; i < 9; i++) {
-      const bx = x + 6 + r() * 24, by = y + 6 + r() * 22, rr = 3 + r() * 4;
+      const bx = x + (L ? 2 : 6) + r() * (R ? 32 : 24), by = y + (U ? 2 : 6) + r() * (D ? 30 : 22), rr = 3 + r() * 4;
       blob(g, bx, by, rr + 1.2, rr * 0.8 + 1.2, OUT);
       blob(g, bx, by, rr, rr * 0.8, r() < 0.5 ? c[0] : c[1]);
       blob(g, bx - rr * 0.3, by - rr * 0.3, rr * 0.35, rr * 0.25, 'rgba(255,255,255,0.45)');
     }
+    if (D) return;
     g.fillStyle = 'rgba(255,230,150,0.8)';
     g.beginPath(); g.moveTo(x + 18, y + 33); g.lineTo(x + 14, y + 27); g.lineTo(x + 22, y + 27); g.closePath(); g.fill();
     g.strokeStyle = OUT; g.lineWidth = 1; g.stroke();
