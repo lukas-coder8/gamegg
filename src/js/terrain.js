@@ -51,7 +51,7 @@
     g.fill();
   }
 
-  const PATH = '.@dL$oTEYA*cP^>v<#%_RmbO0iFZQUVwenxgaystjlCp';
+  const PATH = '.@dL$oTEYA*cP^>v<#%_RmbO0iFZQUVwenxgaystjlCp([)]';
   const ARROW_DIR = { '^': 'up', '>': 'right', v: 'down', '<': 'left' };
   const GRASS = ',123456789fGX';
   const CUR_DIR = { I: 'up', J: 'right', M: 'down', N: 'left' };
@@ -929,7 +929,8 @@
       g.strokeStyle = OUT; g.lineWidth = 1;
       g.strokeRect(bx + 0.5, by + 0.5, 4, 2);
     }
-    if (color) {
+    if (ICONS[color]) drawIcon(g, px + 27.5, py + 9.5 + sink, color, 4.6, true);
+    else if (color) {
       blob(g, px + 28, py + 9 + sink, 4, 4, OUT);
       blob(g, px + 28, py + 9 + sink, 3, 3, MARK[color]);
     }
@@ -1867,7 +1868,7 @@
     g.restore();
   }
 
-  function post(g, x, y, top, on, t) {
+  function post(g, x, y, top, on, t, kind) {
     shadow(g, x + 2, y + 3, 7);
     g.fillStyle = OUT;
     g.fillRect(x - 4, top, 8, y - top + 2);
@@ -1888,9 +1889,37 @@
     blob(g, x, top - 3, 3.5, 2.4, OUT);
     blob(g, x, top - 3, 2.6, 1.7, on ? '#ffffff' : '#deded6');
     blob(g, x - 1, top - 3.6, 1, 0.6, '#ffffff');
+    if (ICONS[kind]) {
+      const sy = top + 10;
+      g.fillStyle = OUT;
+      g.beginPath(); g.roundRect(x - 6, sy - 5.5, 12, 11, 2.5); g.fill();
+      g.fillStyle = '#e8e4d8';
+      g.beginPath(); g.roundRect(x - 5, sy - 4.5, 10, 9, 2); g.fill();
+      g.fillStyle = '#ffffff';
+      g.fillRect(x - 4, sy - 3.5, 8, 1);
+      drawIcon(g, x, sy + 0.3, kind, 3.3, false);
+    }
   }
 
-  function drawElectric(g, px, py, link, on, t = 0, seed = 1) {
+  const ICONS = { bolt: 1, diamond: 1, tri: 1 };
+  function drawIcon(g, x, y, kind, r, light) {
+    const pts = kind === 'diamond' ? [[0, -1.15], [0.8, 0], [0, 1.15], [-0.8, 0]]
+      : kind === 'tri' ? [[0, -1.05], [1, 0.8], [-1, 0.8]]
+      : [[0.25, -1.2], [-0.65, 0.15], [-0.05, 0.15], [-0.3, 1.2], [0.7, -0.2], [0.1, -0.2], [0.45, -1.2]];
+    g.save();
+    g.beginPath();
+    pts.forEach(([a, b], i) => (i ? g.lineTo(x + a * r, y + b * r) : g.moveTo(x + a * r, y + b * r)));
+    g.closePath();
+    g.lineJoin = 'round';
+    g.strokeStyle = light ? OUT : '#fff6e0';
+    g.lineWidth = light ? 2 : 1.2;
+    g.stroke();
+    g.fillStyle = light ? '#ffffff' : '#2a2420';
+    g.fill();
+    g.restore();
+  }
+
+  function drawElectric(g, px, py, link, on, t = 0, seed = 1, kind = 'bolt') {
     const cx = px + S / 2, hy = py + 10, base = py + S - 6;
     const n = link.l + link.r + link.u + link.d;
     const node = [cx, hy];
@@ -1909,8 +1938,8 @@
         segs.forEach((s) => { if (s[0] === node) s[0] = [cx, hy - 4]; else s[1] = [cx, hy - 4]; });
       }
     }
-    for (const [a, b] of segs) cable(g, a, b, on);
     if (on) {
+      for (const [a, b] of segs) cable(g, a, b, on);
       const f = Math.floor(t * 14);
       segs.forEach(([a, b], i) => bolt(g, a, b, (seed * 31 + f * 7 + i * 13) % 99991 + 1, 3));
       segs.forEach(([a, b], i) => {
@@ -1920,7 +1949,7 @@
         blob(g, x, y, 1.5, 1.5, '#ffffff');
       });
     }
-    for (const x of posts) post(g, x, base, hy - 2, on, t);
+    for (const x of posts) post(g, x, base, hy - 2, on, t, kind);
   }
 
   function inCell(g, px, py, T, fn) {
