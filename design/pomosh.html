@@ -37,7 +37,7 @@
         <div class="hBox" id="medals"></div>
         <div class="hBox keys">
           <span><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> ходить</span>
-          <span><kbd>Z</kbd> отмена</span><span><kbd>R</kbd> заново</span><span><kbd>M</kbd> звук</span>
+          <span><kbd>Z</kbd> отмена</span><span><kbd>R</kbd> заново</span><span><kbd>M</kbd> звук вкл/выкл</span>
         </div>
       </div>
       <div class="overlayButtons"><button class="plankBtn" id="ok">Понятно</button></div>
@@ -57,7 +57,7 @@
     [['......', '.@d.G1', '......'], 'Толкай шашку <b>вплотную</b> к решётке', null],
     [['......', '.@T...', '......'], '<b>Пробел</b> у ящика ТНТ — взрываются все шашки', 'space'],
     [['......', '..d...', '......'], 'Взрыв бьёт <b>крестом</b> — не стой рядом', 'cross'],
-    [['......', '.%_#..', '......'], 'Кирпич ломается, <b>камень</b> — нет', null],
+    [['......', '.%_#_.', '......'], 'Взрыв ломает <b>кирпич и камень</b>', null],
     [['......', '.$.o..', '......'], 'Монетки и кристаллы — для <b>медалей</b>', null],
   ];
   const grid = document.getElementById('grid');
@@ -87,7 +87,7 @@
     grid.appendChild(card);
   }
   const medals = document.getElementById('medals');
-  [['друзья'], ['+ монетки или кристаллы'], ['всё вместе']].forEach(([t], i) => {
+  [['пройден'], ['+ все монетки или кристаллы'], ['собрано всё']].forEach(([t], i) => {
     const c = T.canvas(60, 80);
     UI.drawMedal(c.getContext('2d'), 30, 52, 24, i + 1);
     const m = document.createElement('span');
