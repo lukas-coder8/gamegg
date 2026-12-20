@@ -97,7 +97,7 @@
     // hooks: { ask(title, text, yes, no) → Promise<bool>, play(level), exit() }
     constructor(hooks) {
       this.hooks = hooks;
-      this.filter = { chapter: '', section: '', status: '' };
+      this.lists = { level: { q: '', st: '', sort: 'file', closed: new Set(['ch:Сборник']) }, draft: { q: '', st: '', sort: 'file', closed: new Set() } };
       this.solution = null;
       this.vstatus = null;
       this.verifiedSig = null;
@@ -218,6 +218,10 @@
     }
 
     put(x, y, ch) {
+      if (ch === '~') {
+        if (this.map[y][x] !== '.') return this.put(x, y, '.');
+        return this.put(x, y, ';');
+      }
       if (ch === ',' || ch === ';') {
         const v = ch === ',' ? ',' : '.';
         if (this.ground[y][x] === v) return;
@@ -234,6 +238,7 @@
     }
 
     fill(x, y, ch) {
+      if (ch === '~') ch = this.map[y][x] === '.' ? ';' : '.';
       if (ch === ',' || ch === ';') {
         const v = ch === ',' ? ',' : '.';
         const gf = this.ground[y][x], mf = this.map[y][x];
@@ -405,10 +410,17 @@
         e.preventDefault();
         // Правая кнопка — земля. Левая: если в клетке уже этот элемент — тоже земля,
         // и весь мазок тогда стирает.
+        this.closeCtx();
+        if (e.button === 2) {
+          this.rmb = { x: c.x, y: c.y, cx: e.clientX, cy: e.clientY, moved: false };
+          return;
+        }
+        if (e.button !== 0) return;
         let ch = this.brush;
-        if (ch === ',') {
-          if (e.button === 2 || this.ground[c.y][c.x] === ',') ch = ';';
-        } else if (e.button === 2 || same(this.map[c.y][c.x], this.brush)) ch = '.';
+        if (this.tool === 'erase') ch = '~';
+        else if (ch === ',') {
+          if (this.ground[c.y][c.x] === ',') ch = ';';
+        } else if (same(this.map[c.y][c.x], this.brush)) ch = '.';
         this.remember();
         if (this.tool === 'fill') {
           this.fill(c.x, c.y, ch);
@@ -422,6 +434,15 @@
         const c = this.cellAt(e);
         this.hover = c;
         this.status();
+        const rb = this.rmb;
+        if (rb && c && (c.x !== rb.x || c.y !== rb.y || rb.moved)) {
+          if (!rb.moved) {
+            rb.moved = true;
+            this.remember();
+            this.put(rb.x, rb.y, '~');
+          }
+          this.put(c.x, c.y, '~');
+        }
         const d = this.drag;
         if (d && c) {
           d.x1 = c.x;
@@ -429,7 +450,10 @@
           if (d.tool === 'brush') this.put(c.x, c.y, d.ch);
         }
       });
-      window.addEventListener('mouseup', () => {
+      window.addEventListener('mouseup', (e) => {
+        const rb = this.rmb;
+        this.rmb = null;
+        if (rb && e.button === 2 && !rb.moved) this.openCtx(rb.cx, rb.cy);
         const d = this.drag;
         if (d && d.tool === 'rect') {
           for (let y = Math.min(d.y0, d.y1); y <= Math.max(d.y0, d.y1); y++)
@@ -438,7 +462,7 @@
         this.drag = null;
       });
 
-      for (const b of document.querySelectorAll('#edToolbar [data-tool]')) b.onclick = () => this.setTool(b.dataset.tool);
+      for (const b of document.querySelectorAll('#edCtx [data-tool]')) b.onclick = () => this.setTool(b.dataset.tool);
       $('edUndo').onclick = () => this.undo();
       $('edRedo').onclick = () => this.redo();
       $('edGrid').onclick = () => this.toggleGrid();
@@ -461,12 +485,11 @@
       for (const c of CHAPTERS) $('edChapter').add(new Option(c.dev ? c.name + ' (разработчик)' : c.name, c.name));
       for (const c of CHAPTERS.filter((x) => !x.dev)) $('edLook').add(new Option(c.name, c.name));
       for (const [v, t] of SECTION_NAMES) $('edSection').add(new Option(t, v));
-      $('edFilterSection').add(new Option('Все', ''));
-      for (const [v, t] of SECTION_NAMES) $('edFilterSection').add(new Option(t, v));
-      $('edFilterChapter').onchange = () => { this.filter.chapter = $('edFilterChapter').value; this.showDrafts(); };
-      $('edFilterSection').onchange = () => { this.filter.section = $('edFilterSection').value; this.showDrafts(); };
-      for (const [v, t] of [['', 'Все'], ['verified', 'Проходимые'], ['unchecked', 'Не проверены']]) $('edFilterStatus').add(new Option(t, v));
-      $('edFilterStatus').onchange = () => { this.filter.status = $('edFilterStatus').value; this.showDrafts(); };
+      for (const [panel, kind] of [['edLevelsPanel', 'level'], ['edDraftsPanel', 'draft']]) this.bindList($(panel), kind);
+      $('edCtx').addEventListener('contextmenu', (e) => e.preventDefault());
+      for (const b of document.querySelectorAll('#edCtx button')) b.addEventListener('click', () => { if (b.id !== 'edGrid' && b.id !== 'edLight') this.closeCtx(); });
+      window.addEventListener('mousedown', (e) => { if (!$('edLists').contains(e.target)) this.closeLists(); }, true);
+      window.addEventListener('mousedown', (e) => { if (!$('edCtx').hidden && !$('edCtx').contains(e.target)) this.closeCtx(); }, true);
       $('edCheckRun').onclick = () => this.checkSolution();
       $('edUnmark').onclick = () => this.unmark();
       $('edCheckAll').onclick = () => this.checkAll();
@@ -496,7 +519,7 @@
 
     setTool(t) {
       this.tool = t;
-      for (const b of document.querySelectorAll('#edToolbar [data-tool]')) b.classList.toggle('on', b.dataset.tool === t);
+      for (const b of document.querySelectorAll('#edCtx [data-tool]')) b.classList.toggle('on', b.dataset.tool === t);
     }
 
     toggleGrid() {
@@ -514,7 +537,11 @@
       if (code === 'KeyR') { this.setTool('rect'); return true; }
       if (code === 'KeyF') { this.setTool('fill'); return true; }
       if (code === 'KeyG') { this.toggleGrid(); return true; }
-      if (code === 'Escape') { this.exit(); return true; }
+      if (code === 'Escape') {
+        if (!$('edCtx').hidden) this.closeCtx();
+        else this.exit();
+        return true;
+      }
       // буква клавиши по коду — чтобы работало и в русской раскладке
       const key = code.startsWith('Key') ? code.slice(3).toLowerCase() : code.startsWith('Digit') ? code.slice(5) : '';
       const ch = Object.keys(INFO).find((c) => INFO[c].key === key);
@@ -753,32 +780,92 @@
       $('edChecksHead').firstChild.textContent = this.checksOpen ? '▾' : '▸';
     }
 
-    fillFilterChapters() {
-      const box = $('edFilterChapter');
-      const dev = !!(window.Progress && Progress.dev);
-      const names = CHAPTERS.filter((c) => dev || !c.dev).map((c) => c.name);
-      if (this.filter.chapter && !names.includes(this.filter.chapter)) this.filter.chapter = '';
-      box.innerHTML = '';
-      box.add(new Option('Все', ''));
-      for (const n of names) box.add(new Option(n, n));
-      box.value = this.filter.chapter;
-      $('edFilterSection').value = this.filter.section;
-      $('edFilterStatus').value = this.filter.status;
-    }
-
-    draftPasses(lv) {
-      const f = this.filter;
-      if (f.chapter && lv.chapter !== f.chapter) return false;
-      if (f.section && (lv.section || 'main') !== f.section) return false;
-      if (f.status === 'verified' && lv.status !== 'verified') return false;
-      if (f.status === 'unchecked' && lv.status === 'verified') return false;
-      return true;
-    }
-
     showDrafts() {
-      this.fillList($('edDrafts'), LevelStore.drafts().filter((lv) => this.draftPasses(lv)), 'draft');
-      this.fillList($('edLevels'), this.orderedLevels(), 'level');
+      this.fillTree($('edDrafts'), LevelStore.drafts(), 'draft');
+      this.fillTree($('edLevels'), this.orderedLevels(), 'level');
+      $('edLevelsCnt').textContent = `(${LevelStore.levels().length})`;
+      $('edDraftsCnt').textContent = `(${LevelStore.drafts().length})`;
       $('edSaveOrder').hidden = !this.order;
+    }
+
+    bindList(panel, kind) {
+      const st = this.lists[kind];
+      panel.querySelector('[data-fold]').onclick = () => {
+        const wasClosed = panel.classList.contains('closed');
+        this.closeLists();
+        panel.classList.toggle('closed', !wasClosed);
+        panel.querySelector('[data-fold] i').textContent = panel.classList.contains('closed') ? '▸' : '▾';
+      };
+      const bar = panel.querySelector('[data-bar]');
+      bar.innerHTML = `<input class="edField q" placeholder="Поиск по названию…" spellcheck="false">
+        <select class="edField" data-st><option value="">Все</option><option value="verified">✓ Проходимые</option><option value="unchecked">Не проверены</option></select>
+        <select class="edField" data-sort><option value="file">Порядок игры</option><option value="name">По названию</option><option value="size">По размеру</option></select>
+        <button class="edBtn" data-all="1" type="button">Развернуть всё</button>
+        <button class="edBtn" data-all="0" type="button">Свернуть всё</button>`;
+      bar.querySelector('.q').oninput = (e) => { st.q = e.target.value; this.showDrafts(); };
+      bar.querySelector('[data-st]').onchange = (e) => { st.st = e.target.value; this.showDrafts(); };
+      bar.querySelector('[data-sort]').onchange = (e) => { st.sort = e.target.value; this.showDrafts(); };
+      for (const b of bar.querySelectorAll('[data-all]')) b.onclick = () => {
+        st.closed.clear();
+        if (b.dataset.all === '0') for (const c of CHAPTERS) st.closed.add('ch:' + c.name);
+        else st.closed.add('none');
+        this.showDrafts();
+      };
+    }
+
+    fillTree(box, all, kind) {
+      const st = this.lists[kind];
+      const dev = !!(window.Progress && Progress.dev);
+      const q = st.q.trim().toLowerCase();
+      let list = all.filter((lv) => (!q || lv.name.toLowerCase().includes(q)) &&
+        (!st.st || (st.st === 'verified') === (lv.status === 'verified')));
+      const size = (lv) => lv.map.length * Math.max(...lv.map.map((r) => r.length));
+      if (st.sort === 'name') list = list.slice().sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+      if (st.sort === 'size') list = list.slice().sort((a, b) => size(a) - size(b));
+      const canDrag = kind === 'level' && st.sort === 'file' && !q && !st.st;
+      box.innerHTML = '';
+      const fold = (key, cls, title, n, auto) => {
+        const el = document.createElement('div');
+        const closed = st.closed.has(key) || (!st.closed.has('none') && auto && !st.closed.has('open:' + key));
+        el.className = cls + (closed ? ' closed' : '');
+        el.innerHTML = `<div class="edFold"><i>${closed ? '▸' : '▾'}</i><span></span> <span class="cnt">(${n})</span></div><div class="edBody"></div>`;
+        el.querySelector('span').textContent = title;
+        el.firstChild.onclick = () => {
+          if (el.classList.contains('closed')) { st.closed.delete(key); st.closed.add('open:' + key); }
+          else { st.closed.add(key); st.closed.delete('open:' + key); }
+          this.showDrafts();
+        };
+        return el;
+      };
+      const grid = (items) => {
+        const g = document.createElement('div');
+        g.className = 'edGrid2';
+        for (const lv of items) g.appendChild(this.listItem(lv, kind, canDrag));
+        return g;
+      };
+      const known = new Set(CHAPTERS.map((c) => c.name));
+      const chapters = CHAPTERS.filter((c) => dev || !c.dev).map((c) => c.name);
+      if (list.some((lv) => !known.has(lv.chapter))) chapters.push('?');
+      for (const name of chapters) {
+        const c = CHAPTERS.find((x) => x.name === name);
+        const inCh = list.filter((lv) => (name === '?' ? !known.has(lv.chapter) : lv.chapter === name));
+        if (!inCh.length && (q || st.st)) continue;
+        const chEl = fold('ch:' + name, 'edCh', name === '?' ? 'Без главы' : name, inCh.length, !inCh.length);
+        const body = chEl.querySelector('.edBody');
+        if (!c || c.dev) {
+          if (inCh.length) body.appendChild(grid(inCh));
+        } else {
+          for (const [sv, sn] of SECTION_NAMES) {
+            const inS = inCh.filter((lv) => (SECTION_NAMES.some(([v]) => v === lv.section) ? lv.section : 'main') === sv);
+            if (!inS.length && (q || st.st)) continue;
+            const sEl = fold('sec:' + name + '|' + sv, 'edSec', sn, inS.length, !inS.length);
+            if (inS.length) sEl.querySelector('.edBody').appendChild(grid(inS));
+            body.appendChild(sEl);
+          }
+        }
+        box.appendChild(chEl);
+      }
+      if (!box.children.length) box.innerHTML = `<span class="empty">${q || st.st ? 'Нет подходящих' : 'Пока пусто'}</span>`;
     }
 
     groupOf(lv) {
@@ -818,58 +905,65 @@
       this.showPending();
     }
 
-    fillList(box, list, kind) {
-      const filtered = kind === 'draft' && (this.filter.chapter || this.filter.section || this.filter.status);
-      box.innerHTML = list.length ? '' : `<span class="empty">${filtered ? 'Нет подходящих' : 'Пока пусто'}</span>`;
-      let group = null;
-      for (const lv of list) {
-        if (kind === 'level' && this.groupOf(lv) !== group) {
-          group = this.groupOf(lv);
-          const h = document.createElement('div');
-          h.className = 'edGroup';
-          const sec = group.split('|')[1];
-          h.textContent = lv.chapter + (sec ? ' · ' + SECTION_NAMES.find(([v]) => v === sec)[1] : '');
-          box.appendChild(h);
-        }
-        const d = document.createElement('div');
-        const open = this.mode && this.mode.kind === kind && this.mode.id === lv.id;
-        d.className = 'edDraft' + (open ? ' open' : '');
-        d.title = 'Открыть на поле';
-        d.innerHTML = '<b></b><span></span>' + (kind === 'draft' ? '<button title="Удалить черновик">×</button>' : '');
-        d.querySelector('b').textContent = (lv.status === 'verified' ? '✓ ' : '') + lv.name;
-        if (lv.status === 'verified') d.classList.add('verified');
-        d.querySelector('span').textContent = lv.chapter + (lv.id ? ' · ' + lv.id : '');
-        d.onclick = () => this.openLevel(lv, kind);
-        if (kind === 'level') {
-          d.draggable = true;
-          d.title = 'Открыть на поле. Перетащи, чтобы изменить порядок внутри раздела';
-          d.ondragstart = (e) => {
-            this.dragId = lv.id;
-            e.dataTransfer.effectAllowed = 'move';
-            e.dataTransfer.setData('text/plain', lv.id);
-          };
-          d.ondragover = (e) => {
-            const from = this.orderedLevels().find((x) => x.id === this.dragId);
-            if (!from || this.groupOf(from) !== this.groupOf(lv)) return;
-            e.preventDefault();
-            d.classList.add('dropTo');
-          };
-          d.ondragleave = () => d.classList.remove('dropTo');
-          d.ondrop = (e) => {
-            e.preventDefault();
-            d.classList.remove('dropTo');
-            this.dropLevel(this.dragId, lv.id);
-          };
-          d.ondragend = () => { this.dragId = null; };
-        }
-        if (kind === 'draft') {
-          d.querySelector('button').onclick = (e) => {
-            e.stopPropagation();
-            this.deleteDraft(lv.id, lv.name);
-          };
-        }
-        box.appendChild(d);
+    listItem(lv, kind, canDrag) {
+      const d = document.createElement('div');
+      const open = this.mode && this.mode.kind === kind && this.mode.id === lv.id;
+      d.className = 'edDraft' + (open ? ' open' : '') + (lv.status === 'verified' ? ' verified' : '');
+      d.title = 'Открыть на поле';
+      d.innerHTML = '<b></b><span></span>' + (kind === 'draft' ? '<button title="Удалить черновик">×</button>' : '');
+      d.querySelector('b').textContent = (lv.status === 'verified' ? '✓ ' : '') + lv.name;
+      d.querySelector('span').textContent = `${Math.max(...lv.map.map((r) => r.length))}×${lv.map.length}`;
+      d.onclick = () => this.openLevel(lv, kind);
+      if (kind === 'level' && canDrag) {
+        d.draggable = true;
+        d.title = 'Открыть на поле. Перетащи, чтобы изменить порядок внутри раздела';
+        d.ondragstart = (e) => {
+          this.dragId = lv.id;
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', lv.id);
+        };
+        d.ondragover = (e) => {
+          const from = this.orderedLevels().find((x) => x.id === this.dragId);
+          if (!from || this.groupOf(from) !== this.groupOf(lv)) return;
+          e.preventDefault();
+          d.classList.add('dropTo');
+        };
+        d.ondragleave = () => d.classList.remove('dropTo');
+        d.ondrop = (e) => {
+          e.preventDefault();
+          d.classList.remove('dropTo');
+          this.dropLevel(this.dragId, lv.id);
+        };
+        d.ondragend = () => { this.dragId = null; };
       }
+      if (kind === 'draft') {
+        d.querySelector('button').onclick = (e) => {
+          e.stopPropagation();
+          this.deleteDraft(lv.id, lv.name);
+        };
+      }
+      return d;
+    }
+
+    openCtx(cx, cy) {
+      const box = $('edBoardBox'), m = $('edCtx');
+      m.hidden = false;
+      const r = box.getBoundingClientRect();
+      const k = r.width / box.offsetWidth || 1;
+      const x = (cx - r.left) / k, y = (cy - r.top) / k;
+      m.style.left = Math.max(2, Math.min(x, box.offsetWidth - m.offsetWidth - 2)) + 'px';
+      m.style.top = Math.max(2, Math.min(y, box.offsetHeight - m.offsetHeight - 2)) + 'px';
+    }
+
+    closeLists() {
+      for (const id of ['edLevelsPanel', 'edDraftsPanel']) {
+        $(id).classList.add('closed');
+        $(id).querySelector('[data-fold] i').textContent = '▸';
+      }
+    }
+
+    closeCtx() {
+      $('edCtx').hidden = true;
     }
 
     // Открыть черновик или записанный уровень на поле.
@@ -887,6 +981,7 @@
       $('edChapter').value = CHAPTERS.some((c) => c.name === lv.chapter) ? lv.chapter : CHAPTERS[0].name;
       this.setMeta(lv);
       this.load(lv.map, lv.ground);
+      this.closeLists();
       this.stampVerified();
       this.markSaved();
       this.setMode(kind, lv.id);
@@ -1033,7 +1128,8 @@
       if (draft && !replacing && !(await this.hooks.ask('Записать в игру?', 'Черновик будет удалён.', 'Записать', 'Отмена'))) return;
       const ok = await this.send(() => LevelStore.record(lv), `Уровень «${lv.name}» записан в игру`, true);
       if (!ok) return;
-      if (draft) await this.send(() => LevelStore.deleteDraft(draft.id, draft.name), `Уровень «${lv.name}» записан в игру`);
+      if (draft && await this.send(() => LevelStore.deleteDraft(draft.id, draft.name), `Уровень «${lv.name}» записан в игру`))
+        this.toast(`Уровень «${lv.name}» записан в игру — на GitHub пока не отправлен, жми «Отправить на GitHub»`, 6000);
       this.dropMarkNote(wasMarked);
       this.markSaved();
       this.setMode('level', lv.id);
@@ -1086,7 +1182,6 @@
 
     show() {
       this.visible = true;
-      this.fillFilterChapters();
       this.applyChecksOpen();
       this.showDrafts();
       this.showPending();

@@ -57,22 +57,41 @@
 
     <!-- Редактор уровней «Генерация уровня» -->
     <section id="editorScreen" class="screen" hidden>
+      <div id="edLists">
+        <div class="edWood edLP closed" id="edLevelsPanel">
+          <h3 class="edFold" data-fold><i>▸</i>Уровни игры <span class="cnt" id="edLevelsCnt"></span></h3>
+          <div class="edLPBody">
+            <div class="edBar" data-bar></div>
+            <button class="edBtn green" id="edSaveOrder" hidden>Сохранить порядок</button>
+            <div id="edLevels" class="edTree"></div>
+          </div>
+        </div>
+        <div class="edWood edLP closed" id="edDraftsPanel">
+          <h3 class="edFold" data-fold><i>▸</i>Мои черновики <span class="cnt" id="edDraftsCnt"></span></h3>
+          <div class="edLPBody">
+            <div class="edBar" data-bar></div>
+            <div id="edDrafts" class="edTree"></div>
+          </div>
+        </div>
+      </div>
+      <div id="edMain">
       <div id="edPalette" class="edWood"></div>
 
       <div id="edCenter">
-        <div id="edToolbar" class="edWood">
-          <button class="edBtn on" data-tool="brush" title="Кисть (B)">✎ Кисть</button>
-          <button class="edBtn" data-tool="rect" title="Прямоугольник (R)">▭ Прямоуг.</button>
-          <button class="edBtn" data-tool="fill" title="Заливка (F)">◉ Заливка</button>
-          <span class="sep"></span>
-          <button class="edBtn" id="edUndo" title="Назад (Ctrl+Z)">↶ Назад</button>
-          <button class="edBtn" id="edRedo" title="Вперёд (Ctrl+Y)">↷ Вперёд</button>
-          <span class="sep"></span>
-          <button class="edBtn on" id="edGrid" title="Сетка (G)">▦ Сетка</button>
-          <button class="edBtn on" id="edLight" title="Темнота в тюрьме: вкл/выкл (только для разработчика)" hidden>👁 Свет</button>
-          <button class="edBtn red" id="edClear" title="Залить всё поле тропинкой">Очистить</button>
+        <div id="edInfo" class="edWood">
+          <div class="edInfoRow">
+            <label class="nm">Название <input id="edName" class="edField" maxlength="40" spellcheck="false"></label>
+            <label class="ch">Глава <select id="edChapter" class="edField"></select></label>
+            <label class="sc" id="edSectionRow">Раздел <select id="edSection" class="edField"></select></label>
+            <label class="n" title="Ширина">Шир. <input id="edW" class="edField" type="number" min="8" max="40"></label>
+            <label class="n" title="Высота">Выс. <input id="edH" class="edField" type="number" min="6" max="30"></label>
+          </div>
+          <div class="edInfoRow2">
+            <span id="edMode" class="edMode new">Новый уровень</span>
+            <span id="edSaved" class="saved">✓ Сохранено</span>
+            <span id="edVerify">Не проверен</span>
+          </div>
         </div>
-        <div id="edMode" class="edMode new">Новый уровень</div>
         <div id="edBoardBox" class="edWood">
           <div class="edSide top"><button data-side="top" data-d="-1" title="Убрать ряд сверху">−</button><button class="plus" data-side="top" data-d="1" title="Добавить ряд сверху">+</button></div>
           <div class="edSide bottom"><button data-side="bottom" data-d="-1" title="Убрать ряд снизу">−</button><button class="plus" data-side="bottom" data-d="1" title="Добавить ряд снизу">+</button></div>
@@ -84,29 +103,34 @@
               <canvas id="edOver"></canvas>
             </div>
           </div>
+          <div id="edCtx" class="edWood" hidden>
+            <div class="row3">
+              <button class="edBtn on" data-tool="brush" title="Кисть (B)">✎<small>Кисть B</small></button>
+              <button class="edBtn" data-tool="rect" title="Прямоугольник (R)">▭<small>Прям. R</small></button>
+              <button class="edBtn" data-tool="fill" title="Заливка (F)">◉<small>Залив. F</small></button>
+            </div>
+            <div class="row2">
+              <button class="edBtn" data-tool="erase" title="Ластик">⌫ Ластик</button>
+              <button class="edBtn on" id="edGrid" title="Сетка (G)">▦ Сетка</button>
+            </div>
+            <div class="row2">
+              <button class="edBtn" id="edUndo" title="Назад (Ctrl+Z)">↶ Назад</button>
+              <button class="edBtn" id="edRedo" title="Вперёд (Ctrl+Y)">↷ Вперёд</button>
+            </div>
+            <button class="edBtn on wide" id="edLight" title="Темнота в тюрьме: вкл/выкл (только для разработчика)" hidden>👁 Свет</button>
+            <button class="edBtn red wide" id="edClear" title="Залить всё поле тропинкой">Очистить поле</button>
+          </div>
         </div>
-        <div id="edStatus" class="edDark"><span id="edPos">Клетка: —</span><span id="edCur">Элемент: —</span><span id="edSize">Карта: —</span></div>
+        <div id="edStatus" class="edDark"><span id="edPos">Клетка: —</span><span id="edCur">Элемент: —</span><span id="edSize">Карта: —</span><span class="tip">ПКМ — инструменты</span></div>
       </div>
 
       <div id="edSidebar">
         <div class="edWood edPanel">
-          <h3>Уровень</h3>
-          <div class="edNameRow"><label for="edName">Название</label><span id="edSaved" class="saved">✓ Сохранено</span></div>
-          <input id="edName" class="edField" maxlength="40" spellcheck="false">
-          <div class="edSizeRow">
-            <label class="ch">Глава
-              <select id="edChapter" class="edField"></select>
-            </label>
-            <label title="Ширина">Шир. <input id="edW" class="edField" type="number" min="8" max="40"></label>
-            <label title="Высота">Выс. <input id="edH" class="edField" type="number" min="6" max="30"></label>
-          </div>
-          <div class="edMeta" id="edVerify">Не проверен</div>
           <div class="edMeta edVerifyRow">
             <button class="edBtn" id="edCheckRun" type="button" hidden>Проверить прохождение</button>
             <button class="edBtn red" id="edUnmark" type="button" hidden>Снять отметку</button>
           </div>
-          <label class="edMeta" id="edSectionRow">Раздел <select id="edSection" class="edField"></select></label>
-          <label class="edMeta" id="edSandboxRow"><input type="checkbox" id="edSandbox"> Песочница (без медалей и кристаллов)</label>
+          <label class="edMeta" id="edSandboxRow" title="Только в обучении: уровень для пробы, без медалей и кристаллов"><input type="checkbox" id="edSandbox"> Песочница (без медалей и кристаллов)</label>
           <label class="edMeta" id="edNeedRow">Кристаллов для открытия <input id="edNeed" class="edField" type="number" min="0" max="999"></label>
           <label class="edMeta" id="edLookRow">Вид поля <select id="edLook" class="edField"></select></label>
           <div class="edMeta">Цели
@@ -133,21 +157,8 @@
           <h3>Проверка записей</h3>
           <div id="edAllResults" class="edList"></div>
         </div>
-        <div class="edWood edPanel edDraftsPanel">
-          <h3>Мои черновики</h3>
-          <div class="edFilters">
-            <label>Глава <select id="edFilterChapter" class="edField"></select></label>
-            <label>Раздел <select id="edFilterSection" class="edField"></select></label>
-            <label>Статус <select id="edFilterStatus" class="edField"></select></label>
-          </div>
-          <div id="edDrafts" class="edList"></div>
-        </div>
-        <div class="edWood edPanel edDraftsPanel">
-          <h3>Уровни игры</h3>
-          <button class="edBtn green wide" id="edSaveOrder" hidden>Сохранить порядок</button>
-          <div id="edLevels" class="edList"></div>
-        </div>
         <button id="edExit" class="plankBtn">В меню</button>
+      </div>
       </div>
 
       <div id="edToast" class="edWood"></div>

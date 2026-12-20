@@ -763,3 +763,58 @@ body.edBusy #editorScreen .edBtn, body.edBusy #edExit { pointer-events: none; op
 #edSaveOrder { margin-bottom: 5px; }
 .edFilters { flex-wrap: wrap; }
 .edFilters label { min-width: 80px; }
+
+/* Редактор v2: списки сверху, сведения над картой, меню по ПКМ */
+#editorScreen { display: flex; flex-direction: column; }
+#editorScreen[hidden] { display: none; }
+#editorScreen [hidden] { display: none !important; }
+#edLists { flex: none; display: flex; flex-direction: column; gap: 5px; padding: 8px 8px 0; position: relative; z-index: 3; }
+#edMain { position: relative; flex: 1; min-height: 0; }
+.edLP { padding: 5px 9px; }
+.edLP h3 { margin: 0; font-size: 13px; }
+.edLP .cnt { font: bold 11px "Trebuchet MS", Verdana, sans-serif; color: #e8d2a0; text-transform: none; }
+.edLP.closed .edLPBody { display: none; }
+.edLPBody { margin-top: 6px; }
+.edBar { display: flex; gap: 5px; align-items: center; margin-bottom: 6px; }
+.edBar .edField.q { flex: 1; min-width: 0; padding: 3px 6px; }
+.edBar select.edField { width: auto; padding: 3px 4px; font-size: 12px; }
+.edBar .edBtn { padding: 3px 7px; font-size: 12px; }
+#edSaveOrder { margin-bottom: 6px; }
+.edTree { max-height: 300px; overflow-y: auto; padding-right: 4px; }
+.edTree .empty { font-weight: normal; color: #d8c090; font-size: 12px; margin-left: 18px; }
+.edCh { margin-bottom: 4px; padding: 3px 7px; border: 2px solid #1e140c; border-radius: 6px; background: linear-gradient(#5a3616, #3a2210); }
+.edCh > .edFold { font: 900 13px "Arial Black", Arial, sans-serif; }
+.edSec { margin-left: 14px; }
+.edSec > .edFold { font-size: 12px; color: #ffe08a; padding: 2px 0; }
+.edCh.closed > .edBody, .edSec.closed > .edBody { display: none; }
+.edCh .edFold .cnt, .edSec .edFold .cnt { font: bold 11px "Trebuchet MS"; color: #d8c090; }
+.edGrid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 8px; margin: 2px 0 4px 14px; }
+.edGrid2 .edDraft { padding: 2px 3px 2px 7px; }
+.edDraft.dropTo { outline: 2px dashed #ffcf4a; }
+.edLP:not(.closed) { max-height: 380px; }
+
+#edInfo { padding: 4px 7px 5px; flex: none; }
+.edInfoRow { display: flex; gap: 5px; }
+.edInfoRow label { margin: 0 !important; font-size: 11px !important; }
+.edInfoRow .edField { margin-top: 1px; padding: 3px 4px; }
+.edInfoRow .nm { flex: 1.6; min-width: 0; }
+.edInfoRow .ch, .edInfoRow .sc { flex: 1; min-width: 0; }
+.edInfoRow .n { flex: 0 0 46px; }
+.edInfoRow input::-webkit-inner-spin-button { display: none; }
+.edInfoRow2 { display: flex; gap: 10px; align-items: center; margin-top: 4px; font-size: 12px; text-shadow: -1px -1px 0 #2a1404, 1px -1px 0 #2a1404, -1px 1px 0 #2a1404, 1px 1px 0 #2a1404; }
+.edInfoRow2 .edMode { margin: 0; padding: 1px 10px 2px; font-size: 12px; align-self: auto; flex: 0 1 auto; min-width: 0; }
+.edInfoRow2 #edVerify { margin-left: auto; color: #fff3d0; white-space: nowrap; }
+#edSaved { white-space: nowrap; }
+#edStatus .tip { margin-left: auto; color: #d8c090; font-weight: normal; }
+
+#edCtx { position: absolute; z-index: 6; width: 196px; padding: 6px; display: flex; flex-direction: column; gap: 4px; }
+#edCtx .row3, #edCtx .row2 { display: grid; gap: 4px; }
+#edCtx .row3 { grid-template-columns: repeat(3, 1fr); }
+#edCtx .row2 { grid-template-columns: 1fr 1fr; }
+#edCtx .edBtn { padding: 4px 2px; font-size: 12px; }
+#edCtx small { display: block; font-size: 10px; color: #ffe08a; }
+#edCtx .on small { color: #3a1e06; }
+#edLists { height: 80px; }
+.edLP:not(.closed) { position: relative; z-index: 4; box-shadow: inset 0 2px 0 rgba(255,220,160,.35), 0 8px 18px rgba(0,0,0,.7); }
+.edTree { max-height: 430px; }
+#edStatus { gap: 14px; }

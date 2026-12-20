@@ -79,7 +79,11 @@
     else if (id === 'help') showHelp();
     else if (id === 'sound') toggleSound();
     else if (id === 'exit') window.close();
-    else if (id === 'editor' && editor) showScreen('editor');
+    else if (id === 'editor' && editor) {
+      if (!editor.hasChanges()) editor.newLevel();
+      editor.closeLists();
+      showScreen('editor');
+    }
   }
 
   // Вопрос с двумя кнопками для редактора: «Выйти» / «Остаться» и т. п.
