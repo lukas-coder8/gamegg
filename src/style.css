@@ -890,3 +890,4 @@ body.edBusy #editorScreen .edBtn, body.edBusy #edExit { pointer-events: none; op
 .edSvBig { font: bold 28px "Trebuchet MS", Verdana, sans-serif; color: #fff0c8; text-align: center; text-shadow: 0 2px 0 #2a1608; }
 #edSvText { white-space: pre-line; font-size: 13px; }
 .edDlg[hidden] { display: none; }
+#edNeedHint { display: block; font-weight: normal; font-size: 12px; color: #f0dcb0; }

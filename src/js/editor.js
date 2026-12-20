@@ -653,6 +653,15 @@
       $('edSandboxRow').hidden = dev || section !== 'tutorial';
       if (dev || section !== 'tutorial') $('edSandbox').checked = false;
       $('edNeedRow').hidden = dev || section !== 'bonus';
+      if (!$('edNeedRow').hidden) {
+        const ch = $('edChapter').value;
+        let total = 0;
+        for (const lv of LevelStore.levels()) {
+          if (lv.chapter !== ch || lv.sandbox || lv.section === 'bonus') continue;
+          try { total += Game.createState(lv).gemsTotal || 0; } catch (e) {}
+        }
+        $('edNeedHint').textContent = ` из ${total} в главе «${ch}» (обучение и основная часть)`;
+      }
       $('edLookRow').hidden = !dev;
       this.renderGoals();
       this.dirty = true;
