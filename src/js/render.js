@@ -416,6 +416,9 @@
         const flick = !l.big && l.left <= 3 ? 0.5 + Math.random() * 0.4 : 1;
         hole(ox + l.x * T + T / 2, oy + l.y * T + T / 2, T * (l.big ? 2.6 : 2) * flick, l.big ? 0.95 : 0.8);
       }
+      for (let yy = 0; yy < state.h; yy++) for (let xx = 0; xx < state.w; xx++) {
+        if (state.tiles[yy][xx] === 'lava') hole(ox + xx * T + T / 2, oy + yy * T + T / 2, T * 1.5, 0.75);
+      }
       for (const sp of state.spots) {
         hole(ox + sp.x * T + T / 2, oy + sp.y * T + T / 2, T, 0.7);
         for (const [x, y] of Game.beam(state, sp)) hole(ox + x * T + T / 2, oy + y * T + T / 2, T * 0.9, 0.85);
@@ -506,8 +509,14 @@
           const tile = state.tiles[y][x];
           const px = ox + x * T;
           const py = oy + y * T;
-          if (tile === 'plate' || tile === 'plateB') {
-            inCell36(g, px, py, (gg) => Terrain.drawPlate(gg, 0, 0, loads.get(x + ',' + y) || 0, t, tile === 'plate' ? 'red' : 'blue'));
+          if (tile === 'plate' || tile === 'plateB' || tile === 'plateY') {
+            inCell36(g, px, py, (gg) => Terrain.drawPlate(gg, 0, 0, loads.get(x + ',' + y) || 0, t, tile === 'plate' ? 'red' : tile === 'plateB' ? 'blue' : 'yellow'));
+          } else if (tile === 'wire' || tile === 'lava') {
+            const ch = (xx, yy) => { const tt = Game.tileAt(state, xx, yy); return tt === 'wire' ? 'C' : tt === 'lava' ? 'l' : '.'; };
+            if (tile === 'wire') {
+              const on = Game.wireOn(state);
+              inCell36(g, px, py, (gg) => Terrain.drawWireAny(gg, 0, 0, ch, x, y, on, t));
+            } else inCell36(g, px, py, (gg) => Terrain.drawLavaAny(gg, 0, 0, t, ch, x, y));
           } else if (Game.DOOR_COLOR[tile]) {
             const key = x + ',' + y;
             const want = Game.doorOpen(state, x, y) ? 1 : 0;
@@ -627,6 +636,8 @@
       if (by && this.lostT == null) this.lostT = this.time;
       if (!by) this.lostT = null;
       const lt = by ? this.time - this.lostT : 0;
+      if (by === 'lava' && Terrain.drawLavaDeath) return Terrain.drawLavaDeath(g, px, py, T, lt, this.time);
+      if (by === 'shock' && Terrain.drawShockDeath) return Terrain.drawShockDeath(g, px, py, T, lt, this.time);
       if (by === 'drown') {
         const k = Math.min(1, lt / 1);
         g.save();
@@ -646,7 +657,7 @@
         return;
       }
       g.save();
-      if (by === 'blast' || by === 'lava') g.filter = 'brightness(0.3)';
+      if (by === 'blast' || by === 'lava' || by === 'shock') g.filter = 'brightness(0.3)';
       if (by === 'cart' || by === 'rock') {
         g.translate(px + T / 2, py + T - 4);
         g.scale(1.35, 0.45);

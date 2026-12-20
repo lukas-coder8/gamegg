@@ -93,6 +93,8 @@
     s: 'ruin',
     j: 'wgate',
     t: 'wbroken',
+    C: 'wire',
+    p: 'plateY',
   };
   // Обратно: клетка → символ (для рисования поля новых уровней).
   const CHAR_BY_TILE = {};
@@ -100,7 +102,7 @@
 
   // По каким клеткам можно ходить и катить предметы.
   const WALKABLE = {
-    floor: true, grass: true, bridge: true, broken: true, wbroken: true, plate: true, rubble: true, dry: true, rails: true, lantern: true, plateB: true, breach: true, hatch: true, rope: true,
+    floor: true, grass: true, bridge: true, broken: true, wbroken: true, plate: true, rubble: true, dry: true, rails: true, lantern: true, plateB: true, plateY: true, breach: true, hatch: true, rope: true,
     arrowU: true, arrowR: true, arrowD: true, arrowL: true,
   };
   // Стрелки: куда везут.
@@ -111,7 +113,7 @@
   const DRAINS = { ...WATERY, bridge: true, branch: true, snapped: true };
   // Клетки, которые рисуются поверх воды или пола отдельно (с анимацией) — в карте поля их нет.
   const DRAWN_APART = {
-    branch: 'W', snapped: 'W', pool: 'W', plate: '.', lantern: '.', lamppost: '.', spot: '.', hatch: '.', hatchShut: '.', rope: '.', plateB: '.', doorR: '.', doorB: '.', curU: 'W', curR: 'W', curD: 'W', curL: 'W', arrowU: '.', arrowR: '.', arrowD: '.', arrowL: '.',
+    branch: 'W', snapped: 'W', pool: 'W', plate: '.', lantern: '.', lamppost: '.', spot: '.', hatch: '.', hatchShut: '.', rope: '.', plateB: '.', plateY: '.', wire: '.', lava: '.', doorR: '.', doorB: '.', curU: 'W', curR: 'W', curD: 'W', curL: 'W', arrowU: '.', arrowR: '.', arrowD: '.', arrowL: '.',
   };
 
   // Что герой может двигать.
@@ -120,7 +122,7 @@
   const REMOTE_DELAY = 0.55;
   const LANTERN_MOVES = 14;
   const SPOT_TURN = ['down', 'left', 'up', 'right'];
-  const PLATE_COLOR = { plate: 'red', plateB: 'blue' };
+  const PLATE_COLOR = { plate: 'red', plateB: 'blue', plateY: 'yellow' };
   const DOOR_COLOR = { doorR: 'red', doorB: 'blue' };
   const OPAQUE_OBJ = { crate: true, barrel: true, cart: true, detonator: true, cage: true, log: true };
 
@@ -253,9 +255,10 @@
     const plateCells = [];
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (PLATE_COLOR[tiles[y][x]]) plateCells.push({ x, y, color: PLATE_COLOR[tiles[y][x]] });
     for (const l of lamps) {
-      if (!l.big || !plateCells.length) continue;
+      if (!l.big || !plateCells.some((p) => p.color !== 'yellow')) continue;
       let best = null;
       for (const p of plateCells) {
+        if (p.color === 'yellow') continue;
         const dd = Math.abs(p.x - l.x) + Math.abs(p.y - l.y);
         if (!best || dd < best.dd) best = { dd, color: p.color };
       }
@@ -357,6 +360,7 @@
   function isWalkableTile(s, x, y) {
     const t = tileAt(s, x, y);
     if (DOOR_COLOR[t]) return doorOpen(s, x, y);
+    if (t === 'wire') return !wireOn(s);
     return !!WALKABLE[t];
   }
 
@@ -369,6 +373,15 @@
     return false;
   }
 
+  function wireOn(s) {
+    if (!s.plateCells.some((p) => p.color === 'yellow')) return true;
+    return !colorPressed(s, 'yellow');
+  }
+
+  function checkShock(s, res) {
+    if (!s.lost && tileAt(s, s.hero.x, s.hero.y) === 'wire' && wireOn(s)) lose(s, 'shock', res);
+  }
+
   function doorOpen(s, x, y) {
     if (colorPressed(s, DOOR_COLOR[s.tiles[y][x]])) return true;
     return !!objectAt(s, x, y) || (s.hero.x === x && s.hero.y === y);
@@ -377,7 +390,7 @@
   // Герой ходит ещё и по суку (предметы — нет).
   function heroCanStand(s, x, y) {
     const t = tileAt(s, x, y);
-    return isWalkableTile(s, x, y) || t === 'branch' || t === 'lily' || t === 'pool' || t === 'sand' || t === 'lava';
+    return isWalkableTile(s, x, y) || t === 'branch' || t === 'lily' || t === 'pool' || t === 'sand' || t === 'lava' || t === 'wire';
   }
 
   function lose(s, by, res) {
@@ -458,6 +471,7 @@
     s.hero.y = ny;
     if (tileAt(s, nx, ny) === 'pool') lose(s, 'drown', res);
     if (tileAt(s, nx, ny) === 'lava') lose(s, 'lava', res);
+    checkShock(s, res);
     const item = s.items.find((i) => i.x === nx && i.y === ny);
     if (item) {
       s.items = s.items.filter((i) => i !== item);
@@ -623,6 +637,7 @@
       settle(s);
       if (!conveyor(s).moved.length) {
         settle(s);
+        checkShock(s);
         return true;
       }
     }
@@ -749,6 +764,7 @@
   // Возвращает всё, что случилось за этот кадр, для эффектов и звуков.
   function tick(s, dt) {
     const ev = newEvents();
+    checkShock(s);
     if (s.lost) return ev;
     for (const o of s.objects) {
       if (FUSED[o.type] && o.fuse != null) o.fuse -= dt;
@@ -883,7 +899,7 @@
   }
 
   function litLamps(s) {
-    const pl = plates(s);
+    const pl = plates(s).filter((p) => p.color !== 'yellow');
     const any = !pl.length || pl.some((p) => p.pressed);
     return s.lamps.filter((l) => (l.big ? lampOn(s, l, pl, any) : l.left > 0));
   }
@@ -940,6 +956,7 @@
     litLamps,
     LANTERN_MOVES,
     createState,
+    wireOn,
     splitGround,
     GROUNDS,
     tileAt,

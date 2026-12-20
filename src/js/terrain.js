@@ -217,7 +217,7 @@
       const bk = (ch) => ch === '%' || ch === 's';
       if (c === '%') drawBrick(g, px, py, sd, null, { x, y, l: bk(at(x - 1, y)), r: bk(at(x + 1, y)), u: at(x, y - 1) === '%', d: bk(at(x, y + 1)) });
       else if (c === 's') drawBrokenBrick(g, px, py, { x, y, l: bk(at(x - 1, y)), r: bk(at(x + 1, y)), d: bk(at(x, y + 1)) });
-      else if (c === 'l') { g.fillStyle = '#000'; g.fillRect(px, py, S, S); }
+      else if (c === 'l') drawLavaAny(g, px, py, 0, at, x, y);
       else if (c === '#') drawStone(g, px, py, sd);
       else if (c === '_') drawRubble(g, px, py, sd);
       else if (c === 'R' || c === 'm') drawRails(g, px, py, at, x, y);
@@ -250,6 +250,8 @@
       else if (c === 'k') drawFloating(g, px, py, 0);
       else if (c === 'P') drawPlate(g, px, py, 0, 0, 'red');
       else if (c === 'Q') drawPlate(g, px, py, 0, 0, 'blue');
+      else if (c === 'p') drawPlate(g, px, py, 0, 0, 'yellow');
+      else if (c === 'C') drawWireAny(g, px, py, at, x, y, true, 0);
       else if (c === 'U' || c === 'V') drawDoor(g, px, py, 0, c === 'U' ? 'red' : 'blue', at, x, y);
       else if (ARROW_DIR[c]) drawArrow(g, px, py, ARROW_DIR[c], 0);
     }
@@ -853,7 +855,7 @@
 
   // ---------- Нажимная плита ----------
   // load: 0 — пусто, 1 — шашка или герой (красная), 2 — бревно (жёлтая), 3 — прожата ящиком (зелёная)
-  const MARK = { red: '#e8402a', blue: '#3a7ae0' };
+  const MARK = { red: '#e8402a', blue: '#3a7ae0', yellow: '#f2c81e' };
   function drawDoor(g, px, py, open, color, at, gx, gy) {
     const wall = (c) => c && !PATH.includes(c) && !GRASS.includes(c) && c !== 'W';
     const vert = at ? wall(at(gx, gy - 1)) || wall(at(gx, gy + 1)) : false;
@@ -1691,11 +1693,42 @@
     g.restore();
   }
 
+  function wireLinks(at, x, y) {
+    const f = (c) => c === 'C';
+    return { l: f(at(x - 1, y)), r: f(at(x + 1, y)), u: f(at(x, y - 1)), d: f(at(x, y + 1)) };
+  }
+  function drawWireAny(g, px, py, at, x, y, on, t) {
+    const T = window.Terrain || {};
+    const link = (T.currentLinks || wireLinks)(at, x, y);
+    if (T.drawElectric) return T.drawElectric(g, px, py, link, on, t, hash(x, y));
+    const cx = px + S / 2, cy = py + S / 2;
+    g.save();
+    g.strokeStyle = on ? '#ffe24a' : '#6a6a6a';
+    g.lineWidth = on ? 3 : 2;
+    g.beginPath();
+    const ends = [];
+    if (link.l) ends.push([px, cy]);
+    if (link.r) ends.push([px + S, cy]);
+    if (link.u) ends.push([cx, py]);
+    if (link.d) ends.push([cx, py + S]);
+    if (!ends.length) ends.push([px + 4, cy], [px + S - 4, cy]);
+    for (const [ex, ey] of ends) { g.moveTo(cx, cy); g.lineTo(ex, ey + (on ? Math.sin(t * 30 + ex) * 2 : 3)); }
+    g.stroke();
+    g.fillStyle = OUT;
+    if (!ends.length || [link.l, link.r, link.u, link.d].filter(Boolean).length < 2) g.fillRect(cx - 3, cy - 10, 6, 20);
+    g.restore();
+  }
+  function drawLavaAny(g, px, py, t, at, x, y) {
+    if (window.Terrain && window.Terrain.drawLava) return window.Terrain.drawLava(g, px, py, t, at, x, y);
+    g.fillStyle = '#000';
+    g.fillRect(px, py, S, S);
+  }
+
   const FENCE_KINDS = ['wood', 'planks', 'metal'];
   function fenceKind(ch) { return FENCE_KINDS[chapterIndex(ch)]; }
 
   window.Terrain = { S, OUT, sp, render, PALETTES, palette, chapterIndex, drawBrick, drawStone, drawRubble, rnd, drawHatch, drawRope, drawPrisonWall, drawStick, drawRemote, drawDoor, MARK, drawLantern, drawLamppost, drawSpot, drawSand, drawRails, drawScree, drawBoulder, drawCart, drawBarrel, drawLily, drawReeds, drawPool, drawCurrent, currentFrom, drawDam, drawDry, seeded, hash, canvas, addNoise, tint, blob, shadow,
     drawIronCage, drawGate, drawFence, drawCritter, drawLog, drawCoin, drawGem, drawBush,
     drawDetonator, drawEntrance, drawBranch, drawPlate, drawArrow, drawCrate,
-    drawBrokenBranch, drawBrokenBrick, drawFenceKind, fenceKind, fenceLinks, drawWoodGate };
+    drawBrokenBranch, drawBrokenBrick, drawWireAny, drawLavaAny, wireLinks, drawFenceKind, fenceKind, fenceLinks, drawWoodGate };
 })();
