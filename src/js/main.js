@@ -77,7 +77,7 @@
     }
     else if (id === 'levels') openLevels();
     else if (id === 'help') showHelp();
-    else if (id === 'sound') toggleSound();
+    else if (id === 'sound') showSound();
     else if (id === 'exit') window.close();
     else if (id === 'editor' && editor) {
       if (!editor.hasChanges()) editor.newLevel();
@@ -188,7 +188,7 @@
   }
 
   function soundLabel() {
-    return Sfx.isMuted() ? 'Звук: выкл' : 'Звук: вкл';
+    return Sfx.isMuted() || !Sfx.getVolume() ? 'Звук: выкл' : `Звук: ${Sfx.getVolume()}%`;
   }
 
   // ---------- Сообщения ----------
@@ -211,6 +211,30 @@
 
   function hideOverlay() {
     $('overlay').hidden = true;
+    $('overlayVolume').hidden = true;
+  }
+
+  function showSound() {
+    const sync = () => {
+      const v = Sfx.isMuted() ? 0 : Sfx.getVolume();
+      $('volRange').value = v;
+      $('volValue').textContent = v ? v + '%' : 'выкл';
+      if (menu.refreshSound) menu.refreshSound();
+      updateHud();
+    };
+    const set = (v) => {
+      Sfx.setVolume(v);
+      sync();
+      Sfx.collect();
+    };
+    $('volRange').oninput = () => { Sfx.setVolume(Number($('volRange').value)); sync(); };
+    $('volRange').onchange = () => Sfx.collect();
+    $('volDown').onclick = () => set(Number($('volRange').value) - 5);
+    $('volUp').onclick = () => set(Number($('volRange').value) + 5);
+    showOverlay('Громкость', 'Ползунок мышкой или стрелками ← →', [['Готово', hideOverlay]]);
+    $('overlayVolume').hidden = false;
+    sync();
+    $('volRange').focus();
   }
 
   // Проверка конца уровня: все друзья свободны или герой попал под взрыв.
@@ -329,6 +353,7 @@
         if (!e.repeat) $('overlayBtn').click();
       }
       if (code === 'Escape' && askOpen) $('overlayBtn2').click();
+      if (code === 'Escape' && !$('overlayVolume').hidden) hideOverlay();
       if (code === 'KeyZ' && screen === 'game') doUndo();
       return;
     }
@@ -505,7 +530,7 @@
     }
   }
 
-  // Стрелки: всех, кто на них стоит, везёт на клетку дальше. Пока везёт — управление не работает.
+  // Стрелки: всех, кто на них стоит, везёт на клетку дальше. Герой ходит, пока едут предметы.
   function runConveyor() {
     const res = Game.conveyor(state);
     if (!res.moved.length) return false;
@@ -513,6 +538,15 @@
     moveEvents(res);
     updateHud();
     return true;
+  }
+
+  function finishConveyor() {
+    for (let i = 0; i < 200; i++) {
+      settleWater();
+      if (!runConveyor()) break;
+    }
+    settleWater();
+    checkPlates();
   }
 
   // Плита щёлкнула (ящик встал или ушёл).
@@ -570,10 +604,13 @@
         runConveyor();
         checkPlates();
       }
-      if (!finished && !state.lost && renderer.isIdle(state)) {
+      if (!finished && !state.lost && renderer.heroIdle(state) && !Game.ARROWS[Game.tileAt(state, state.hero.x, state.hero.y)]) {
         const action = queued || held[held.length - 1];
         queued = null;
-        if (action) act(action);
+        if (action) {
+          if (!renderer.isIdle(state)) finishConveyor();
+          act(action);
+        }
       }
 
       const ev = Game.tick(state, dt);

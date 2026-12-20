@@ -221,6 +221,12 @@
     }
 
     // Все ли стоят на своих клетках — тогда можно делать следующий ход.
+    heroIdle(state) {
+      if (this.introK() < 1) return false;
+      const h = this.pos.get('hero');
+      return !!h && h.x === state.hero.x && h.y === state.hero.y;
+    }
+
     isIdle(state) {
       if (this.introK() < 1) return false;
       const h = this.pos.get('hero');

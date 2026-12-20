@@ -851,7 +851,7 @@
   }
 
   function soundLabel() {
-    return Sfx.isMuted() ? 'Звук: выкл' : 'Звук: вкл';
+    return Sfx.isMuted() || !Sfx.getVolume() ? 'Звук: выкл' : `Звук: ${Sfx.getVolume()}%`;
   }
 
   window.Menu = Menu;

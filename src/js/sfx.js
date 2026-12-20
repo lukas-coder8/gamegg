@@ -5,6 +5,9 @@
   let master = null;
   let noise = null;
   let muted = localStorage.getItem('gamegg.muted') === '1';
+  let volume = Number(localStorage.getItem('gamegg.volume') ?? 100);
+  if (!(volume >= 0 && volume <= 100)) volume = 100;
+  const level = () => (muted ? 0 : 0.5 * volume / 100);
 
   // Браузер разрешает звук только после действия игрока,
   // поэтому включаем его при первом нажатии клавиши или клике.
@@ -14,7 +17,7 @@
     if (!AC) return null;
     ctx = new AC();
     master = ctx.createGain();
-    master.gain.value = muted ? 0 : 0.5;
+    master.gain.value = level();
     master.connect(ctx.destination);
     // Две секунды белого шума — основа для взрывов и шипения.
     noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
@@ -176,8 +179,20 @@
     toggleMute() {
       muted = !muted;
       localStorage.setItem('gamegg.muted', muted ? '1' : '0');
-      if (master) master.gain.value = muted ? 0 : 0.5;
+      if (master) master.gain.value = level();
       return muted;
+    },
+    setVolume(v) {
+      volume = Math.max(0, Math.min(100, Math.round(v)));
+      localStorage.setItem('gamegg.volume', String(volume));
+      if (volume > 0 && muted) {
+        muted = false;
+        localStorage.setItem('gamegg.muted', '0');
+      }
+      if (master) master.gain.value = level();
+    },
+    getVolume() {
+      return volume;
     },
     isMuted() {
       return muted;

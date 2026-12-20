@@ -823,3 +823,9 @@ body.edBusy #editorScreen .edBtn, body.edBusy #edExit { pointer-events: none; op
 .edDraft.dragging { opacity: .45; }
 .edBar .hint { font: normal 11px "Trebuchet MS", Verdana, sans-serif; color: #d8c090; white-space: nowrap; }
 .edSec > .edFold.dropTo { outline: 2px dashed #ffcf4a; border-radius: 4px; }
+
+#overlayVolume { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 6px 0 14px; }
+#overlayVolume[hidden] { display: none; }
+#overlayVolume .plankBtn { width: 46px; height: 40px; font-size: 24px; padding: 0; }
+#volRange { width: 260px; accent-color: #ffcf4a; height: 22px; cursor: pointer; }
+#volValue { min-width: 56px; text-align: left; font: 900 18px "Trebuchet MS", Verdana, sans-serif; color: #ffe08a; text-shadow: -1px -1px 0 #2a1404, 1px -1px 0 #2a1404, -1px 1px 0 #2a1404, 1px 1px 0 #2a1404; }
