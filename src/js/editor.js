@@ -12,7 +12,7 @@
   const GROUPS = [
     ['Земля и стены', [
       ['.', 'Тропинка', 'Тут ходит герой. Повторный щелчок любым элементом тоже ставит тропинку.'],
-      [',', 'Трава', 'Пол внутри загончика или на острове.'],
+      [',', 'Трава', 'Нижний слой: на траву можно ставить любой элемент. Повторный щелчок или правая кнопка — убрать траву.'],
       ['H', 'Изгородь', 'Стена. Соседние клетки сливаются в один массив.'],
       ['W', 'Вода', 'Не пройти. Шашка в воде тонет, бревно становится мостиком.'],
       ['Y', 'Куст', 'Стена-украшение на одну клетку.'],
@@ -175,9 +175,21 @@
     rows() {
       return this.map.map((r) => r.join(''));
     }
-    load(rows) {
+    groundRows() {
+      return this.ground.map((r) => r.join(''));
+    }
+    snap() {
+      return { m: this.rows(), g: this.groundRows() };
+    }
+    load(rows, ground) {
+      if (rows && rows.m) {
+        ground = rows.g;
+        rows = rows.m;
+      }
+      const sp = Game.splitGround(rows, ground);
       const w = Math.max(...rows.map((r) => r.length));
-      this.map = rows.map((r) => Array.from({ length: w }, (_, x) => r[x] || '.'));
+      this.map = sp.map.map((r) => Array.from({ length: w }, (_, x) => r[x] || '.'));
+      this.ground = this.map.map((r, y) => r.map((_, x) => (sp.ground && sp.ground[y][x] === ',' ? ',' : '.')));
       this.changed(true);
     }
     blank(w = NEW_W, h = NEW_H) {
@@ -186,18 +198,18 @@
       );
     }
     remember() {
-      this.undoStack.push(this.rows());
+      this.undoStack.push(this.snap());
       if (this.undoStack.length > 200) this.undoStack.shift();
       this.redoStack.length = 0;
     }
     undo() {
       if (!this.undoStack.length) return;
-      this.redoStack.push(this.rows());
+      this.redoStack.push(this.snap());
       this.load(this.undoStack.pop());
     }
     redo() {
       if (!this.redoStack.length) return;
-      this.undoStack.push(this.rows());
+      this.undoStack.push(this.snap());
       this.load(this.redoStack.pop());
     }
 
@@ -208,6 +220,12 @@
     }
 
     put(x, y, ch) {
+      if (ch === ',' || ch === ';') {
+        const v = ch === ',' ? ',' : '.';
+        if (this.ground[y][x] === v) return;
+        this.ground[y][x] = v;
+        return this.changed();
+      }
       if (this.map[y][x] === ch) return;
       // герой и ящик ТНТ — по одному на уровень
       if (ch === '@' || ch === 'T') {
@@ -218,6 +236,19 @@
     }
 
     fill(x, y, ch) {
+      if (ch === ',' || ch === ';') {
+        const v = ch === ',' ? ',' : '.';
+        const gf = this.ground[y][x], mf = this.map[y][x];
+        if (gf === v) return;
+        const st = [[x, y]];
+        while (st.length) {
+          const [a, b] = st.pop();
+          if (a < 0 || b < 0 || a >= this.w || b >= this.h || this.ground[b][a] !== gf || this.map[b][a] !== mf) continue;
+          this.ground[b][a] = v;
+          st.push([a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]);
+        }
+        return this.changed();
+      }
       const from = this.map[y][x];
       if (from === ch) return;
       if (ch === '@' || ch === 'T') return this.put(x, y, ch);
@@ -251,10 +282,12 @@
       }
       this.remember();
       const W = this.w;
-      if (side === 'top') delta > 0 ? this.map.unshift(Array(W).fill('.')) : this.map.shift();
-      if (side === 'bottom') delta > 0 ? this.map.push(Array(W).fill('.')) : this.map.pop();
-      if (side === 'left') for (const r of this.map) delta > 0 ? r.unshift('.') : r.shift();
-      if (side === 'right') for (const r of this.map) delta > 0 ? r.push('.') : r.pop();
+      for (const m of [this.map, this.ground]) {
+        if (side === 'top') delta > 0 ? m.unshift(Array(W).fill('.')) : m.shift();
+        if (side === 'bottom') delta > 0 ? m.push(Array(W).fill('.')) : m.pop();
+        if (side === 'left') for (const r of m) delta > 0 ? r.unshift('.') : r.shift();
+        if (side === 'right') for (const r of m) delta > 0 ? r.push('.') : r.pop();
+      }
       this.changed(true);
     }
 
@@ -270,13 +303,9 @@
       if (lost && !(await this.hooks.ask('Удалить ряд с предметами?',
         'При таком размере пропадут друзья, герой или ящик ТНТ.', 'Удалить', 'Отмена'))) return this.sizeFields();
       this.remember();
-      const rows = [];
-      for (let y = 0; y < h; y++) {
-        const r = [];
-        for (let x = 0; x < w; x++) r.push((this.map[y] && this.map[y][x]) || '.');
-        rows.push(r);
-      }
-      this.map = rows;
+      const cut = (m) => Array.from({ length: h }, (_, y) => Array.from({ length: w }, (_, x) => (m[y] && m[y][x]) || '.'));
+      this.map = cut(this.map);
+      this.ground = cut(this.ground);
       this.changed(true);
     }
 
@@ -329,7 +358,7 @@
         }
         const g = this.board.getContext('2d');
         g.clearRect(0, 0, this.board.width, this.board.height);
-        Terrain.render(this.board, this.rows(), { draw, chapter: this.lookName() });
+        Terrain.render(this.board, this.rows(), { draw, chapter: this.lookName(), ground: this.groundRows() });
         this.dirty = false;
         this.check();
         this.status();
@@ -378,7 +407,9 @@
         // Правая кнопка — земля. Левая: если в клетке уже этот элемент — тоже земля,
         // и весь мазок тогда стирает.
         let ch = this.brush;
-        if (e.button === 2 || same(this.map[c.y][c.x], this.brush)) ch = '.';
+        if (ch === ',') {
+          if (e.button === 2 || this.ground[c.y][c.x] === ',') ch = ';';
+        } else if (e.button === 2 || same(this.map[c.y][c.x], this.brush)) ch = '.';
         this.remember();
         if (this.tool === 'fill') {
           this.fill(c.x, c.y, ch);
@@ -507,6 +538,7 @@
       const dev = this.isDevChapter();
       const section = dev ? 'main' : $('edSection').value;
       const lv = { name: $('edName').value.trim() || 'Без названия', chapter: $('edChapter').value, map: this.rows() };
+      if (this.groundRows().some((r) => r.includes(','))) lv.ground = this.groundRows();
       if (this.levelId) lv.id = this.levelId;
       if (section !== 'main') lv.section = section;
       if (section === 'tutorial' && $('edSandbox').checked) lv.sandbox = true;
@@ -520,7 +552,7 @@
     }
 
     sigNow() {
-      return JSON.stringify([this.rows(), this.goals.length ? this.goals : ['rescue'], this.isDevChapter() ? $('edLook').value : '']);
+      return JSON.stringify([this.rows(), this.groundRows(), this.goals.length ? this.goals : ['rescue'], this.isDevChapter() ? $('edLook').value : '']);
     }
 
     verifiedNow() {
@@ -857,7 +889,7 @@
       $('edName').value = lv.name;
       $('edChapter').value = CHAPTERS.some((c) => c.name === lv.chapter) ? lv.chapter : CHAPTERS[0].name;
       this.setMeta(lv);
-      this.load(lv.map);
+      this.load(lv.map, lv.ground);
       this.stampVerified();
       this.markSaved();
       this.setMode(kind, lv.id);

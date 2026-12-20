@@ -128,8 +128,24 @@
     return /[#%]/.test(all) && !/[^ .#%cd@T1-9]/.test(all);
   };
 
+  const GROUND_LEGACY = ',123456789fGX';
+  function splitGround(map, ground) {
+    const rows = map.map(String);
+    const w = Math.max(...rows.map((r) => r.length));
+    if (isClassic(rows)) return { map: rows, ground: null };
+    const g = rows.map((r, y) => Array.from({ length: w }, (_, x) => {
+      if (ground && ground[y] && ground[y][x] === ',') return ',';
+      return !ground && GROUND_LEGACY.includes(r[x] || '') ? ',' : '.';
+    }).join(''));
+    const m = rows.map((r) => r.replace(/,/g, '.'));
+    return { map: m, ground: g };
+  }
+
   function createState(def) {
-    const rows = def.map;
+    const split = splitGround(def.map, def.ground);
+    const rows = split.map;
+    const ground = split.ground;
+    const grassAt = (x, y) => !!ground && (ground[y] || '')[x] === ',';
     const h = rows.length;
     const w = Math.max(...rows.map((r) => r.length));
     const all = rows.join('');
@@ -180,7 +196,6 @@
             if (classic) {
               objects.push({ id: nextId++, type: 'cage', kind: 'old', x, y, friend: Number(ch) - 1 });
             } else {
-              tile = 'grass';
               penCells.push({ x, y });
               objects.push({ id: nextId++, type: 'cage', kind: 'pen', x, y, friend: friendNo++ });
             }
@@ -188,6 +203,7 @@
             console.warn(`Неизвестный символ '${ch}' в уровне "${def.name}" (${x}, ${y})`);
           }
         }
+        if (tile === 'floor' && grassAt(x, y)) tile = 'grass';
         row.push(tile);
       }
       tiles.push(row);
@@ -209,7 +225,7 @@
             const key = `${nx},${ny}`;
             const c = at(nx, ny);
             if (c === 'G') gates.add(key);
-            else if (o.kind === 'pen' && (isDigit(c) || c === ',') && !seen.has(key)) {
+            else if (o.kind === 'pen' && (isDigit(c) || c === '.') && !seen.has(key)) {
               seen.add(key);
               stack.push([nx, ny]);
             }
@@ -297,6 +313,7 @@
       blast: classic ? 'square' : 'cross',
       w,
       h,
+      ground,
       tiles,
       tilesVersion: 0, // растёт, когда меняются клетки (мостик, сломанная решётка)
       penCells,
@@ -916,6 +933,7 @@
     litLamps,
     LANTERN_MOVES,
     createState,
+    splitGround,
     tileAt,
     objectAt,
     heroCanStand,

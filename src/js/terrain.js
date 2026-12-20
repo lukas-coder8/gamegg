@@ -53,7 +53,7 @@
 
   const PATH = '.@dL$oTEYA*cP^>v<#%_RmbO0iFZQUVwenxga';
   const ARROW_DIR = { '^': 'up', '>': 'right', v: 'down', '<': 'left' };
-  const GRASS = ',123fGX';
+  const GRASS = ',123456789fGX';
   const CUR_DIR = { I: 'up', J: 'right', M: 'down', N: 'left' };
 
   const PALETTES = [
@@ -99,7 +99,8 @@
     // 1. Пол: тропинка и трава
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const c = at(x, y), px = x * S, py = y * S;
-      if (PATH.includes(c) || c === 'H') {
+      const gr = opts.ground ? (PATH.includes(c) || GRASS.includes(c) || c === 'H') && (opts.ground[y] || '')[x] === ',' : GRASS.includes(c);
+      if (!gr && (PATH.includes(c) || GRASS.includes(c) || c === 'H')) {
         g.fillStyle = P.path[0];
         g.fillRect(px, py, S, S);
         const rr = seeded(hash(x, y) % 1000);
@@ -110,8 +111,8 @@
           g.fillStyle = P.path[4];
           g.fillRect(sx - 1, sy - 1, 1, 1);
         }
-      } else if (GRASS.includes(c)) {
-        g.fillStyle = c === ',' || c >= '1' && c <= '9' ? P.grass[0] : P.grass[1];
+      } else if (gr) {
+        g.fillStyle = opts.ground || c === ',' || c >= '1' && c <= '9' ? P.grass[0] : P.grass[1];
         g.fillRect(px, py, S, S);
         const rr = seeded(hash(x, y) % 1000 + 7);
         for (let i = 0; i < 12; i++) blob(g, px + rr() * S, py + rr() * S, 2 + rr() * 4, 1.5 + rr() * 2, rr() < 0.5 ? P.grass[2] : P.grass[3]);
@@ -210,7 +211,7 @@
 
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const c = at(x, y), px = x * S, py = y * S, sd = hash(x, y) % 9973 + 1;
-      if (c === '%') drawBrick(g, px, py, sd);
+      if (c === '%') drawBrick(g, px, py, sd, null, { x, y, l: at(x - 1, y) === '%', r: at(x + 1, y) === '%', u: at(x, y - 1) === '%', d: at(x, y + 1) === '%' });
       else if (c === '#') drawStone(g, px, py, sd);
       else if (c === '_') drawRubble(g, px, py, sd);
       else if (c === 'R' || c === 'm') drawRails(g, px, py, at, x, y);
@@ -237,7 +238,7 @@
       else if (c === 'r') drawReeds(g, px, py, hash(x, y));
       else if (c === 'h') drawPool(g, px, py, 0);
       else if (c === 'D') drawDam(g, px, py, at, x, y);
-      else if (CUR_DIR[c]) drawCurrent(g, px, py, CUR_DIR[c], 0);
+      else if (CUR_DIR[c]) drawCurrent(g, px, py, CUR_DIR[c], 0, currentFrom((a, b) => CUR_DIR[at(a, b)], x, y, CUR_DIR[c]));
       else if (c === 'k') drawFloating(g, px, py, 0);
       else if (c === 'P') drawPlate(g, px, py, 0, 0, 'red');
       else if (c === 'Q') drawPlate(g, px, py, 0, 0, 'blue');
@@ -273,24 +274,32 @@
     let v = seed % 2147483647 || 1;
     return () => ((v = (v * 16807) % 2147483647) - 1) / 2147483646;
   }
-  function drawBrick(g, x, y, seed, pal) {
+  function drawBrick(g, x, y, seed, pal, nb) {
     const c = (pal || PAL).brick;
     g.fillStyle = OUT; g.fillRect(x, y, S, S);
-    const r = rnd(seed), rows = 4, bh = S / rows;
+    const rows = 4, bh = S / rows;
+    const gx = nb ? nb.x : 0, gy = nb ? nb.y : 0;
     for (let j = 0; j < rows; j++) {
       const off = j % 2 ? -9 : 0;
       for (let k = 0; k < 3; k++) {
         const bx = x + off + k * 18, by = y + j * bh;
+        const r = nb ? rnd(hash(gx * 2 + k + (off ? 0 : 1) + 1000, gy * 4 + j) % 99991 + 1) : rnd(seed + j * 7 + k);
         const x0 = Math.max(x, bx + 1), x1 = Math.min(x + S, bx + 17);
         if (x1 <= x0) continue;
         g.fillStyle = r() * 0.25 > 0.18 ? c[2] : c[0]; g.fillRect(x0, by + 1, x1 - x0, bh - 2);
         g.fillStyle = c[1]; g.fillRect(x0, by + 1, x1 - x0, 2);
         g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(x0, by + bh - 3, x1 - x0, 2);
-        if (r() < 0.35) { g.fillStyle = c[3]; g.fillRect(x0 + 2 + r() * 8, by + 3 + r() * 3, 2, 1); }
-        if (r() < 0.25) { g.fillStyle = OUT; g.beginPath(); g.moveTo(x1 - 1, by + 1); g.lineTo(x1 - 4, by + 1); g.lineTo(x1 - 1, by + 4); g.fill(); }
+        const sx = bx + 3 + r() * 8, chip = r() < 0.35;
+        if (chip && sx >= x && sx < x + S - 2) { g.fillStyle = c[3]; g.fillRect(sx, by + 3 + r() * 3, 2, 1); }
+        if (r() < 0.25 && bx + 17 <= x + S) { g.fillStyle = OUT; g.beginPath(); g.moveTo(x1 - 1, by + 1); g.lineTo(x1 - 4, by + 1); g.lineTo(x1 - 1, by + 4); g.fill(); }
       }
     }
-    g.strokeStyle = OUT; g.lineWidth = 2; g.strokeRect(x + 1, y + 1, S - 2, S - 2);
+    g.fillStyle = OUT;
+    if (!nb || !nb.u) g.fillRect(x, y, S, 2);
+    if (!nb || !nb.d) g.fillRect(x, y + S - 2, S, 2);
+    if (!nb || !nb.l) g.fillRect(x, y, 2, S);
+    if (!nb || !nb.r) g.fillRect(x + S - 2, y, 2, S);
+    if (nb && !nb.u) { g.fillStyle = 'rgba(255,230,190,0.35)'; g.fillRect(x + (nb.l ? 0 : 2), y + 2, S - (nb.l ? 0 : 2) - (nb.r ? 0 : 2), 2); }
   }
   function drawRubble(g, x, y, seed, pal) {
     const c = (pal || PAL).brick;
@@ -376,8 +385,20 @@
       g.beginPath(); g.ellipse(cx, cy, rr, rr * 0.7, 0, a, a + 2.2); g.stroke();
     }
   }
-  function drawCurrent(g, x, y, dir, t) {
-    const d = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[dir];
+  const VEC = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+  function currentFrom(dirAt, x, y, dir) {
+    const d = VEC[dir];
+    for (const k of Object.keys(VEC)) {
+      const v = VEC[k];
+      if (v[0] === d[0] && v[1] === d[1]) continue;
+      if (v[0] === -d[0] && v[1] === -d[1]) continue;
+      if (dirAt(x - v[0], y - v[1]) === k) return k;
+    }
+    return null;
+  }
+  function drawCurrent(g, x, y, dir, t, from) {
+    const d = VEC[dir];
+    if (from && from !== dir) return drawCurrentTurn(g, x, y, VEC[from], d, t);
     g.save();
     g.beginPath(); g.rect(x + 2, y + 2, S - 4, S - 4); g.clip();
     g.strokeStyle = 'rgba(220,240,255,0.75)'; g.lineWidth = 1.5; g.lineCap = 'round';
@@ -387,6 +408,30 @@
       const px = x + (d[0] ? (d[0] > 0 ? k : S - k) : side), py = y + (d[1] ? (d[1] > 0 ? k : S - k) : side);
       g.beginPath(); g.moveTo(px - d[0] * 7, py - d[1] * 7); g.lineTo(px, py); g.stroke();
       g.beginPath(); g.moveTo(px - d[0] * 3 - d[1] * 3, py - d[1] * 3 - d[0] * 3); g.lineTo(px, py); g.lineTo(px - d[0] * 3 + d[1] * 3, py - d[1] * 3 + d[0] * 3); g.stroke();
+    }
+    g.restore();
+  }
+  function drawCurrentTurn(g, x, y, f, d, t) {
+    const cx = x + S / 2, cy = y + S / 2, h = S / 2;
+    g.save();
+    g.beginPath(); g.rect(x + 1, y + 1, S - 2, S - 2); g.clip();
+    g.strokeStyle = 'rgba(220,240,255,0.75)'; g.lineWidth = 1.5; g.lineCap = 'round'; g.lineJoin = 'round';
+    for (let i = 0; i < 3; i++) {
+      const o = (i - 1) * 10;
+      const E = [cx - f[0] * h + d[0] * o, cy - f[1] * h + d[1] * o];
+      const X = [cx + d[0] * h - f[0] * o, cy + d[1] * h - f[1] * o];
+      const C = [cx + d[0] * o - f[0] * o, cy + d[1] * o - f[1] * o];
+      const pt = (k) => [(1 - k) * (1 - k) * E[0] + 2 * k * (1 - k) * C[0] + k * k * X[0], (1 - k) * (1 - k) * E[1] + 2 * k * (1 - k) * C[1] + k * k * X[1]];
+      const k = ((t * 0.9 + i / 3) % 1) * 1.3 - 0.1;
+      const a = pt(Math.max(0, k - 0.25)), b = pt(Math.min(1, Math.max(0, k)));
+      if (k <= 0) continue;
+      g.beginPath(); g.moveTo(a[0], a[1]);
+      for (let q = 1; q <= 4; q++) { const p = pt(Math.max(0, k - 0.25) + (Math.min(1, k) - Math.max(0, k - 0.25)) * q / 4); g.lineTo(p[0], p[1]); }
+      g.stroke();
+      if (k > 1) continue;
+      const pb = pt(Math.max(0, k - 0.05)), tx = b[0] - pb[0], ty = b[1] - pb[1], L = Math.hypot(tx, ty) || 1;
+      const ux = tx / L, uy = ty / L;
+      g.beginPath(); g.moveTo(b[0] - ux * 3 - uy * 3, b[1] - uy * 3 + ux * 3); g.lineTo(b[0], b[1]); g.lineTo(b[0] - ux * 3 + uy * 3, b[1] - uy * 3 - ux * 3); g.stroke();
     }
     g.restore();
   }
@@ -1339,7 +1384,7 @@
     g.restore();
   }
 
-  window.Terrain = { S, OUT, sp, render, PALETTES, palette, chapterIndex, drawBrick, drawStone, drawRubble, rnd, drawHatch, drawRope, drawPrisonWall, drawStick, drawRemote, drawDoor, MARK, drawLantern, drawLamppost, drawSpot, drawSand, drawRails, drawScree, drawBoulder, drawCart, drawBarrel, drawLily, drawReeds, drawPool, drawCurrent, drawDam, drawDry, seeded, hash, canvas, addNoise, tint, blob, shadow,
+  window.Terrain = { S, OUT, sp, render, PALETTES, palette, chapterIndex, drawBrick, drawStone, drawRubble, rnd, drawHatch, drawRope, drawPrisonWall, drawStick, drawRemote, drawDoor, MARK, drawLantern, drawLamppost, drawSpot, drawSand, drawRails, drawScree, drawBoulder, drawCart, drawBarrel, drawLily, drawReeds, drawPool, drawCurrent, currentFrom, drawDam, drawDry, seeded, hash, canvas, addNoise, tint, blob, shadow,
     drawIronCage, drawGate, drawFence, drawCritter, drawLog, drawCoin, drawGem, drawBush,
     drawDetonator, drawEntrance, drawBranch, drawPlate, drawArrow, drawCrate };
 })();

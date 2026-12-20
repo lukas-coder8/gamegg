@@ -17,6 +17,7 @@ function normalize(lv) {
   if (lv.look) o.look = String(lv.look);
   if (lv.status === 'verified' && typeof lv.solution === 'string' && lv.solution) o.status = 'verified';
   if (typeof lv.solution === 'string' && lv.solution) o.solution = lv.solution;
+  if (Array.isArray(lv.ground) && lv.ground.some((r) => String(r).includes(','))) o.ground = lv.ground.map(String);
   o.map = lv.map.map(String);
   return o;
 }
@@ -54,11 +55,13 @@ function fields(lv, pad, mapIndent, mapEnd, join) {
   const q = JSON.stringify;
   const o = normalize(lv);
   const lines = [];
+  const grid = (k) => `${pad}${join ? q(k) : k}: [\n` + o[k].map((r) => `${mapIndent}${q(r)}`).join(',\n') + (join ? '' : ',') + `\n${mapEnd}]`;
   for (const k of Object.keys(o)) {
-    if (k === 'map') continue;
+    if (k === 'map' || k === 'ground') continue;
     lines.push(`${pad}${join ? q(k) : k}: ${q(o[k])}`);
   }
-  lines.push(`${pad}${join ? '"map"' : 'map'}: [\n` + o.map.map((r) => `${mapIndent}${q(r)}`).join(join ? ',\n' : ',\n') + (join ? '' : ',') + `\n${mapEnd}]`);
+  if (o.ground) lines.push(grid('ground'));
+  lines.push(grid('map'));
   return lines;
 }
 

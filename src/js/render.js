@@ -66,7 +66,7 @@
       c.getContext('2d').clearRect(0, 0, c.width, c.height);
       const skip = {};
       for (let i = 1; i <= 9; i++) skip[String(i)] = () => {}; // друзей рисуем отдельно
-      Terrain.render(c, Game.terrainMap(state), { draw: skip, chapter: state.chapter });
+      Terrain.render(c, Game.terrainMap(state), { draw: skip, chapter: state.chapter, ground: state.ground });
       this.terrain = c;
       this.terrainKey = key;
       this.terrainState = state;
@@ -513,7 +513,8 @@
           } else if (Game.ARROWS[tile]) {
             inCell36(g, px, py, (gg) => Terrain.drawArrow(gg, 0, 0, Game.ARROWS[tile], t));
           } else if (Game.CURRENTS[tile]) {
-            inCell36(g, px, py, (gg) => Terrain.drawCurrent(gg, 0, 0, Game.CURRENTS[tile], t));
+            const from = Terrain.currentFrom((a, b) => Game.CURRENTS[Game.tileAt(state, a, b)], x, y, Game.CURRENTS[tile]);
+            inCell36(g, px, py, (gg) => Terrain.drawCurrent(gg, 0, 0, Game.CURRENTS[tile], t, from));
           } else if (tile === 'hatch' || tile === 'hatchShut') {
             const k = tile === 'hatch' ? 1 : Math.max(0, 1 - (t - (this.shutT || 0)) * 4);
             inCell36(g, px, py, (gg) => Terrain.drawHatch(gg, 0, 0, k));
