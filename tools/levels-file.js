@@ -15,6 +15,8 @@ function normalize(lv) {
   if (typeof lv.need === 'number' && lv.need >= 0) o.need = lv.need;
   if (Array.isArray(lv.quests)) o.quests = lv.quests;
   if (lv.look) o.look = String(lv.look);
+  if (lv.status === 'verified' && typeof lv.solution === 'string' && lv.solution) o.status = 'verified';
+  if (typeof lv.solution === 'string' && lv.solution) o.solution = lv.solution;
   o.map = lv.map.map(String);
   return o;
 }

@@ -10,8 +10,12 @@ const fs = require('fs');
 global.window = global;
 const root = path.join(__dirname, '..');
 require(path.join(root, 'src/js/game.js'));
-const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
-const withDrafts = process.argv.includes('--drafts');
+require(path.join(root, 'src/js/replay.js'));
+const rawArgs = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const fileArg = rawArgs.find((a) => !/^\d+$/.test(a));
+const args = [rawArgs.find((a) => /^\d+$/.test(a)), fileArg];
+const onlySolutions = process.argv.includes('--solutions');
+const withDrafts = process.argv.includes('--drafts') || onlySolutions;
 // Можно указать свой файл уровней: node tools/check-levels.js 3 мой-файл.js
 require(path.resolve(args[1] || path.join(root, 'src/levels/levels.js')));
 if (!args[1]) {
@@ -405,37 +409,34 @@ function solveNew(def) {
   return { ok: false, reason: 'решения нет', states: seen.size, errors };
 }
 
-// Проигрываем решение настоящими правилами игры. '!' — пробел у ящика ТНТ.
-function replay(def, plan) {
-  const s = Game.createState(def);
-  Game.resolve(s);
-  const M = { U: 'up', D: 'down', L: 'left', R: 'right' };
-  for (let i = 0; i < plan.length; i++) {
-    const ch = plan[i];
-    if (ch === '!') {
-      Game.use(s);
-      for (let t = 0; t < 3 && Game.hasLitDynamite(s); t += 0.05) Game.tick(s, 0.05);
-      Game.resolve(s);
-    }
-    else if (ch === '*') {
-      Game.remote(s);
-      for (let t = 0; t < 3 && Game.hasLitDynamite(s); t += 0.05) Game.tick(s, 0.05);
-      Game.resolve(s);
-    }
-    else if (ch === 'c') Game.place(s);
-    else {
-      Game.tryMove(s, M[ch]);
-      Game.resolve(s);
-    }
-    for (let t = 0; t < 0.3; t += 0.05) Game.tick(s, 0.05);
-  }
-  for (let t = 0; t < 2; t += 0.05) Game.tick(s, 0.05);
-  return { won: Game.isWon(s), lost: s.lost, freed: s.friendsFreed };
-}
+const replay = (def, plan) => Replay.run(def, plan);
 
 // Короткий вывод: проходится или нет, за сколько толчков, и само решение
 // (U/D/L/R — шаги вверх/вниз/влево/вправо, ! — пробел у ящика ТНТ).
 let failed = 0;
+if (onlySolutions) {
+  let ok = 0;
+  let none = 0;
+  LEVELS.forEach((def) => {
+    const tag = `${def.name}${def.id ? ' [' + def.id + ']' : ''}${def.from ? ' (' + def.from + ')' : ''}`;
+    if (!def.solution) {
+      none++;
+      console.log(`- ${tag}: нет записи`);
+      return;
+    }
+    const r = Replay.run(def, def.solution);
+    if (r.won) {
+      ok++;
+      console.log(`✓ ${tag}`);
+    } else {
+      failed++;
+      const why = r.error || (r.lost ? 'герой проиграл' + (r.lostBy ? ' (' + r.lostBy + ')' : '') : 'победы нет');
+      console.log(`✗ ${tag}: запись не ведёт к победе — ${why}`);
+    }
+  });
+  console.log(`\nПроходимы: ${ok}, сломались: ${failed}, без записи: ${none}`);
+  process.exit(failed ? 1 : 0);
+}
 LEVELS.forEach((def, i) => {
   if (only != null && i !== only) return;
   const goals = Array.isArray(def.goals) && def.goals.length ? def.goals : ['rescue'];

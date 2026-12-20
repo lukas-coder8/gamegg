@@ -101,6 +101,11 @@
             <label title="Высота">Выс. <input id="edH" class="edField" type="number" min="6" max="30"></label>
           </div>
           <div class="edMeta">ID: <b id="edId">—</b></div>
+          <div class="edMeta" id="edVerify">Не проверен</div>
+          <div class="edMeta edVerifyRow">
+            <button class="edBtn" id="edCheckRun" type="button" hidden>Проверить прохождение</button>
+            <button class="edBtn red" id="edUnmark" type="button" hidden>Снять отметку</button>
+          </div>
           <label class="edMeta" id="edSectionRow">Раздел <select id="edSection" class="edField"></select></label>
           <label class="edMeta" id="edSandboxRow"><input type="checkbox" id="edSandbox"> Песочница (без медалей и кристаллов)</label>
           <label class="edMeta" id="edNeedRow">Кристаллов для открытия <input id="edNeed" class="edField" type="number" min="0" max="999"></label>
@@ -120,20 +125,27 @@
           <button class="edBtn green wide" id="edSave">💾 Сохранить уровень</button>
           <button class="edBtn wide" id="edRecord">📜 Записать уровень</button>
           <button class="edBtn wide" id="edSend">📤 Отправлять нечего</button>
+          <button class="edBtn wide" id="edCheckAll">✔ Проверить всё</button>
           <!-- Подключим, когда решатель (tools/check-levels.js) научится брёвнам и воде:
           <button class="edBtn wide" id="edSolve">Проверить решение</button>
           -->
+        </div>
+        <div class="edWood edPanel edDraftsPanel" id="edAllPanel" hidden>
+          <h3>Проверка записей</h3>
+          <div id="edAllResults" class="edList"></div>
         </div>
         <div class="edWood edPanel edDraftsPanel">
           <h3>Мои черновики</h3>
           <div class="edFilters">
             <label>Глава <select id="edFilterChapter" class="edField"></select></label>
             <label>Раздел <select id="edFilterSection" class="edField"></select></label>
+            <label>Статус <select id="edFilterStatus" class="edField"></select></label>
           </div>
           <div id="edDrafts" class="edList"></div>
         </div>
         <div class="edWood edPanel edDraftsPanel">
           <h3>Уровни игры</h3>
+          <button class="edBtn green wide" id="edSaveOrder" hidden>Сохранить порядок</button>
           <div id="edLevels" class="edList"></div>
         </div>
         <button id="edExit" class="plankBtn">В меню</button>
@@ -158,6 +170,7 @@
 
   <script src="levels/levels.js"></script>
   <script src="js/game.js"></script>
+  <script src="js/replay.js"></script>
   <script src="js/sprites.js"></script>
   <script src="js/sfx.js"></script>
   <script src="js/ui.js"></script>

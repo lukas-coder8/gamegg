@@ -99,7 +99,11 @@
     // hooks: { ask(title, text, yes, no) → Promise<bool>, play(level), exit() }
     constructor(hooks) {
       this.hooks = hooks;
-      this.filter = { chapter: '', section: '' };
+      this.filter = { chapter: '', section: '', status: '' };
+      this.solution = null;
+      this.vstatus = null;
+      this.verifiedSig = null;
+      this.order = null;
       this.checksOpen = true;
       this.map = [];
       this.undoStack = [];
@@ -307,6 +311,7 @@
 
     draw() {
       this.showSaved();
+      this.showVerify();
       if (this.dirty) {
         // друзья получают разные цвета по порядку — как в игре
         const colors = {};
@@ -430,6 +435,12 @@
       for (const [v, t] of SECTION_NAMES) $('edFilterSection').add(new Option(t, v));
       $('edFilterChapter').onchange = () => { this.filter.chapter = $('edFilterChapter').value; this.showDrafts(); };
       $('edFilterSection').onchange = () => { this.filter.section = $('edFilterSection').value; this.showDrafts(); };
+      for (const [v, t] of [['', 'Все'], ['verified', 'Проходимые'], ['unchecked', 'Не проверены']]) $('edFilterStatus').add(new Option(t, v));
+      $('edFilterStatus').onchange = () => { this.filter.status = $('edFilterStatus').value; this.showDrafts(); };
+      $('edCheckRun').onclick = () => this.checkSolution();
+      $('edUnmark').onclick = () => this.unmark();
+      $('edCheckAll').onclick = () => this.checkAll();
+      $('edSaveOrder').onclick = () => this.saveOrder();
       const fold = () => this.toggleChecks();
       $('edChecksHead').onclick = fold;
       $('edChecksHead').onkeydown = (e) => {
@@ -503,12 +514,45 @@
       if (section === 'bonus') lv.need = Math.max(0, Number($('edNeed').value) || 0);
       if (this.quests) lv.quests = this.quests;
       if (dev && $('edLook').value) lv.look = $('edLook').value;
+      if (this.solution) lv.solution = this.solution;
+      if (this.verifiedNow()) lv.status = 'verified';
       return lv;
+    }
+
+    sigNow() {
+      return JSON.stringify([this.rows(), this.goals.length ? this.goals : ['rescue'], this.isDevChapter() ? $('edLook').value : '']);
+    }
+
+    verifiedNow() {
+      return this.vstatus === 'verified' && !!this.solution && this.verifiedSig === this.sigNow();
+    }
+
+    stampVerified() {
+      this.verifiedSig = this.vstatus === 'verified' ? this.sigNow() : null;
+    }
+
+    showVerify() {
+      const now = this.verifiedNow();
+      const lost = this.vstatus === 'verified' && !now;
+      const text = now ? '✓ Проходим'
+        : lost ? 'Отметка снимется при сохранении: карта, цели или вид изменились'
+        : this.solution ? 'Есть запись, не проверена' : 'Не проверен';
+      if (this.verifyText !== text) {
+        this.verifyText = text;
+        const el = $('edVerify');
+        el.textContent = text;
+        el.className = 'edMeta ' + (now ? 'verOk' : lost ? 'verLost' : '');
+      }
+      $('edCheckRun').hidden = !this.solution;
+      $('edUnmark').hidden = !now;
     }
 
     setMeta(lv) {
       this.levelId = lv.id || null;
       this.quests = Array.isArray(lv.quests) ? lv.quests.slice() : null;
+      this.solution = typeof lv.solution === 'string' && lv.solution ? lv.solution : null;
+      this.vstatus = lv.status === 'verified' && this.solution ? 'verified' : null;
+      this.verifiedSig = null;
       this.goals = Array.isArray(lv.goals) && lv.goals.length ? lv.goals.slice() : ['rescue'];
       $('edSection').value = lv.section || 'main';
       $('edSandbox').checked = !!lv.sandbox;
@@ -690,32 +734,105 @@
       for (const n of names) box.add(new Option(n, n));
       box.value = this.filter.chapter;
       $('edFilterSection').value = this.filter.section;
+      $('edFilterStatus').value = this.filter.status;
     }
 
     draftPasses(lv) {
       const f = this.filter;
       if (f.chapter && lv.chapter !== f.chapter) return false;
       if (f.section && (lv.section || 'main') !== f.section) return false;
+      if (f.status === 'verified' && lv.status !== 'verified') return false;
+      if (f.status === 'unchecked' && lv.status === 'verified') return false;
       return true;
     }
 
     showDrafts() {
       this.fillList($('edDrafts'), LevelStore.drafts().filter((lv) => this.draftPasses(lv)), 'draft');
-      this.fillList($('edLevels'), LevelStore.levels(), 'level');
+      this.fillList($('edLevels'), this.orderedLevels(), 'level');
+      $('edSaveOrder').hidden = !this.order;
+    }
+
+    groupOf(lv) {
+      const c = CHAPTERS.find((x) => x.name === lv.chapter);
+      return lv.chapter + '|' + (c && c.dev ? '' : SECTION_NAMES.some(([v]) => v === lv.section) ? lv.section : 'main');
+    }
+
+    orderedLevels() {
+      const all = LevelStore.levels();
+      if (this.order) {
+        const byId = new Map(all.map((lv) => [lv.id, lv]));
+        const same = this.order.length === all.length && this.order.every((id) => byId.has(id));
+        if (same) return this.order.map((id) => byId.get(id));
+        this.order = null;
+      }
+      return all;
+    }
+
+    dropLevel(dragId, targetId) {
+      const list = this.orderedLevels().slice();
+      const from = list.findIndex((lv) => lv.id === dragId);
+      const to = list.findIndex((lv) => lv.id === targetId);
+      if (from < 0 || to < 0 || from === to || this.groupOf(list[from]) !== this.groupOf(list[to])) return;
+      const [item] = list.splice(from, 1);
+      list.splice(to, 0, item);
+      const ids = list.map((lv) => lv.id);
+      const same = LevelStore.levels().every((lv, k) => lv.id === ids[k]);
+      this.order = same ? null : ids;
+      this.showDrafts();
+    }
+
+    async saveOrder() {
+      if (!this.order) return;
+      const ok = await this.send(() => LevelStore.saveOrder(this.order), 'Порядок уровней сохранён', true);
+      if (ok) this.order = null;
+      this.showDrafts();
+      this.showPending();
     }
 
     fillList(box, list, kind) {
-      const filtered = kind === 'draft' && (this.filter.chapter || this.filter.section);
+      const filtered = kind === 'draft' && (this.filter.chapter || this.filter.section || this.filter.status);
       box.innerHTML = list.length ? '' : `<span class="empty">${filtered ? 'Нет подходящих' : 'Пока пусто'}</span>`;
+      let group = null;
       for (const lv of list) {
+        if (kind === 'level' && this.groupOf(lv) !== group) {
+          group = this.groupOf(lv);
+          const h = document.createElement('div');
+          h.className = 'edGroup';
+          const sec = group.split('|')[1];
+          h.textContent = lv.chapter + (sec ? ' · ' + SECTION_NAMES.find(([v]) => v === sec)[1] : '');
+          box.appendChild(h);
+        }
         const d = document.createElement('div');
         const open = this.mode && this.mode.kind === kind && this.mode.id === lv.id;
         d.className = 'edDraft' + (open ? ' open' : '');
         d.title = 'Открыть на поле';
         d.innerHTML = '<b></b><span></span>' + (kind === 'draft' ? '<button title="Удалить черновик">×</button>' : '');
-        d.querySelector('b').textContent = lv.name;
+        d.querySelector('b').textContent = (lv.status === 'verified' ? '✓ ' : '') + lv.name;
+        if (lv.status === 'verified') d.classList.add('verified');
         d.querySelector('span').textContent = lv.chapter + (lv.id ? ' · ' + lv.id : '');
         d.onclick = () => this.openLevel(lv, kind);
+        if (kind === 'level') {
+          d.draggable = true;
+          d.title = 'Открыть на поле. Перетащи, чтобы изменить порядок внутри раздела';
+          d.ondragstart = (e) => {
+            this.dragId = lv.id;
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', lv.id);
+          };
+          d.ondragover = (e) => {
+            const from = this.orderedLevels().find((x) => x.id === this.dragId);
+            if (!from || this.groupOf(from) !== this.groupOf(lv)) return;
+            e.preventDefault();
+            d.classList.add('dropTo');
+          };
+          d.ondragleave = () => d.classList.remove('dropTo');
+          d.ondrop = (e) => {
+            e.preventDefault();
+            d.classList.remove('dropTo');
+            this.dropLevel(this.dragId, lv.id);
+          };
+          d.ondragend = () => { this.dragId = null; };
+        }
         if (kind === 'draft') {
           d.querySelector('button').onclick = (e) => {
             e.stopPropagation();
@@ -741,6 +858,7 @@
       $('edChapter').value = CHAPTERS.some((c) => c.name === lv.chapter) ? lv.chapter : CHAPTERS[0].name;
       this.setMeta(lv);
       this.load(lv.map);
+      this.stampVerified();
       this.markSaved();
       this.setMode(kind, lv.id);
       this.showDrafts();
@@ -757,16 +875,106 @@
       }
     }
 
+    dropMarkNote(wasMarked) {
+      if (!wasMarked) return;
+      this.vstatus = null;
+      this.verifiedSig = null;
+      this.toast('Отметка «проходим» снята: карта, цели или вид поля изменились. Запись прохождения осталась как заготовка.', 7000);
+    }
+
     async saveDraft() {
       this.ensureId();
+      const wasMarked = this.vstatus === 'verified' && !this.verifiedNow();
       const lv = this.level();
       $('edName').value = lv.name;
       const ok = await this.send(() => LevelStore.saveDraft(lv), `Черновик «${lv.name}» сохранён`);
       if (ok) {
+        this.dropMarkNote(wasMarked);
         this.markSaved();
         this.setMode('draft', lv.id);
         this.showDrafts();
       }
+    }
+
+    async persist(doneText) {
+      this.ensureId();
+      const lv = this.level();
+      $('edName').value = lv.name;
+      const asLevel = this.mode && this.mode.kind === 'level';
+      const ok = asLevel
+        ? await this.send(() => LevelStore.record(lv), doneText, true)
+        : await this.send(() => LevelStore.saveDraft(lv), doneText);
+      if (ok) {
+        this.markSaved();
+        this.setMode(asLevel ? 'level' : 'draft', lv.id);
+        this.showDrafts();
+      }
+      return { ok, asLevel, lv };
+    }
+
+    async markVerified(plan) {
+      const keepSolution = this.solution;
+      const keepStatus = this.vstatus;
+      const keepSig = this.verifiedSig;
+      this.solution = plan;
+      this.vstatus = 'verified';
+      this.verifiedSig = this.sigNow();
+      const res = await this.persist('Уровень помечен проходимым');
+      if (res.ok) {
+        return { ok: true, text: `Отмечен проходимым.\n${res.asLevel ? 'Записанный уровень обновлён в файле игры, не отправлено.' : 'Сохранён как черновик «' + res.lv.name + '».'}` };
+      }
+      this.solution = keepSolution;
+      this.vstatus = keepStatus;
+      this.verifiedSig = keepSig;
+      return { ok: false, text: 'Не удалось сохранить уровень. Отметка не поставлена.' };
+    }
+
+    async unmark() {
+      if (!this.verifiedNow()) return;
+      this.vstatus = null;
+      this.verifiedSig = null;
+      await this.persist('Отметка «проходим» снята');
+    }
+
+    checkSolution() {
+      if (!this.solution) return;
+      const r = Replay.run(this.level(), this.solution);
+      this.toast(r.won ? '✓ Запись воспроизводится и ведёт к победе'
+        : `✗ Запись не ведёт к победе: ${r.error || (r.lost ? 'герой проиграл' : 'уровень не пройден')}`, 6000);
+    }
+
+    checkAll() {
+      const box = $('edAllResults');
+      $('edAllPanel').hidden = false;
+      box.innerHTML = '';
+      const rows = [
+        ...LevelStore.levels().map((lv) => ({ lv, from: 'игра' })),
+        ...LevelStore.drafts().map((lv) => ({ lv, from: 'черновик' })),
+      ];
+      let ok = 0, bad = 0, none = 0;
+      for (const { lv, from } of rows) {
+        const d = document.createElement('div');
+        d.className = 'edDraft';
+        let mark, note, cls;
+        if (!lv.solution) {
+          none++;
+          mark = '–'; note = 'нет записи'; cls = 'none';
+        } else {
+          const r = Replay.run(lv, lv.solution);
+          if (r.won) { ok++; mark = '✓'; note = 'проходим'; cls = 'ok'; }
+          else { bad++; mark = '✗'; note = (lv.status === 'verified' ? 'отмечен проходимым, но запись сломалась' : 'запись не ведёт к победе'); cls = 'bad'; }
+        }
+        d.classList.add('chk', cls);
+        d.innerHTML = '<b></b><span></span>';
+        d.querySelector('b').textContent = `${mark} ${lv.name}`;
+        d.querySelector('span').textContent = `${lv.id || ''} · ${note}`;
+        d.title = from + ': ' + note;
+        d.onclick = () => this.openLevel(lv, from === 'игра' ? 'level' : 'draft');
+        box.appendChild(d);
+      }
+      const head = $('edAllPanel').querySelector('h3');
+      head.textContent = `Проверка записей: ✓ ${ok}  ✗ ${bad}  без записи ${none}`;
+      this.toast(bad ? `Сломались записи: ${bad}` : `Все записи (${ok}) воспроизводятся`, 4000);
     }
 
     showPending() {
@@ -785,6 +993,7 @@
 
     async record() {
       this.ensureId();
+      const wasMarked = this.vstatus === 'verified' && !this.verifiedNow();
       const lv = this.level();
       $('edName').value = lv.name;
       const replacing = LevelStore.levels().find((r) => r.id === lv.id);
@@ -796,6 +1005,7 @@
       const ok = await this.send(() => LevelStore.record(lv), `Уровень «${lv.name}» записан в игру`, true);
       if (!ok) return;
       if (draft) await this.send(() => LevelStore.deleteDraft(draft.id, draft.name), `Уровень «${lv.name}» записан в игру`);
+      this.dropMarkNote(wasMarked);
       this.markSaved();
       this.setMode('level', lv.id);
       this.showDrafts();

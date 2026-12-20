@@ -747,3 +747,19 @@ body.edBusy #editorScreen .edBtn, body.edBusy #edExit { pointer-events: none; op
   height: 720px;
   transition: opacity 0.6s;
 }
+
+.edBtn[hidden] { display: none; }
+.edVerifyRow { display: flex; gap: 5px; flex-wrap: wrap; }
+.edVerifyRow:empty, .edVerifyRow:not(:has(button:not([hidden]))) { display: none; }
+#edVerify.verOk { color: #9ae060; font-weight: 900; }
+#edVerify.verLost { color: #ffa030; }
+.edGroup { font: 900 11px "Trebuchet MS", Verdana, sans-serif; color: #ffcf4a; text-transform: uppercase; letter-spacing: 0.5px; padding: 3px 2px 0; }
+.edDraft.verified b { color: #b6f07a; }
+.edDraft.dropTo { outline: 2px dashed #ffcf4a; }
+.edDraft[draggable="true"] { cursor: grab; }
+.edDraft.chk.ok b { color: #9ae060; }
+.edDraft.chk.bad b { color: #ff7a5a; }
+.edDraft.chk.none b { color: #d8c090; font-weight: normal; }
+#edSaveOrder { margin-bottom: 5px; }
+.edFilters { flex-wrap: wrap; }
+.edFilters label { min-width: 80px; }

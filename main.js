@@ -74,6 +74,13 @@ function isLevel(lv) {
 // Тот же порядок, что в src/js/storage.js: тот же id — заменить на месте,
 // новый черновик — в начало, новый записанный уровень — в конец.
 function applyChange(list, op) {
+  if (op.action === 'order') {
+    const rank = new Map(op.ids.map((id, k) => [id, k]));
+    const mine = list.filter((lv) => rank.has(lv.id)).sort((a, b) => rank.get(a.id) - rank.get(b.id));
+    const rest = list.filter((lv) => !rank.has(lv.id));
+    list.splice(0, list.length, ...mine, ...rest);
+    return;
+  }
   const id = op.action === 'delete' ? op.id : op.level.id;
   const i = list.findIndex((lv) => lv.id === id);
   if (op.action === 'delete') {
@@ -121,7 +128,8 @@ async function pushOrigin() {
 // Порядок по ТЗ: git pull → запись файла → git add только этого файла → коммит → git push.
 // Историю не переписываем: pull — слиянием, без rebase и --force.
 async function changeLevels(op) {
-  if (!FILES[op.file] || !['put', 'delete'].includes(op.action)) return { ok: false, error: 'неверный запрос' };
+  if (!FILES[op.file] || !['put', 'delete', 'order'].includes(op.action)) return { ok: false, error: 'неверный запрос' };
+  if (op.action === 'order' && (op.file !== 'levels' || !Array.isArray(op.ids) || !op.ids.every((id) => typeof id === 'string'))) return { ok: false, error: 'неверный запрос' };
   if (op.action === 'put' && !isLevel(op.level)) return { ok: false, error: 'неверный уровень' };
   if (op.action === 'delete' && typeof op.id !== 'string') return { ok: false, error: 'неверный запрос' };
 
@@ -169,12 +177,17 @@ async function pendingLevels() {
     if (head.ok) old = LevelsFile.parse(head.out).levels;
   } catch (e) {}
   const key = (lv) => JSON.stringify(LevelsFile.normalize({ ...lv, id: '' }));
-  return readList('levels')
+  const cur = readList('levels');
+  const names = cur
     .filter((lv) => {
       const o = old.find((x) => (lv.id && x.id ? x.id === lv.id : x.name === lv.name));
       return !o || key(o) !== key(lv);
     })
     .map((lv) => lv.name);
+  const oldIds = old.map((lv) => lv.id).filter((id) => id && cur.some((lv) => lv.id === id));
+  const curIds = cur.map((lv) => lv.id).filter((id) => id && old.some((lv) => lv.id === id));
+  if (oldIds.join() !== curIds.join()) names.push('порядок уровней');
+  return names;
 }
 
 async function sendLevels() {
@@ -182,7 +195,8 @@ async function sendLevels() {
   const names = await pendingLevels();
   await git(['add', '--', LEVELS_REL], 10000);
   if (!(await git(['diff', '--cached', '--quiet', '--', LEVELS_REL], 10000)).ok) {
-    const msg = names.length === 1 ? `Редактор: записан уровень „${names[0]}“`
+    const msg = names.length === 0 ? 'Редактор: порядок уровней'
+      : names.length === 1 ? `Редактор: записан уровень „${names[0]}“`
       : `Редактор: записаны уровни (${names.length}): ${names.map((n) => '„' + n + '“').join(', ')}`;
     const commit = await git(['commit', '-m', msg, '--', LEVELS_REL], 15000);
     if (!commit.ok) return { ok: false, error: 'не удалось сделать коммит: ' + commit.err.trim(), pending: names };

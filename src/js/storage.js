@@ -92,6 +92,8 @@
     if (typeof lv.need === 'number' && lv.need >= 0) o.need = lv.need;
     if (Array.isArray(lv.quests)) o.quests = lv.quests.slice();
     if (lv.look) o.look = String(lv.look);
+    if (lv.status === 'verified' && typeof lv.solution === 'string' && lv.solution) o.status = 'verified';
+    if (typeof lv.solution === 'string' && lv.solution) o.solution = lv.solution;
     o.map = lv.map.map(String);
     return o;
   }
@@ -111,7 +113,8 @@
     apply(list, op);
     if (op.file === 'levels') {
       setLevels(list);
-      if (!pending.includes(op.level.name)) pending.push(op.level.name);
+      const label = op.level ? op.level.name : 'порядок уровней';
+      if (!pending.includes(label)) pending.push(label);
       ensureIds();
       localStorage.setItem('gamegg.pending', JSON.stringify(pending));
       localStorage.setItem(LS.levels, JSON.stringify(list));
@@ -122,6 +125,13 @@
   }
 
   function apply(list, op) {
+    if (op.action === 'order') {
+      const rank = new Map(op.ids.map((id, k) => [id, k]));
+      const mine = list.filter((lv) => rank.has(lv.id)).sort((a, b) => rank.get(a.id) - rank.get(b.id));
+      const rest = list.filter((lv) => !rank.has(lv.id));
+      list.splice(0, list.length, ...mine, ...rest);
+      return;
+    }
     const i = list.findIndex((lv) => lv.id === (op.id || (op.level && op.level.id)));
     if (op.action === 'delete') {
       if (i >= 0) list.splice(i, 1);
@@ -161,5 +171,6 @@
     saveDraft: (level) => change({ file: 'chernoviki', action: 'put', level: entry(level) }),
     deleteDraft: (id, name) => change({ file: 'chernoviki', action: 'delete', id, name }),
     record: (level) => change({ file: 'levels', action: 'put', level: entry(level) }),
+    saveOrder: (ids) => change({ file: 'levels', action: 'order', ids }),
   };
 })();

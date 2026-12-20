@@ -21,6 +21,8 @@
   let editor = null; // создаётся, когда загружены черновики
   let testLevel = null; // «Сыграть» из редактора: уровень-проба, прогресс не пишется
   let askOpen = false; // открыт вопрос редактора (Esc — «нет»)
+  const rec = new Replay.Recorder();
+  const DIR_LETTER = { up: 'U', down: 'D', left: 'L', right: 'R' };
 
   // Значки монетки и кристалла для панели — те же рисунки, что на поле.
   for (const [name, draw] of [['--iconCoin', Terrain.drawCoin], ['--iconGem', Terrain.drawGem], ['--iconStick', (g, x, y) => Terrain.drawStick(g, x, y, false, 0)]]) {
@@ -139,6 +141,7 @@
     platesKey = null;
     finished = false;
     endTimer = 0;
+    rec.reset();
     renderer.snap(state);
     showScreen('game');
     // в пробе вместо «Уровни» и «Меню» — одна кнопка «В редактор»
@@ -242,10 +245,12 @@
       const medal = Progress.medalFor(state);
       Sfx.win();
       if (medal && Sfx.medal) Sfx.medal(medal);
-      showOverlay(state.sandbox ? 'Пройдено!' : 'Ура!', winText() + medalLine(medal), [
-        ['В редактор', backToEditor],
-        ['Заново', restart],
-      ], medal);
+      autoVerify().then((line) => {
+        showOverlay(state.sandbox ? 'Пройдено!' : 'Ура!', winText() + medalLine(medal) + line, [
+          ['В редактор', backToEditor],
+          ['Заново', restart],
+        ], medal);
+      });
     } else {
       const medal = Progress.medalFor(state);
       Sfx.win();
@@ -264,6 +269,17 @@
         medal
       );
     }
+  }
+
+  async function autoVerify() {
+    const n = rec.count();
+    if (!n) return '';
+    const plan = rec.toString();
+    const r = Replay.run(testLevel, plan);
+    if (!r.won) return '\nЗапись не воспроизвелась без экрана — отметка «проходим» не поставлена. Пройди ещё раз.';
+    if (editor.verifiedNow()) return '\nУже отмечен проходимым.';
+    const res = await editor.markVerified(plan);
+    return res.ok ? '\nОтмечен проходимым.' : '\nОтметку сохранить не удалось.';
   }
 
   function winText() {
@@ -400,6 +416,7 @@
   function doUndo() {
     if (screen !== 'game') return;
     if (Game.undo(state)) {
+      rec.undo(Game.hasLitDynamite(state));
       platesKey = null;
       finished = false;
       endTimer = 0;
@@ -424,6 +441,7 @@
   function doAct(action) {
     if (action === 'place') {
       if (Game.place(state)) {
+        rec.add('c', Game.hasLitDynamite(state));
         Sfx.place();
         updateHud();
       }
@@ -431,12 +449,14 @@
     }
     const res = action === 'use' ? Game.act(state) : Game.tryMove(state, action);
     if (res.remote) {
+      rec.add('*', Game.hasLitDynamite(state));
       renderer.remotePressed();
       Sfx.beep();
       updateHud();
       return;
     }
     if (res.detonated) {
+      rec.add('!', Game.hasLitDynamite(state));
       Sfx.detonate();
       renderer.detonated(state);
       updateHud();
@@ -447,6 +467,7 @@
       if (Game.tileAt(state, state.hero.x + d.x, state.hero.y + d.y) === 'reed') Sfx.reeds();
     }
     if (res.moved) {
+      rec.add(DIR_LETTER[action], Game.hasLitDynamite(state));
       if (res.pushed) Sfx.push();
       else Sfx.step();
       const under = Game.tileAt(state, state.hero.x, state.hero.y);
@@ -552,6 +573,7 @@
       }
 
       const ev = Game.tick(state, dt);
+      rec.advance(dt);
       if (ev.drained.length) Sfx.drain();
       if (ev.rocks.length) Sfx.rock();
       if (ev.rolled.length) Sfx.cart();
