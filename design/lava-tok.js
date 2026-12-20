@@ -3,38 +3,54 @@
   const { S, OUT, blob, shadow, seeded, hash } = T0;
   T0.MARK.yellow = '#ffd23a';
 
-  function drawLava(g, px, py, t = 0, at, x = 0, y = 0) {
-    const isL = (c) => c === 'l';
-    const grd = g.createLinearGradient(px, py, px, py + S);
-    grd.addColorStop(0, '#ff7a1a');
-    grd.addColorStop(1, '#d43a0c');
-    g.fillStyle = grd;
-    g.fillRect(px, py, S, S);
-    const r = seeded(hash(x, y) % 1000 + 5);
-    for (let i = 0; i < 4; i++) {
-      const ph = r() * 6, wx = px + 3 + r() * (S - 10), wy = py + 5 + r() * (S - 10);
-      const dx = Math.sin(t * 0.9 + ph) * 2, dy = Math.cos(t * 1.3 + ph) * 1;
-      blob(g, wx + dx, wy + dy, 5 + r() * 3, 2, '#ffb02a');
-      blob(g, wx + dx + 1, wy + dy - 0.5, 2.5, 1, '#fff0a0');
+  function lavaSurface(g, px, py, t, pad) {
+    g.fillStyle = '#e4541a';
+    g.fillRect(px - pad, py - pad, S + pad * 2, S + pad * 2);
+    const G = 12;
+    const x0 = Math.floor((px - pad - 10) / G), x1 = Math.ceil((px + S + pad + 10) / G);
+    const y0 = Math.floor((py - pad - 10) / G), y1 = Math.ceil((py + S + pad + 10) / G);
+    for (let gy = y0; gy <= y1; gy++) for (let gx = x0; gx <= x1; gx++) {
+      const r = seeded(hash(gx + 500, gy + 500) % 9973 + 1);
+      const ph = r() * 6.28;
+      const wx = gx * G + r() * G + Math.sin(t * 0.7 + ph) * 3, wy = gy * G + r() * G + Math.cos(t * 0.5 + ph) * 2;
+      const kind = r();
+      if (kind < 0.45) {
+        blob(g, wx, wy, 7 + r() * 4, 3 + r() * 2, '#ff8a22');
+        blob(g, wx + 1, wy - 0.5, 4, 1.6, '#ffc23a');
+        if (r() < 0.5) blob(g, wx + 2, wy - 1, 1.8, 0.8, '#fff2b0');
+      } else if (kind < 0.62) {
+        blob(g, wx, wy, 5 + r() * 3, 2.4, '#c8340e');
+      }
     }
-    for (let i = 0; i < 2; i++) {
-      const cx = px + 7 + r() * (S - 14), cy = py + 7 + r() * (S - 14), rr = 3.5 + r() * 3;
-      const drift = Math.sin(t * 0.6 + i * 2 + r() * 6) * 1.5;
-      blob(g, cx + drift, cy, rr + 1.5, rr * 0.7 + 1.5, '#ff5a10');
-      blob(g, cx + drift, cy, rr, rr * 0.7, '#3a1a12');
-      blob(g, cx + drift - 1, cy - 1, rr * 0.5, rr * 0.3, '#5e2c1a');
-      g.strokeStyle = '#ff9a2a';
+    const C = 24;
+    const cx0 = Math.floor((px - pad - 14) / C), cx1 = Math.ceil((px + S + pad + 14) / C);
+    const cy0 = Math.floor((py - pad - 14) / C), cy1 = Math.ceil((py + S + pad + 14) / C);
+    for (let gy = cy0; gy <= cy1; gy++) for (let gx = cx0; gx <= cx1; gx++) {
+      const r = seeded(hash(gx + 900, gy + 900) % 9973 + 7);
+      if (r() > 0.42) continue;
+      const ph = r() * 6.28, rr = 5 + r() * 4;
+      const cx = gx * C + 4 + r() * (C - 8) + Math.sin(t * 0.35 + ph) * 3, cy = gy * C + 4 + r() * (C - 8) + Math.cos(t * 0.3 + ph) * 1.5;
+      blob(g, cx, cy, rr + 2.5, rr * 0.7 + 2.2, '#ff6a14');
+      blob(g, cx, cy + 0.5, rr + 0.8, rr * 0.7 + 0.8, OUT);
+      blob(g, cx, cy, rr, rr * 0.7, '#3e1c12');
+      blob(g, cx - rr * 0.25, cy - rr * 0.25, rr * 0.55, rr * 0.3, '#64301c');
+      g.strokeStyle = '#ffa030';
       g.lineWidth = 1;
       g.beginPath();
-      g.moveTo(cx + drift - rr * 0.6, cy);
-      g.lineTo(cx + drift, cy + 1);
-      g.lineTo(cx + drift + rr * 0.5, cy - 1);
+      g.moveTo(cx - rr * 0.7, cy + 0.5);
+      g.lineTo(cx - rr * 0.1, cy + 1.5);
+      g.lineTo(cx + rr * 0.2, cy - 1);
+      g.lineTo(cx + rr * 0.65, cy);
       g.stroke();
     }
-    for (let i = 0; i < 2; i++) {
-      const ph = (t * 0.55 + r()) % 1, bx = px + 8 + r() * (S - 16), by = py + 9 + r() * (S - 16);
+    const B = 18;
+    const bx0 = Math.floor(px / B), bx1 = Math.floor((px + S - 1) / B), by0 = Math.floor(py / B), by1 = Math.floor((py + S - 1) / B);
+    for (let gy = by0; gy <= by1; gy++) for (let gx = bx0; gx <= bx1; gx++) {
+      const r = seeded(hash(gx + 300, gy + 300) % 9973 + 3);
+      if (r() < 0.5) continue;
+      const ph = (t * 0.5 + r()) % 1, bx = gx * B + 4 + r() * (B - 8), by = gy * B + 4 + r() * (B - 8);
       if (ph < 0.82) {
-        const rad = 1 + ph * 4;
+        const rad = 1 + ph * 3.5;
         blob(g, bx, by, rad + 1, rad + 1, '#a8280a');
         blob(g, bx, by, rad, rad, '#ffc23a');
         blob(g, bx - rad * 0.35, by - rad * 0.35, rad * 0.35, rad * 0.35, '#fff6c8');
@@ -47,18 +63,52 @@
         }
       }
     }
-    if (!at) return;
-    const rim = (bx, by, bw, bh) => {
-      g.fillStyle = '#2a1610';
-      g.fillRect(bx, by, bw, bh);
-      g.fillStyle = '#5a3424';
-      for (let i = 0; i < (bw + bh) / 3; i++) g.fillRect(bx + r() * bw, by + r() * bh, 2, 1);
+  }
+
+  function drawLava(g, px, py, t = 0, at, x = 0, y = 0) {
+    const isL = (c) => c === 'l';
+    const n = at ? { l: isL(at(x - 1, y)), r: isL(at(x + 1, y)), u: isL(at(x, y - 1)), d: isL(at(x, y + 1)) } : { l: false, r: false, u: false, d: false };
+    const dg = (dx, dy) => (at ? isL(at(x + dx, y + dy)) : false);
+    const E = 8, R = 11;
+    const sx0 = px - (n.l ? E : 0), sy0 = py - (n.u ? E : 0), sx1 = px + S + (n.r ? E : 0), sy1 = py + S + (n.d ? E : 0);
+    const rad = [!n.u && !n.l ? R : 0, !n.u && !n.r ? R : 0, !n.d && !n.r ? R : 0, !n.d && !n.l ? R : 0];
+    const shape = (ins) => {
+      g.beginPath();
+      g.roundRect(sx0 + ins, sy0 + ins, sx1 - sx0 - ins * 2, sy1 - sy0 - ins * 2, rad.map((v) => Math.max(0, v - ins)));
     };
-    const glow = 'rgba(255,236,150,0.55)';
-    if (!isL(at(x, y - 1))) { rim(px, py, S, 4); g.fillStyle = glow; g.fillRect(px, py + 4, S, 2); }
-    if (!isL(at(x, y + 1))) { rim(px, py + S - 3, S, 3); g.fillStyle = glow; g.fillRect(px, py + S - 5, S, 2); }
-    if (!isL(at(x - 1, y))) { rim(px, py, 3, S); g.fillStyle = glow; g.fillRect(px + 3, py, 2, S); }
-    if (!isL(at(x + 1, y))) { rim(px + S - 3, py, 3, S); g.fillStyle = glow; g.fillRect(px + S - 5, py, 2, S); }
+    g.save();
+    g.beginPath();
+    g.rect(px, py, S, S);
+    g.clip();
+    shape(0);
+    g.fillStyle = '#2a1610';
+    g.fill();
+    g.save();
+    shape(3);
+    g.clip();
+    lavaSurface(g, px, py, t, 2);
+    g.restore();
+    shape(1.5); g.strokeStyle = OUT; g.lineWidth = 3; g.stroke();
+    shape(3); g.strokeStyle = '#5a3424'; g.lineWidth = 1.5; g.stroke();
+    shape(5); g.strokeStyle = 'rgba(255,236,150,0.6)'; g.lineWidth = 2.5; g.stroke();
+    const notch = (cx, cy, sa) => {
+      g.beginPath();
+      g.arc(cx, cy, 5, sa, sa + Math.PI / 2);
+      g.lineTo(cx, cy);
+      g.closePath();
+      g.fillStyle = '#2a1610';
+      g.fill();
+      g.beginPath();
+      g.arc(cx, cy, 5, sa, sa + Math.PI / 2);
+      g.strokeStyle = 'rgba(255,236,150,0.6)';
+      g.lineWidth = 2;
+      g.stroke();
+    };
+    if (n.u && n.l && !dg(-1, -1)) notch(px, py, 0);
+    if (n.u && n.r && !dg(1, -1)) notch(px + S, py, Math.PI / 2);
+    if (n.d && n.r && !dg(1, 1)) notch(px + S, py + S, Math.PI);
+    if (n.d && n.l && !dg(-1, 1)) notch(px, py + S, -Math.PI / 2);
+    g.restore();
   }
 
   function bolt(g, a, b, seed, amp) {
