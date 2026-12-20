@@ -99,6 +99,8 @@
     // hooks: { ask(title, text, yes, no) → Promise<bool>, play(level), exit() }
     constructor(hooks) {
       this.hooks = hooks;
+      this.filter = { chapter: '', section: '' };
+      this.checksOpen = true;
       this.map = [];
       this.undoStack = [];
       this.redoStack = [];
@@ -424,6 +426,15 @@
       for (const c of CHAPTERS) $('edChapter').add(new Option(c.dev ? c.name + ' (разработчик)' : c.name, c.name));
       for (const c of CHAPTERS.filter((x) => !x.dev)) $('edLook').add(new Option(c.name, c.name));
       for (const [v, t] of SECTION_NAMES) $('edSection').add(new Option(t, v));
+      $('edFilterSection').add(new Option('Все', ''));
+      for (const [v, t] of SECTION_NAMES) $('edFilterSection').add(new Option(t, v));
+      $('edFilterChapter').onchange = () => { this.filter.chapter = $('edFilterChapter').value; this.showDrafts(); };
+      $('edFilterSection').onchange = () => { this.filter.section = $('edFilterSection').value; this.showDrafts(); };
+      const fold = () => this.toggleChecks();
+      $('edChecksHead').onclick = fold;
+      $('edChecksHead').onkeydown = (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fold(); }
+      };
       $('edChapter').onchange = () => { this.metaChanged(); this.status(); };
       $('edSection').onchange = () => this.metaChanged();
       $('edLook').onchange = () => { this.dirty = true; };
@@ -658,13 +669,44 @@
     }
 
     // Списки «Мои черновики» и «Уровни игры» (записанные из редактора).
+    toggleChecks() {
+      this.checksOpen = !this.checksOpen;
+      this.applyChecksOpen();
+    }
+
+    applyChecksOpen() {
+      $('edChecks').hidden = !this.checksOpen;
+      $('edChecksHead').setAttribute('aria-expanded', String(this.checksOpen));
+      $('edChecksHead').firstChild.textContent = this.checksOpen ? '▾' : '▸';
+    }
+
+    fillFilterChapters() {
+      const box = $('edFilterChapter');
+      const dev = !!(window.Progress && Progress.dev);
+      const names = CHAPTERS.filter((c) => dev || !c.dev).map((c) => c.name);
+      if (this.filter.chapter && !names.includes(this.filter.chapter)) this.filter.chapter = '';
+      box.innerHTML = '';
+      box.add(new Option('Все', ''));
+      for (const n of names) box.add(new Option(n, n));
+      box.value = this.filter.chapter;
+      $('edFilterSection').value = this.filter.section;
+    }
+
+    draftPasses(lv) {
+      const f = this.filter;
+      if (f.chapter && lv.chapter !== f.chapter) return false;
+      if (f.section && (lv.section || 'main') !== f.section) return false;
+      return true;
+    }
+
     showDrafts() {
-      this.fillList($('edDrafts'), LevelStore.drafts(), 'draft');
+      this.fillList($('edDrafts'), LevelStore.drafts().filter((lv) => this.draftPasses(lv)), 'draft');
       this.fillList($('edLevels'), LevelStore.levels(), 'level');
     }
 
     fillList(box, list, kind) {
-      box.innerHTML = list.length ? '' : '<span class="empty">Пока пусто</span>';
+      const filtered = kind === 'draft' && (this.filter.chapter || this.filter.section);
+      box.innerHTML = list.length ? '' : `<span class="empty">${filtered ? 'Нет подходящих' : 'Пока пусто'}</span>`;
       for (const lv of list) {
         const d = document.createElement('div');
         const open = this.mode && this.mode.kind === kind && this.mode.id === lv.id;
@@ -805,6 +847,8 @@
 
     show() {
       this.visible = true;
+      this.fillFilterChapters();
+      this.applyChecksOpen();
       this.showDrafts();
       this.showPending();
       this.layout();

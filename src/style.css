@@ -629,6 +629,14 @@ body.edBusy #editorScreen .edBtn, body.edBusy #edExit { pointer-events: none; op
 .edSizeRow .edField { padding: 4px 3px; }
 .edSizeRow input::-webkit-inner-spin-button { display: none; }
 .edDraftsPanel { min-height: 70px; }
+.edFold { cursor: pointer; user-select: none; display: flex; align-items: center; gap: 5px; }
+.edFold:hover { filter: brightness(1.15); }
+.edFold:focus-visible { outline: 2px solid #ffcf4a; outline-offset: 2px; }
+.edFold i { font-style: normal; width: 12px; text-align: center; color: #ffe08a; }
+#editorScreen #edChecks[hidden] { display: none; }
+.edFilters { display: flex; gap: 5px; margin-bottom: 5px; }
+.edFilters label { flex: 1; min-width: 0; margin: 0; }
+.edFilters .edField { margin-top: 2px; padding: 3px 3px; font-size: 12px; }
 #edChecks { list-style: none; margin: 0; padding: 0; font-size: 11.5px; }
 #edChecks li { display: flex; align-items: center; gap: 6px; padding: 1px 0; }
 #edChecks .m {
@@ -649,7 +657,7 @@ body.edBusy #editorScreen .edBtn, body.edBusy #edExit { pointer-events: none; op
 .edButtons { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .edButtons .wide { grid-column: span 2; }
 .edDraftsPanel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.edList { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+.edList { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
 .edList .empty { font-weight: normal; color: #d8c090; }
 .edDraft.open { outline: 2px solid #ffcf4a; }
 .edDraft {
@@ -701,19 +709,20 @@ body.edBusy #editorScreen .edBtn, body.edBusy #edExit { pointer-events: none; op
 #edSidebar .edList { flex: none; height: 150px; }
 #edChecks { display: grid; grid-template-columns: 1fr; }
 #edChecks li { padding: 0; line-height: 15px; }
-#edSidebar::-webkit-scrollbar, .edList::-webkit-scrollbar { width: 12px; }
-#edSidebar::-webkit-scrollbar-track, .edList::-webkit-scrollbar-track {
+#edSidebar::-webkit-scrollbar, .edList::-webkit-scrollbar, #edPalette::-webkit-scrollbar, #edScroll::-webkit-scrollbar { width: 12px; height: 12px; }
+#edSidebar::-webkit-scrollbar-corner, .edList::-webkit-scrollbar-corner, #edPalette::-webkit-scrollbar-corner, #edScroll::-webkit-scrollbar-corner { background: transparent; }
+#edSidebar::-webkit-scrollbar-track, .edList::-webkit-scrollbar-track, #edPalette::-webkit-scrollbar-track, #edScroll::-webkit-scrollbar-track {
   background: #2e1a0a;
   border-radius: 6px;
   box-shadow: inset 0 2px 4px rgba(0,0,0,.7);
 }
-#edSidebar::-webkit-scrollbar-thumb, .edList::-webkit-scrollbar-thumb {
+#edSidebar::-webkit-scrollbar-thumb, .edList::-webkit-scrollbar-thumb, #edPalette::-webkit-scrollbar-thumb, #edScroll::-webkit-scrollbar-thumb {
   background: repeating-linear-gradient(0deg, #b07a3e 0 3px, #9a6430 3px 5px), #a86f36;
   border: 2px solid #1e140c;
   border-radius: 6px;
   box-shadow: inset 0 1px 0 rgba(255,220,160,.5);
 }
-#edSidebar::-webkit-scrollbar-thumb:hover, .edList::-webkit-scrollbar-thumb:hover { filter: brightness(1.2); background-color: #c88a48; }
+#edSidebar::-webkit-scrollbar-thumb:hover, .edList::-webkit-scrollbar-thumb:hover, #edPalette::-webkit-scrollbar-thumb:hover, #edScroll::-webkit-scrollbar-thumb:hover { filter: brightness(1.2); background-color: #c88a48; }
 .lvlEdit {
   position: absolute;
   left: -4px;
