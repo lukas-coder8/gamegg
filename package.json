@@ -1,6 +1,6 @@
 {
   "name": "gamegg",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "description": "Головоломка: освободи друзей из клеток с помощью динамита",
   "main": "main.js",
   "private": true,
