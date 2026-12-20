@@ -1,0 +1,20 @@
+const { execFileSync } = require('child_process');
+const fs = require('fs');
+const path = require('path');
+
+const root = path.join(__dirname, '..');
+const run = (cmd, args) => execFileSync(cmd, args, { cwd: root, stdio: 'inherit', shell: process.platform === 'win32' });
+run('git', ['pull', '--no-rebase', '--no-edit']);
+const file = path.join(root, 'package.json');
+const pkg = JSON.parse(fs.readFileSync(file, 'utf8'));
+const part = process.argv[2] || 'patch';
+const v = pkg.version.split('.').map(Number);
+if (part === 'major') { v[0]++; v[1] = 0; v[2] = 0; } else if (part === 'minor') { v[1]++; v[2] = 0; } else v[2]++;
+pkg.version = v.join('.');
+fs.writeFileSync(file, JSON.stringify(pkg, null, 2) + '\n');
+run('git', ['add', 'package.json']);
+run('git', ['commit', '-m', `Выпуск ${pkg.version}`]);
+run('git', ['tag', 'v' + pkg.version]);
+run('git', ['push']);
+run('git', ['push', 'origin', 'v' + pkg.version]);
+console.log(`Версия ${pkg.version} отправлена. Exe соберёт GitHub за ~5 минут: вкладка Actions, потом Releases.`);

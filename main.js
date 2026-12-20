@@ -299,6 +299,7 @@ function queued(fn) {
 const cacheFile = () => path.join(app.getPath('userData'), 'levels-cache.json');
 
 function bundledVersion() {
+  if (!app.isPackaged) return null;
   try {
     const info = JSON.parse(fs.readFileSync(path.join(__dirname, 'build-info.json'), 'utf8'));
     if (info && info.levelsDate) return { date: info.levelsDate, sha: info.levelsSha || '' };
@@ -346,7 +347,51 @@ function usable(text) {
 
 const later = (a, b) => (a && (!b || Date.parse(a.date) > Date.parse(b.date)) ? a : null);
 
+function updateApp(status) {
+  if (!app.isPackaged) return Promise.resolve(false);
+  let autoUpdater;
+  try {
+    ({ autoUpdater } = require('electron-updater'));
+  } catch (e) {
+    return Promise.resolve(false);
+  }
+  autoUpdater.autoDownload = false;
+  autoUpdater.autoInstallOnAppQuit = true;
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (v) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      resolve(v);
+    };
+    const timer = setTimeout(() => finish(false), 5000);
+    autoUpdater.once('update-not-available', () => finish(false));
+    autoUpdater.once('error', (e) => {
+      console.warn('Обновление игры пропущено:', e && e.message);
+      finish(false);
+    });
+    autoUpdater.once('update-available', (info) => {
+      clearTimeout(timer);
+      status('Скачиваем новую версию ' + info.version);
+      autoUpdater.on('download-progress', (p) => status(`Скачиваем новую версию ${info.version}: ${Math.round(p.percent)}%`));
+      autoUpdater.once('update-downloaded', () => {
+        status('Устанавливаем новую версию');
+        setTimeout(() => autoUpdater.quitAndInstall(true, true), 600);
+        done = true;
+        resolve(true);
+      });
+      autoUpdater.downloadUpdate().catch((e) => {
+        console.warn('Не скачалось обновление игры:', e && e.message);
+        finish(false);
+      });
+    });
+    autoUpdater.checkForUpdates().catch(() => finish(false));
+  });
+}
+
 async function bootPlayer(status) {
+  if (await updateApp(status)) return { mode: 'player', restarting: true };
   const bundled = bundledVersion() || (await bundledFromGit()) || { sha: '', date: '1970-01-01T00:00:00Z' };
   let cache = readCache();
   const result = { mode: 'player', updated: false, offline: false, needApp: false };

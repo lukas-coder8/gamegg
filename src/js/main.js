@@ -657,6 +657,7 @@
   Loading.start();
   const boot = window.GameApp ? window.GameApp.boot((text) => Loading.status(text)).catch(() => null) : Promise.resolve(null);
   boot.then((b) => {
+    if (b && b.restarting) return new Promise(() => {});
     if (b && b.levels && b.chapters) {
       CHAPTERS.splice(0, CHAPTERS.length, ...b.chapters);
       LEVELS.splice(0, LEVELS.length, ...b.levels);

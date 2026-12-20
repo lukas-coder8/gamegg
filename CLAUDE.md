@@ -94,6 +94,13 @@
     новее, чем вшитый (дата из `build-info.json` или git) и кэш, — скачивается в `userData/levels-cache.json`; без сети — кэш или вшитый.
     `window.LEVELS_FORMAT` в `levels.js` (`LevelsFile.FORMAT`): если скачанный формат новее — не берётся, «Нужна новая версия игры».
     Новые поля или символы, которые старая игра не поймёт, — поднять `FORMAT`.
+- Сборка exe (`electron-builder`, настройки — `build` в `package.json`): установщик NSIS `gamegg-setup-<версия>.exe`, в exe — `main.js`, `preload.js`, `src/`,
+  `tools/levels-file.js`, `build-info.json` (дата и коммит встроенных уровней, пишет `scripts/build-info.js`, в git не хранится).
+  Выпуск: `npm run new-version` (patch; `-- minor`/`-- major`) — поднимает версию, коммит, тег `vX.Y.Z`, push; GitHub Actions (`.github/workflows/release.yml`, Windows)
+  собирает и выкладывает в Releases. Локально: `npm run dist` (только на Windows; на Linux нужен wine).
+  Обновление exe (`updateApp` в `main.js`, `electron-updater`, только у игрока и только в собранном exe): на экране загрузки проверка Releases (5 с),
+  есть новее — скачивает с процентами и перезапускается установщиком. Новая механика или поднятый `FORMAT` → выпустить новую версию.
+  Ключ разработчика рядом с exe работает только с `repo` (путь к рабочей копии), иначе exe — режим игрока.
 - Редактор уровней (ТЗ — `design/TZ-redaktor.md`): вход — нажать на надпись «ТНТ» на рубильнике в главном меню
   (это пасхалка: ни подсветки, ни смены курсора).
   Кнопка «+» у главы — новая глава (`LevelStore.addChapter` → `levels:chapter` в `main.js`): пишется в `CHAPTERS` в `levels.js` (приставка id — транслит названия),

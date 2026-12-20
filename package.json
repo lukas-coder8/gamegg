@@ -1,6 +1,6 @@
 {
   "name": "gamegg",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Головоломка: освободи друзей из клеток с помощью динамита",
   "main": "main.js",
   "private": true,
@@ -8,9 +8,63 @@
     "start": "electron .",
     "check": "node --max-old-space-size=4096 tools/check-levels.js",
     "serve": "node tools/serve.js",
-    "postinstall": "node scripts/ensure-electron.js"
+    "postinstall": "node scripts/ensure-electron.js",
+    "build-info": "node scripts/build-info.js",
+    "dist": "node scripts/build-info.js && electron-builder --win --publish never",
+    "release": "node scripts/build-info.js && electron-builder --win --publish always",
+    "new-version": "node scripts/new-version.js"
   },
   "devDependencies": {
-    "electron": "^38.0.0"
+    "electron": "^38.0.0",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "author": "lukas-coder8",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lukas-coder8/gamegg.git"
+  },
+  "build": {
+    "appId": "com.lukascoder8.gamegg",
+    "productName": "Лохматый подрыв",
+    "executableName": "gamegg",
+    "artifactName": "gamegg-setup-${version}.${ext}",
+    "files": [
+      "main.js",
+      "preload.js",
+      "build-info.json",
+      "src/**/*",
+      "tools/levels-file.js",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "shortcutName": "Лохматый подрыв"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "lukas-coder8",
+        "repo": "gamegg",
+        "releaseType": "release"
+      }
+    ]
   }
 }
