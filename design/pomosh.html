@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Макет: помощь — Лохматый подрыв</title>
+<link rel="stylesheet" href="../src/style.css">
+<style>
+  html, body { overflow: auto; height: auto; }
+  body { padding: 20px; background: #120a04; color: #e8d2a0; font: 15px "Trebuchet MS", Verdana, sans-serif; }
+  .st { position: relative; width: 960px; height: 720px; overflow: hidden; border: 3px solid #000; background: var(--darkwood); }
+  #overlay { position: absolute; }
+  .bigMessage.help { width: 780px; padding: 24px 40px 34px; }
+  .helpGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 10px 0 14px; }
+  .hCard { background: rgba(255,244,214,0.92); border: 2px solid #5a3410; border-radius: 8px; padding: 8px 8px 9px;
+    box-shadow: inset 0 2px 6px rgba(120,70,20,0.35), 0 3px 0 rgba(0,0,0,.35); display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .hCard canvas { width: 196px; height: 98px; border: 2px solid #2a1404; border-radius: 5px; display: block; }
+  .hCard p { margin: 0; font: bold 15px "Trebuchet MS", Verdana, sans-serif; color: #2a1404; line-height: 1.2; text-align: center; }
+  .hCard p b { color: #b03010; }
+  .hRow { display: flex; justify-content: center; align-items: stretch; gap: 12px; margin-bottom: 18px; }
+  .hBox { background: rgba(255,244,214,0.92); border: 2px solid #5a3410; border-radius: 8px; padding: 6px 12px; display: flex; align-items: center; gap: 12px;
+    box-shadow: inset 0 2px 6px rgba(120,70,20,0.35), 0 3px 0 rgba(0,0,0,.35); }
+  .medal { display: flex; align-items: center; gap: 4px; font: bold 13px "Trebuchet MS"; color: #2a1404; }
+  .medal canvas { width: 24px; height: 32px; }
+  .keys { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font: bold 13px "Trebuchet MS"; color: #2a1404; }
+  kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin-right: 3px; border: 2px solid #2a1404; border-bottom-width: 4px; border-radius: 5px;
+    background: #fff8e4; font: 900 12px "Arial Black", Arial; color: #2a1404; text-align: center; }
+</style>
+</head>
+<body>
+<p>Макет экрана «Как играть»: шесть карточек «картинка + одна строка», под ними медали и клавиши. Картинки рисуются кодом из игры.</p>
+<div class="st">
+  <div id="overlay">
+    <div class="bigMessage help">
+      <div id="overlayTitle">Как играть</div>
+      <div class="helpGrid" id="grid"></div>
+      <div class="hRow">
+        <div class="hBox" id="medals"></div>
+        <div class="hBox keys">
+          <span><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> ходить</span>
+          <span><kbd>Z</kbd> отмена</span><span><kbd>R</kbd> заново</span><span><kbd>M</kbd> звук</span>
+        </div>
+      </div>
+      <div class="overlayButtons"><button class="plankBtn" id="ok">Понятно</button></div>
+    </div>
+  </div>
+</div>
+
+<script src="../src/js/sprites.js"></script>
+<script src="../src/js/ui.js"></script>
+<script src="../src/js/terrain.js"></script>
+<script>
+(function () {
+  UI.installTextures();
+  const T = Terrain, S = T.S;
+  const CARDS = [
+    [['..,,,,', '..fGf,', '..f1f,'], 'Освободи <b>всех друзей</b> из клеток', null],
+    [['......', '.@d.G1', '......'], 'Толкай шашку <b>вплотную</b> к решётке', null],
+    [['......', '.@T...', '......'], '<b>Пробел</b> у ящика ТНТ — взрываются все шашки', 'space'],
+    [['......', '..d...', '......'], 'Взрыв бьёт <b>крестом</b> — не стой рядом', 'cross'],
+    [['......', '.%_#..', '......'], 'Кирпич ломается, <b>камень</b> — нет', null],
+    [['......', '.$.o..', '......'], 'Монетки и кристаллы — для <b>медалей</b>', null],
+  ];
+  const grid = document.getElementById('grid');
+  for (const [map, text, extra] of CARDS) {
+    const card = document.createElement('div');
+    card.className = 'hCard';
+    const cv = T.canvas(S * 6, S * 3);
+    T.render(cv, map, { chapter: 0, ground: map.map((r) => r.replace(/[^,]/g, '.').replace(/[f1]/g, ',')) });
+    const g = cv.getContext('2d');
+    if (extra === 'cross') {
+      for (const [x, y] of [[2, 0], [1, 1], [2, 1], [3, 1], [2, 2]]) { g.fillStyle = 'rgba(255,120,20,0.5)'; g.fillRect(x * S, y * S, S, S); }
+      g.strokeStyle = 'rgba(30,20,10,0.85)'; g.lineWidth = 3;
+      for (const [x, y] of [[1, 0], [3, 0], [1, 2], [3, 2]]) {
+        g.beginPath(); g.moveTo(x * S + 10, y * S + 10); g.lineTo(x * S + S - 10, y * S + S - 10);
+        g.moveTo(x * S + S - 10, y * S + 10); g.lineTo(x * S + 10, y * S + S - 10); g.stroke();
+      }
+    }
+    if (extra === 'space') {
+      const x = S * 3.3, y = S * 1.05, w = S * 2.3, h = S * 0.9;
+      g.fillStyle = '#1e140c'; g.beginPath(); g.roundRect(x, y, w, h + 4, 6); g.fill();
+      g.fillStyle = '#fff8e4'; g.beginPath(); g.roundRect(x + 2, y + 2, w - 4, h - 4, 5); g.fill();
+      g.fillStyle = '#1e140c'; g.font = '900 15px "Arial Black", Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('ПРОБЕЛ', x + w / 2, y + h / 2);
+    }
+    card.appendChild(cv);
+    card.insertAdjacentHTML('beforeend', `<p>${text}</p>`);
+    grid.appendChild(card);
+  }
+  const medals = document.getElementById('medals');
+  [['друзья'], ['+ монетки или кристаллы'], ['всё вместе']].forEach(([t], i) => {
+    const c = T.canvas(60, 80);
+    UI.drawMedal(c.getContext('2d'), 30, 52, 24, i + 1);
+    const m = document.createElement('span');
+    m.className = 'medal';
+    m.appendChild(c);
+    m.append(t);
+    medals.appendChild(m);
+  });
+})();
+</script>
+</body>
+</html>
