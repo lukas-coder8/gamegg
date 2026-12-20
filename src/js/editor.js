@@ -18,8 +18,10 @@
       ['q', 'Полое бревно', 'В течении: герой выпрыгивает на берег, бревно уплывает и становится мостиком.'],
     ]],
     ['Земля и стены', [
-      ['.', 'Тропинка', 'Тут ходит герой. Повторный щелчок любым элементом тоже ставит тропинку.'],
-      [',', 'Трава', 'Нижний слой: на траву можно ставить любой элемент. Повторный щелчок или правая кнопка — убрать траву.'],
+      ['.', 'Тропинка', 'Нижний слой: меняет землю под клеткой, что стоит в клетке — остаётся. Убрать предмет — ластик или правая кнопка с протяжкой.'],
+      [',', 'Трава', 'Нижний слой: что стоит в клетке, остаётся. Повторный щелчок — снова тропинка.'],
+      [':', 'Пол тюрьмы', 'Нижний слой, тёмно-синий, как в Ночной тюрьме. Что стоит в клетке, остаётся.'],
+      ['=', 'Земля карьера', 'Нижний слой, оранжевая, как в Карьере. Что стоит в клетке, остаётся.'],
       ['H', 'Изгородь', 'Стена. Соседние клетки сливаются в один массив.'],
       ['W', 'Вода', 'Не пройти. Шашка в воде тонет, бревно становится мостиком.'],
       ['Y', 'Куст', 'Стена-украшение на одну клетку.'],
@@ -85,6 +87,7 @@
   const INFO = {};
   const isFriend = (c) => c >= '1' && c <= '9';
   // «Тот же элемент»: любой друг считается одним элементом.
+  const GROUND_BRUSH = '.,:=';
   const same = (a, b) => a === b || (isFriend(a) && isFriend(b));
   const IMPORTANT = (c) => c === '@' || c === 'T' || c === 'A' || isFriend(c);
 
@@ -187,7 +190,7 @@
       const sp = Game.splitGround(rows, ground);
       const w = Math.max(...rows.map((r) => r.length));
       this.map = sp.map.map((r) => Array.from({ length: w }, (_, x) => r[x] || '.'));
-      this.ground = this.map.map((r, y) => r.map((_, x) => (sp.ground && sp.ground[y][x] === ',' ? ',' : '.')));
+      this.ground = this.map.map((r, y) => r.map((_, x) => (sp.ground && GROUND_BRUSH.includes(sp.ground[y][x]) ? sp.ground[y][x] : '.')));
       this.changed(true);
     }
     blank(w = NEW_W, h = NEW_H) {
@@ -219,11 +222,12 @@
 
     put(x, y, ch) {
       if (ch === '~') {
-        if (this.map[y][x] !== '.') return this.put(x, y, '.');
+        if (this.map[y][x] !== '.') return this.put(x, y, '!');
         return this.put(x, y, ';');
       }
-      if (ch === ',' || ch === ';') {
-        const v = ch === ',' ? ',' : '.';
+      if (ch === '!') ch = '.';
+      else if (GROUND_BRUSH.includes(ch) || ch === ';') {
+        const v = ch === ';' ? '.' : ch;
         if (this.ground[y][x] === v) return;
         this.ground[y][x] = v;
         return this.changed();
@@ -238,15 +242,16 @@
     }
 
     fill(x, y, ch) {
-      if (ch === '~') ch = this.map[y][x] === '.' ? ';' : '.';
-      if (ch === ',' || ch === ';') {
-        const v = ch === ',' ? ',' : '.';
-        const gf = this.ground[y][x], mf = this.map[y][x];
+      if (ch === '~') ch = this.map[y][x] === '.' ? ';' : '!';
+      if (ch === '!') ch = '.';
+      else if (GROUND_BRUSH.includes(ch) || ch === ';') {
+        const v = ch === ';' ? '.' : ch;
+        const gf = this.ground[y][x];
         if (gf === v) return;
         const st = [[x, y]];
         while (st.length) {
           const [a, b] = st.pop();
-          if (a < 0 || b < 0 || a >= this.w || b >= this.h || this.ground[b][a] !== gf || this.map[b][a] !== mf) continue;
+          if (a < 0 || b < 0 || a >= this.w || b >= this.h || this.ground[b][a] !== gf) continue;
           this.ground[b][a] = v;
           st.push([a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]);
         }
@@ -418,9 +423,9 @@
         if (e.button !== 0) return;
         let ch = this.brush;
         if (this.tool === 'erase') ch = '~';
-        else if (ch === ',') {
-          if (this.ground[c.y][c.x] === ',') ch = ';';
-        } else if (same(this.map[c.y][c.x], this.brush)) ch = '.';
+        else if (GROUND_BRUSH.includes(ch)) {
+          if (ch !== '.' && this.ground[c.y][c.x] === ch) ch = ';';
+        } else if (same(this.map[c.y][c.x], this.brush)) ch = '!';
         this.remember();
         if (this.tool === 'fill') {
           this.fill(c.x, c.y, ch);
@@ -564,7 +569,7 @@
       const dev = this.isDevChapter();
       const section = dev ? 'main' : $('edSection').value;
       const lv = { name: $('edName').value.trim() || 'Без названия', chapter: $('edChapter').value, map: this.rows() };
-      if (this.groundRows().some((r) => r.includes(','))) lv.ground = this.groundRows();
+      if (this.groundRows().some((r) => /[^.]/.test(r))) lv.ground = this.groundRows();
       if (this.levelId) lv.id = this.levelId;
       if (section !== 'main') lv.section = section;
       if (section === 'tutorial' && $('edSandbox').checked) lv.sandbox = true;
@@ -1245,6 +1250,12 @@
   function icon(ch) {
     const big = Terrain.canvas(S * 3, S * 3);
     const wet = 'KurIJMNhDq'.includes(ch);
+    if (GROUND_BRUSH.includes(ch)) {
+      Terrain.render(big, ['...', '...', '...'], { chapter: 0, ground: [ch.repeat(3), ch.repeat(3), ch.repeat(3)] });
+      const ic0 = Terrain.canvas(S * 1.5, S * 1.5);
+      ic0.getContext('2d').drawImage(big, S * 0.75, S * 0.75, S * 1.5, S * 1.5, 0, 0, ic0.width, ic0.height);
+      return ic0;
+    }
     const rows = ch === '2' ? ['HHH', 'H2H', '...'] : wet ? ['WWW', 'W' + ch + 'W', 'WWW'] : ['...', '.' + ch + '.', '...'];
     Terrain.render(big, rows, { chapter: 'wSmROi0FZUVex'.includes(ch) ? (('wexiFZUV'.includes(ch)) ? 2 : 1) : 0 });
     const ic = Terrain.canvas(S * 1.5, S * 1.5);

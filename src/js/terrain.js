@@ -99,16 +99,19 @@
     // 1. Пол: тропинка и трава
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const c = at(x, y), px = x * S, py = y * S;
-      const gr = opts.ground ? (PATH.includes(c) || GRASS.includes(c) || c === 'H') && (opts.ground[y] || '')[x] === ',' : GRASS.includes(c);
-      if (!gr && (PATH.includes(c) || GRASS.includes(c) || c === 'H')) {
-        g.fillStyle = P.path[0];
+      const gch = opts.ground ? (opts.ground[y] || '')[x] || '.' : GRASS.includes(c) ? ',' : '.';
+      const floorish = PATH.includes(c) || GRASS.includes(c) || c === 'H';
+      const gr = floorish && gch === ',';
+      if (!gr && floorish) {
+        const pp = gch === ':' ? PALETTES[2].path : gch === '=' ? PALETTES[1].path : P.path;
+        g.fillStyle = pp[0];
         g.fillRect(px, py, S, S);
         const rr = seeded(hash(x, y) % 1000);
-        for (let i = 0; i < 9; i++) blob(g, px + rr() * S, py + rr() * S, 2 + rr() * 4, 1 + rr() * 2, rr() < 0.5 ? P.path[1] : P.path[2]);
+        for (let i = 0; i < 9; i++) blob(g, px + rr() * S, py + rr() * S, 2 + rr() * 4, 1 + rr() * 2, rr() < 0.5 ? pp[1] : pp[2]);
         for (let i = 0; i < 4; i++) {
           const sx = px + rr() * S, sy = py + rr() * S;
-          blob(g, sx, sy, 1.6, 1.2, P.path[3]);
-          g.fillStyle = P.path[4];
+          blob(g, sx, sy, 1.6, 1.2, pp[3]);
+          g.fillStyle = pp[4];
           g.fillRect(sx - 1, sy - 1, 1, 1);
         }
       } else if (gr) {

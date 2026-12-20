@@ -129,12 +129,13 @@
   };
 
   const GROUND_LEGACY = ',123456789fGX';
+  const GROUNDS = '.,:=';
   function splitGround(map, ground) {
     const rows = map.map(String);
     const w = Math.max(...rows.map((r) => r.length));
     if (isClassic(rows)) return { map: rows, ground: null };
     const g = rows.map((r, y) => Array.from({ length: w }, (_, x) => {
-      if (ground && ground[y] && ground[y][x] === ',') return ',';
+      if (ground && ground[y] && GROUNDS.includes(ground[y][x])) return ground[y][x];
       return !ground && GROUND_LEGACY.includes(r[x] || '') ? ',' : '.';
     }).join(''));
     const m = rows.map((r) => r.replace(/,/g, '.'));
@@ -934,6 +935,7 @@
     LANTERN_MOVES,
     createState,
     splitGround,
+    GROUNDS,
     tileAt,
     objectAt,
     heroCanStand,
