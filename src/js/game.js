@@ -639,11 +639,13 @@
 
   function place(s, dirName) {
     if (dirName) s.hero.dir = dirName;
-    const d = DIRS[s.hero.dir];
-    const x = s.hero.x + d.x;
-    const y = s.hero.y + d.y;
-    if (s.sticks <= 0 || s.lost || !isWalkableTile(s, x, y) || objectAt(s, x, y)) return false;
-    if (s.items.some((i) => i.x === x && i.y === y)) return false;
+    if (s.sticks <= 0 || s.lost) return false;
+    const free = (x, y) => isWalkableTile(s, x, y) && !objectAt(s, x, y) && !s.items.some((i) => i.x === x && i.y === y);
+    const order = dirName ? [dirName] : [s.hero.dir, ...Object.keys(DIRS).filter((k) => k !== s.hero.dir)];
+    const dn = order.find((k) => free(s.hero.x + DIRS[k].x, s.hero.y + DIRS[k].y));
+    if (!dn) return false;
+    const x = s.hero.x + DIRS[dn].x;
+    const y = s.hero.y + DIRS[dn].y;
     saveHistory(s);
     s.sticks--;
     const o = { id: s.nextId++, type: 'single', x, y };
