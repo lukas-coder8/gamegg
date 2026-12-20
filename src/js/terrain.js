@@ -222,7 +222,10 @@
       else if (c === '_') drawRubble(g, px, py, sd);
       else if (c === 'R' || c === 'm') drawRails(g, px, py, at, x, y);
       else if (c === 'O') drawScree(g, px, py, sd);
-      else if (c === 'w' || c === 'e' || c === 'n') drawPrisonWall(g, px, py, 'wen'.indexOf(c), sd);
+      else if (c === 'w' || c === 'e' || c === 'n') {
+        const pw = (ch) => ch === 'w' || ch === 'e';
+        drawPrisonWall(g, px, py, 'wen'.indexOf(c), sd, c === 'n' ? null : { x, y, l: pw(at(x - 1, y)), r: pw(at(x + 1, y)), u: pw(at(x, y - 1)), d: pw(at(x, y + 1)) });
+      }
       else if (c === '0') drawBoulder(g, px, py, sd);
       else if (c === 'Z') drawSpot(g, px, py, 'down');
     }
@@ -592,7 +595,7 @@
     blob(g, x, py + 22, 5, 4, OUT); blob(g, x, py + 22, 3.5, 3, '#d8b070');
   }
 
-  function drawPrisonWall(g, x, y, stage, seed) {
+  function drawPrisonWall(g, x, y, stage, seed, nb) {
     const WP = PAL.stone;
     const r = rnd(seed);
     if (stage === 2) {
@@ -609,6 +612,7 @@
     for (let j = 0; j < 3; j++) for (let k = -1; k < 2; k++) {
       const bx = x + k * 18 + (j % 2 ? 9 : 0), by = y + j * 12, x0 = Math.max(x, bx + 1), x1 = Math.min(x + S, bx + 17);
       if (x1 <= x0) continue;
+      const r = nb ? rnd(hash(nb.x * 2 + k + 500, nb.y * 3 + j) % 99991 + 1) : rnd(seed + j * 7 + k);
       g.fillStyle = WP[0]; g.fillRect(x0, by + 1, x1 - x0, 10);
       g.fillStyle = WP[1]; g.fillRect(x0, by + 1, x1 - x0, 2);
       g.fillStyle = WP[2]; g.fillRect(x0, by + 8, x1 - x0, 3);
@@ -624,7 +628,12 @@
       g.moveTo(x + 12, y + 17); g.lineTo(x + 4, y + 14); g.stroke();
       blob(g, x + 8, y + 33, 3, 2, WP[0]); blob(g, x + 27, y + 34, 2, 1.5, WP[0]);
     }
-    g.strokeStyle = OUT; g.lineWidth = 2; g.strokeRect(x + 1, y + 1, S - 2, S - 2);
+    g.fillStyle = OUT;
+    if (!nb || !nb.u) g.fillRect(x, y, S, 2);
+    if (!nb || !nb.d) g.fillRect(x, y + S - 2, S, 2);
+    if (!nb || !nb.l) g.fillRect(x, y, 2, S);
+    if (!nb || !nb.r) g.fillRect(x + S - 2, y, 2, S);
+    if (nb && !nb.u) { g.fillStyle = 'rgba(220,230,255,0.25)'; g.fillRect(x + (nb.l ? 0 : 2), y + 2, S - (nb.l ? 0 : 2) - (nb.r ? 0 : 2), 2); }
   }
   function drawStick(g, x, y, lit, t) {
     blob(g, x + 18, y + 30, 9, 3, 'rgba(0,0,0,0.35)');
