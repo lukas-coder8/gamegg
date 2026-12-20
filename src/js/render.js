@@ -509,12 +509,13 @@
           const tile = state.tiles[y][x];
           const px = ox + x * T;
           const py = oy + y * T;
-          if (tile === 'plate' || tile === 'plateB' || tile === 'plateY') {
-            inCell36(g, px, py, (gg) => Terrain.drawPlate(gg, 0, 0, loads.get(x + ',' + y) || 0, t, tile === 'plate' ? 'red' : tile === 'plateB' ? 'blue' : 'yellow'));
-          } else if (tile === 'wire' || tile === 'lava') {
-            const ch = (xx, yy) => { const tt = Game.tileAt(state, xx, yy); return tt === 'wire' ? 'C' : tt === 'lava' ? 'l' : '.'; };
-            if (tile === 'wire') {
-              const on = Game.wireOn(state);
+          if (Game.PLATE_COLOR[tile]) {
+            inCell36(g, px, py, (gg) => Terrain.drawPlate(gg, 0, 0, loads.get(x + ',' + y) || 0, t, Game.PLATE_COLOR[tile]));
+          } else if (Game.WIRE_KIND[tile] || tile === 'lava') {
+            const WC = { wire: 'C', wire2: '(', wire3: '[' };
+            const ch = (xx, yy) => { const tt = Game.tileAt(state, xx, yy); return WC[tt] || (tt === 'lava' ? 'l' : '.'); };
+            if (Game.WIRE_KIND[tile]) {
+              const on = Game.wireOn(state, Game.WIRE_KIND[tile]);
               inCell36(g, px, py, (gg) => Terrain.drawWireAny(gg, 0, 0, ch, x, y, on, t));
             } else inCell36(g, px, py, (gg) => Terrain.drawLavaAny(gg, 0, 0, t, ch, x, y));
           } else if (Game.DOOR_COLOR[tile]) {

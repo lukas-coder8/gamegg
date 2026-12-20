@@ -253,8 +253,10 @@
       else if (c === 'k') drawFloating(g, px, py, 0);
       else if (c === 'P') drawPlate(g, px, py, 0, 0, 'red');
       else if (c === 'Q') drawPlate(g, px, py, 0, 0, 'blue');
-      else if (c === 'p') drawPlate(g, px, py, 0, 0, 'yellow');
-      else if (c === 'C') drawWireAny(g, px, py, at, x, y, true, 0);
+      else if (c === 'p') drawPlate(g, px, py, 0, 0, 'bolt');
+      else if (c === ')') drawPlate(g, px, py, 0, 0, 'diamond');
+      else if (c === ']') drawPlate(g, px, py, 0, 0, 'tri');
+      else if (c === 'C' || c === '(' || c === '[') drawWireAny(g, px, py, at, x, y, true, 0);
       else if (c === 'U' || c === 'V') drawDoor(g, px, py, 0, c === 'U' ? 'red' : 'blue', at, x, y);
       else if (ARROW_DIR[c]) drawArrow(g, px, py, ARROW_DIR[c], 0);
     }
@@ -864,7 +866,7 @@
 
   // ---------- Нажимная плита ----------
   // load: 0 — пусто, 1 — шашка или герой (красная), 2 — бревно (жёлтая), 3 — прожата ящиком (зелёная)
-  const MARK = { red: '#e8402a', blue: '#3a7ae0', yellow: '#f2c81e' };
+  const MARK = { red: '#e8402a', blue: '#3a7ae0', yellow: '#f2c81e', bolt: '#f2c81e', diamond: '#b06ad8', tri: '#40c8e0' };
   function drawDoor(g, px, py, open, color, at, gx, gy) {
     const wall = (c) => c && !PATH.includes(c) && !GRASS.includes(c) && c !== 'W';
     const vert = at ? wall(at(gx, gy - 1)) || wall(at(gx, gy + 1)) : false;
@@ -1713,12 +1715,14 @@
     g.restore();
   }
 
+  const WIRE_CH = { C: 'bolt', '(': 'diamond', '[': 'tri' };
   function wireLinks(at, x, y) {
-    const f = (c) => c === 'C';
+    const me = at(x, y), k = WIRE_CH[me] ? me : 'C';
+    const f = (c) => c === k;
     return { l: f(at(x - 1, y)), r: f(at(x + 1, y)), u: f(at(x, y - 1)), d: f(at(x, y + 1)) };
   }
   function drawWireAny(g, px, py, at, x, y, on, t) {
-    drawElectric(g, px, py, wireLinks(at, x, y), on, t, hash(x, y) % 97);
+    drawElectric(g, px, py, wireLinks(at, x, y), on, t, hash(x, y) % 97, WIRE_CH[at(x, y)] || 'bolt');
   }
   function drawLavaAny(g, px, py, t, at, x, y) {
     drawLava(g, px, py, t, at, x, y);
