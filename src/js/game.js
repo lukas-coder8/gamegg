@@ -573,6 +573,18 @@
   // Один шаг конвейера: всех, кто стоит на стрелках (героя и предметы), сдвигает на клетку
   // по стрелке. Впереди стена или занято — остаётся. Вода — по правилам воды.
   // Возвращает { moved: [...], heroMoved, snapped, collected }.
+  function heroStuck(s) {
+    const dir = ARROWS[tileAt(s, s.hero.x, s.hero.y)];
+    if (!dir) return false;
+    const d = DIRS[dir];
+    const nx = s.hero.x + d.x, ny = s.hero.y + d.y;
+    if (!heroCanStand(s, nx, ny)) return true;
+    const ob = objectAt(s, nx, ny);
+    if (!ob) return false;
+    if (ARROWS[tileAt(s, ob.x, ob.y)] || ob.floating) return false;
+    return !PUSHABLE[ob.type] || ob.sinking || !canPushInto(s, ob, nx + d.x, ny + d.y);
+  }
+
   function conveyor(s) {
     const res = { moved: [], heroMoved: false };
     const riders = [];
@@ -593,7 +605,14 @@
         const nx = at.x + d.x;
         const ny = at.y + d.y;
         if (r === 'hero') {
-          if (!heroCanStand(s, nx, ny) || objectAt(s, nx, ny)) return true;
+          if (!heroCanStand(s, nx, ny)) return true;
+          const ob = objectAt(s, nx, ny);
+          if (ob) {
+            if (left.includes(ob)) return true;
+            if (!PUSHABLE[ob.type] || ob.sinking || !canPushInto(s, ob, nx + d.x, ny + d.y)) return true;
+            pushInto(s, ob, nx + d.x, ny + d.y);
+            res.moved.push(ob);
+          }
           moveHero(s, nx, ny, res);
           res.heroMoved = true;
         } else if (r.floating) {
@@ -841,7 +860,7 @@
         s.tiles[y][x] = tile === 'pwall' ? 'pcrack' : 'breach';
         s.tilesVersion++;
         (ev.walls = ev.walls || []).push({ x, y, stage: tile === 'pwall' ? 1 : 2 });
-      } else if (tile === 'brick') {
+      } else if (tile === 'brick' || tile === 'stone') {
         s.tiles[y][x] = s.classic ? 'floor' : 'rubble';
         s.tilesVersion++;
         ev.bricks.push({ x, y });
@@ -974,6 +993,7 @@
     plates,
     resolve,
     ARROWS,
+    heroStuck,
     CURRENTS,
     WATERY,
     terrainMap,

@@ -622,7 +622,7 @@
         runConveyor();
         checkPlates();
       }
-      if (!finished && !state.lost && renderer.heroIdle(state) && !Game.ARROWS[Game.tileAt(state, state.hero.x, state.hero.y)]) {
+      if (!finished && !state.lost && renderer.heroIdle(state) && (!Game.ARROWS[Game.tileAt(state, state.hero.x, state.hero.y)] || Game.heroStuck(state) || renderer.isIdle(state))) {
         const action = queued || held[held.length - 1];
         queued = null;
         if (action) {
