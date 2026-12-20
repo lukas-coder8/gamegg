@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Макет: графика-2 — Лохматый подрыв</title>
+<style>
+  body { margin: 0; padding: 24px; background: #2a1a0e; color: #fff3d0; font: bold 15px "Trebuchet MS", Verdana, sans-serif; }
+  h1, h2 {
+    font: 900 24px "Arial Black", Arial, sans-serif; text-transform: uppercase; letter-spacing: 1px; margin: 0 0 6px;
+    text-shadow: -2px -2px 0 #2a1404, 2px -2px 0 #2a1404, -2px 2px 0 #2a1404, 2px 2px 0 #2a1404, 0 4px 0 rgba(0,0,0,.45);
+  }
+  h2 { font-size: 19px; margin-top: 30px; }
+  p.note { margin: 0 0 14px; color: #e8d2a0; font-weight: normal; max-width: 980px; line-height: 1.4; }
+  .scenes { display: flex; flex-wrap: wrap; gap: 18px; }
+  .frame { display: inline-block; padding: 10px; background: linear-gradient(#a86e34, #6b3f15); border: 3px solid #1e140c; border-radius: 6px; box-shadow: 0 6px 0 rgba(0,0,0,.4); }
+  .frame canvas { display: block; border: 3px solid #1e140c; width: 504px; image-rendering: auto; }
+  .frame .cap { margin-top: 6px; text-align: center; }
+  table { border-collapse: separate; border-spacing: 10px; }
+  th { text-align: center; font-size: 15px; }
+  td.name { width: 220px; vertical-align: top; padding-top: 8px; }
+  td.name .sub { font-weight: normal; color: #d8c090; font-size: 13px; margin-top: 4px; line-height: 1.3; }
+  td canvas { width: 216px; height: 216px; display: block; border: 2px solid #1e140c; }
+  .tag { display: inline-block; background: #5a3410; border: 1px solid #1e140c; border-radius: 3px; padding: 0 5px; font-size: 12px; margin-left: 4px; }
+</style>
+</head>
+<body>
+<h1>Макет: графика-2</h1>
+<p class="note">По ТЗ <b>design/TZ-grafika-2.md</b>. Только рисунки, в игре пока ничего не поменялось.
+  Поле нарисовано настоящим <code>Terrain.render</code>, новые элементы — из <code>design/grafika2.js</code>.
+  Сверху — сцена на каждую главу, ниже — каждый элемент на трёх палитрах. Жду правок, потом перенесу в <code>terrain.js</code>.</p>
+
+<h2>Сцены по главам</h2>
+<div class="scenes" id="scenes"></div>
+
+<h2>Элементы на трёх палитрах</h2>
+<table id="sheet"></table>
+
+<script src="../src/js/sprites.js"></script>
+<script src="../src/js/ui.js"></script>
+<script src="../src/js/terrain.js"></script>
+<script src="grafika2.js"></script>
+<script>
+(function () {
+  const T = Terrain, G2 = Grafika2, S = T.S;
+  const CH = ['Луг', 'Карьер', 'Ночная тюрьма'];
+
+  function draw(cv, map, ground, ch, opt) {
+    const plain = map.map((row) => row.replace(/[jyfGX]/g, '.'));
+    const at0 = (x, y) => (y < 0 || y >= map.length || x < 0 || x >= map[0].length ? 'H' : map[y][x]);
+    const pal = T.palette(ch);
+    const isBrick = (c) => c === '%' || c === 'y';
+    T.render(cv, plain, {
+      chapter: ch,
+      ground: ground || plain.map((r) => r.replace(/./g, '.')),
+      draw: {
+        '.': (g, px, py, x, y) => {
+          const c = at0(x, y), sd = T.hash(x, y) % 9973 + 1;
+          if (c === 'j') G2.drawBrokenBranch(g, px, py, sd);
+          else if (c === 'f') G2.drawFenceKind(g, px, py, G2.fenceLinks(at0, x, y), opt.fence, sd);
+          else if (c === 'G' || c === 'X') {
+            if (opt.gate === 'wood') G2.drawWoodGate(g, px, py, at0, x, y, c === 'X');
+            else T.drawGate(g, px, py, at0, x, y, c === 'X');
+          } else if (c === 'y') {
+            for (const dx of [-1, 1]) {
+              const nx = x + dx;
+              if (at0(nx, y) !== '%') continue;
+              T.drawBrick(g, nx * S, y * S, 1, pal, { x: nx, y, l: isBrick(at0(nx - 1, y)), r: isBrick(at0(nx + 1, y)), u: at0(nx, y - 1) === '%', d: at0(nx, y + 1) === '%' });
+            }
+            G2.drawBrokenBrick(g, px, py, { x, y, l: isBrick(at0(x - 1, y)), r: isBrick(at0(x + 1, y)), d: at0(x, y + 1) === '%' }, pal);
+          }
+        },
+      },
+    });
+  }
+
+  const KINDS = [
+    { fence: 'wood', gate: 'wood' },
+    { fence: 'planks', gate: 'wood' },
+    { fence: 'metal', gate: 'iron' },
+  ];
+  const SCENE = [
+    '%%%%%y%%%%.j..',
+    '..............',
+    '.fff....fXf...',
+    '.f1G....f2f.j.',
+    '.fff....fff...',
+    '..j.......@...',
+    '.....y%%......',
+    '..............',
+  ];
+  const SCENE_G = [
+    '..........,,,,',
+    '..........,,,,',
+    '...........,,,',
+    '..........,,,,',
+    ',,,,,.........',
+    ',,,,,,........',
+    ',,,...........',
+    ',,,,..........',
+  ];
+  const NAMES = ['Луг: деревянный забор, деревянная решётка', 'Карьер: доски на ржавых скобах, деревянная решётка', 'Ночная тюрьма: сетка-рабица, железная решётка'];
+  const scenes = document.getElementById('scenes');
+  KINDS.forEach((k, ch) => {
+    const cv = T.canvas(SCENE[0].length * S, SCENE.length * S);
+    draw(cv, SCENE, SCENE_G, ch, k);
+    const box = document.createElement('div');
+    box.className = 'frame';
+    box.appendChild(cv);
+    box.insertAdjacentHTML('beforeend', `<div class="cap">${NAMES[ch]}</div>`);
+    scenes.appendChild(box);
+  });
+
+  const ROWS = [
+    ['Разломанный сук', 'Декор. Как сук K, но переломан пополам, щепки и стружка; воды под ним нет.', ['...', '.j.', '...'], [',,.', ',,.', '...'], null],
+    ['Сломанная кирпичная стена', 'Стыкуется с целой стеной % слева и справа: «стена, которая в одном месте развалилась». Обломки падают вперёд, на соседнюю клетку.', ['...', '%y%', '...'], null, null],
+    ['Сломанный край стены', 'Тот же элемент с краю стены: свободный бок обрушен ниже.', ['...', '%%y', '...'], null, null],
+    ['Забор: дерево', 'Луг. Освежённая ограда f: столбики со срезом, жерди с волокнами.', ['...', 'fff', '..f'], [',,,', ',,,', '...'], { fence: 'wood' }],
+    ['Забор: доски', 'Карьер. Заострённые колья, доски на ржавых скобах.', ['...', 'fff', '..f'], [',,,', ',,,', '...'], { fence: 'planks' }],
+    ['Забор: сетка-рабица', 'Ночная тюрьма. Железные столбы-трубы, верхняя труба и сетка.', ['...', 'fff', '..f'], [',,,', ',,,', '...'], { fence: 'metal' }],
+    ['Деревянная решётка', 'Луг и Карьер. Брусья, укосина, железный замок. Правила как у G.', ['f1f', 'fGf', '...'], null, { fence: 'wood', gate: 'wood' }],
+    ['Деревянная решётка после взрыва', 'Как X: торчат обломки брусьев, куски и щепки на земле.', ['f1f', 'fXf', '...'], null, { fence: 'wood', gate: 'wood' }],
+    ['Решётка сбоку', 'Друг слева или справа — решётка разворачивается, как железная.', ['...', '1G.', '...'], null, { fence: 'planks', gate: 'wood' }],
+    ['Друг без травы: железная решётка', 'П. 5 ТЗ: друг и решётка на тропинке, песке, тёмном полу тюрьмы.', ['.1.', '.G.', '...'], null, { gate: 'iron' }],
+    ['Друг без травы: после взрыва', 'Железная X на голом полу.', ['.1.', '.X.', '...'], null, { gate: 'iron' }],
+  ];
+  const sheet = document.getElementById('sheet');
+  sheet.insertAdjacentHTML('beforeend', '<tr><th></th>' + CH.map((n) => `<th>${n}</th>`).join('') + '</tr>');
+  for (const [title, sub, map, ground, kind] of ROWS) {
+    const tr = document.createElement('tr');
+    tr.insertAdjacentHTML('beforeend', `<td class="name">${title}<div class="sub">${sub}</div></td>`);
+    for (let ch = 0; ch < 3; ch++) {
+      const td = document.createElement('td');
+      const cv = T.canvas(S * 3, S * 3);
+      draw(cv, map, ground, ch, Object.assign({ fence: KINDS[ch].fence, gate: KINDS[ch].gate }, kind || {}));
+      td.appendChild(cv);
+      tr.appendChild(td);
+    }
+    sheet.appendChild(tr);
+  }
+})();
+</script>
+</body>
+</html>
