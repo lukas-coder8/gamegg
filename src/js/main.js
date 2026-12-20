@@ -105,18 +105,16 @@
     levelSelect.show(chapter != null ? chapter : cur != null ? Progress.chapterOf(cur) : 0);
   }
 
+  let helpBuilt = false;
   function showHelp() {
-    showOverlay(
-      'Как играть',
-      'Друзья заперты в клетках — освободи их всех!\n\n' +
-        'Стрелки или WASD — ходить и толкать ящики и динамит.\n' +
-        'Расставь динамит у клеток, потом встань вплотную к ящику «ТНТ»\n' +
-        'и нажми пробел — взорвутся ВСЕ шашки разом.\n' +
-        'Взрыв ломает кирпич, ящики и клетки вокруг шашки. Каменные стены не ломаются.\n' +
-        'Не стой рядом с динамитом — взрыв опасен и для тебя!\n\n' +
-        'Z — отменить ход, R — заново, M — звук, F11 — во весь экран.',
-      [['Понятно', hideOverlay]]
-    );
+    showOverlay('Как играть', '', [['Понятно', hideOverlay]]);
+    if (!helpBuilt) {
+      UI.buildHelp($('overlayHelp'));
+      helpBuilt = true;
+    }
+    $('overlayText').hidden = true;
+    $('overlayHelp').hidden = false;
+    document.querySelector('#overlay .bigMessage').classList.add('help');
   }
 
   // ---------- Уровень ----------
@@ -198,6 +196,9 @@
   // buttons: [[текст, действие], ...] — одна или две кнопки.
   function showOverlay(title, text, buttons, medal) {
     showMedal(medal || 0);
+    $('overlayText').hidden = false;
+    $('overlayHelp').hidden = true;
+    document.querySelector('#overlay .bigMessage').classList.remove('help');
     $('overlayTitle').textContent = title;
     $('overlayText').textContent = text;
     const [b1, b2] = buttons;

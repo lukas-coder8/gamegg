@@ -530,7 +530,58 @@
     g.restore();
   }
 
+  function buildHelp(box) {
+    const T = window.Terrain, S = T.S;
+    const CARDS = [
+      [['..,,,,', '..fGf,', '..f1f,'], 'Освободи <b>всех друзей</b> из клеток', null],
+      [['......', '.@d.G1', '......'], 'Толкай шашку <b>вплотную</b> к решётке', null],
+      [['......', '.@T...', '......'], '<b>Пробел</b> у ящика ТНТ — взрываются все шашки', 'space'],
+      [['......', '..d...', '......'], 'Взрыв бьёт <b>крестом</b> — не стой рядом', 'cross'],
+      [['......', '.%_#_.', '......'], 'Взрыв ломает <b>кирпич и камень</b>', null],
+      [['......', '.$.o..', '......'], 'Монетки и кристаллы — для <b>медалей</b>', null],
+    ];
+    box.innerHTML = '<div class="helpGrid"></div><div class="hRow"><div class="hBox hMedals"></div><div class="hBox keys">' +
+      '<span><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> ходить</span><span><kbd>Z</kbd> отмена</span><span><kbd>R</kbd> заново</span><span><kbd>M</kbd> звук вкл/выкл</span></div></div>';
+    const grid = box.querySelector('.helpGrid');
+    for (const [map, text, extra] of CARDS) {
+      const card = document.createElement('div');
+      card.className = 'hCard';
+      const cv = T.canvas(S * 6, S * 3);
+      T.render(cv, map, { chapter: 0, ground: map.map((r) => r.replace(/[^,]/g, '.')) });
+      const g = cv.getContext('2d');
+      if (extra === 'cross') {
+        for (const [x, y] of [[2, 0], [1, 1], [2, 1], [3, 1], [2, 2]]) { g.fillStyle = 'rgba(255,120,20,0.5)'; g.fillRect(x * S, y * S, S, S); }
+        g.strokeStyle = 'rgba(30,20,10,0.85)'; g.lineWidth = 3;
+        for (const [x, y] of [[1, 0], [3, 0], [1, 2], [3, 2]]) {
+          g.beginPath(); g.moveTo(x * S + 10, y * S + 10); g.lineTo(x * S + S - 10, y * S + S - 10);
+          g.moveTo(x * S + S - 10, y * S + 10); g.lineTo(x * S + 10, y * S + S - 10); g.stroke();
+        }
+      }
+      if (extra === 'space') {
+        const x = S * 3.3, y = S * 1.05, w = S * 2.3, h = S * 0.9;
+        g.fillStyle = OUTLINE; g.beginPath(); g.roundRect(x, y, w, h + 4, 6); g.fill();
+        g.fillStyle = '#fff8e4'; g.beginPath(); g.roundRect(x + 2, y + 2, w - 4, h - 4, 5); g.fill();
+        g.fillStyle = OUTLINE; g.font = '900 15px "Arial Black", Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText('ПРОБЕЛ', x + w / 2, y + h / 2);
+      }
+      card.appendChild(cv);
+      card.insertAdjacentHTML('beforeend', `<p>${text}</p>`);
+      grid.appendChild(card);
+    }
+    const medals = box.querySelector('.hMedals');
+    ['пройден', '+ все монетки или кристаллы', 'собрано всё'].forEach((t, i) => {
+      const c = makeCanvas(60, 80);
+      drawMedal(c.getContext('2d'), 30, 52, 24, i + 1);
+      const m = document.createElement('span');
+      m.className = 'hMedal';
+      m.appendChild(c);
+      m.append(t);
+      medals.appendChild(m);
+    });
+  }
+
   window.UI = {
+    buildHelp,
     drawMedal,
     FONT,
     plank,
