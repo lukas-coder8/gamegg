@@ -5,7 +5,7 @@
 
 ## Запуск
 
-Проще всего: скачать `gamegg-setup-….exe` со страницы [Releases](https://github.com/lukas-coder8/gamegg/releases)
+Проще всего: скачать `Lohmaty-podryv-setup.exe` со страницы [Releases](https://github.com/lukas-coder8/gamegg/releases)
 и установить. Игра сама обновляет уровни и себя при запуске, без интернета работает как есть.
 
 Для разработки (или по-старому):

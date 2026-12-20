@@ -66,6 +66,7 @@ function createWindow() {
     minHeight: 480,
     backgroundColor: '#3d8fd6',
     title: 'Лохматый подрыв',
+    icon: path.join(__dirname, 'src', 'icon.png'),
     autoHideMenuBar: true,
     webPreferences: {
       contextIsolation: true,

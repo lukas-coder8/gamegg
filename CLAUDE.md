@@ -94,7 +94,7 @@
     новее, чем вшитый (дата из `build-info.json` или git) и кэш, — скачивается в `userData/levels-cache.json`; без сети — кэш или вшитый.
     `window.LEVELS_FORMAT` в `levels.js` (`LevelsFile.FORMAT`): если скачанный формат новее — не берётся, «Нужна новая версия игры».
     Новые поля или символы, которые старая игра не поймёт, — поднять `FORMAT`.
-- Сборка exe (`electron-builder`, настройки — `build` в `package.json`): установщик NSIS `gamegg-setup-<версия>.exe`, в exe — `main.js`, `preload.js`, `src/`,
+- Сборка exe (`electron-builder`, настройки — `build` в `package.json`): установщик NSIS `Lohmaty-podryv-setup.exe`, иконка `src/icon.png` (Фитиль в каске, нарисован кодом игры), в exe — `main.js`, `preload.js`, `src/`,
   `tools/levels-file.js`, `build-info.json` (дата и коммит встроенных уровней, пишет `scripts/build-info.js`, в git не хранится).
   Выпуск: `npm run new-version` (patch; `-- minor`/`-- major`) — поднимает версию, коммит, тег `vX.Y.Z`, push; GitHub Actions (`.github/workflows/release.yml`, Windows)
   собирает и выкладывает в Releases. Локально: `npm run dist` (только на Windows; на Linux нужен wine).
