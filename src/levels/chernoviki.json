@@ -94,5 +94,116 @@
       "wT.d..A..w",
       "wwwwwwwwww"
     ]
+  },
+  {
+    "id": "lug-01",
+    "name": "Первый бабах",
+    "chapter": "Луг",
+    "section": "tutorial",
+    "sandbox": true,
+    "map": [
+      "HHHHHHHHHHHHHHH",
+      "HYY*YYY*Y*YY*YH",
+      "Y*H......f1fH*Y",
+      "*YH.d....fGfHY*",
+      "Y*H....$....H*Y",
+      "*YHT....A...HY*",
+      "Y*H.........H*Y",
+      "*YH...d..d..HY*",
+      "Y*H.........H*Y",
+      "H*YYY*Y.YY*YYYH",
+      "HHHHHHHEHHHHHHH"
+    ]
+  },
+  {
+    "id": "lug-02",
+    "name": "Через речку",
+    "chapter": "Луг",
+    "section": "tutorial",
+    "sandbox": true,
+    "goals": [
+      "collect"
+    ],
+    "map": [
+      "HHHHHHHHHHHHHHH",
+      "HYY*YYY*Y*YY*YH",
+      "Y*H*.$...o.*H*Y",
+      "*YH.........HY*",
+      "Y*HWWWWWWWWWH*Y",
+      "*YHWWWWWWWWWHY*",
+      "Y*H..L...^c.H*Y",
+      "*YH.Y.L..^.dHY*",
+      "Y*H.........H*Y",
+      "H*YYY*Y.YY*YYYH",
+      "HHHHHHHEHHHHHHH"
+    ]
+  },
+  {
+    "id": "lug-03",
+    "name": "Пруд",
+    "chapter": "Луг",
+    "section": "tutorial",
+    "sandbox": true,
+    "goals": [
+      "collect"
+    ],
+    "map": [
+      "HHHHHHHHHHHHHHH",
+      "HYY*YYY*Y*YY*YH",
+      "Y*H*.....o.*H*Y",
+      "*YHWWWruWWWWHY*",
+      "Y*HWWuuurWoWH*Y",
+      "*YHWWuWrWWKWHY*",
+      "Y*H.........H*Y",
+      "*YH.....c...HY*",
+      "Y*H.........H*Y",
+      "H*YYY*Y.YY*YYYH",
+      "HHHHHHHEHHHHHHH"
+    ]
+  },
+  {
+    "id": "lug-04",
+    "name": "Ворота",
+    "chapter": "Луг",
+    "section": "tutorial",
+    "sandbox": true,
+    "goals": [
+      "collect"
+    ],
+    "map": [
+      "HHHHHHHHHHHHHH",
+      "HYY*YYY*Y*YY*H",
+      "Y*H....f$f.H*Y",
+      "*YH....fUf.HY*",
+      "Y*H...L....H*Y",
+      "*YH.P..c...HY*",
+      "Y*H...d....H*Y",
+      "*YH........HY*",
+      "H*YYY*.*YY*YYH",
+      "HHHHHHEHHHHHHH"
+    ]
+  },
+  {
+    "id": "lug-05",
+    "name": "Первая вылазка",
+    "chapter": "Луг",
+    "section": "tutorial",
+    "map": [
+      "HHHHHHHHHHHHHHHHHHHH",
+      "HYY*YYY*Y*YY*YYY*Y*H",
+      "HY*YYY*Y*YY*YYY*Y*YH",
+      "Y*Hf1f.**WW*..f2fH*Y",
+      "*YHfGf...WW...fGfHY*",
+      "Y*H...d.cWW.P.f,fH*Y",
+      "*YH.dd...WW...YUYHY*",
+      "Y*H...L>>WW......H*Y",
+      "*YH.LWWW.WW......HY*",
+      "Y*H..KoK.WW....A.H*Y",
+      "*YH..WWWdWW......HY*",
+      "Y*HT.....WWYY...$H*Y",
+      "H*YYY*.*YY*YYY*Y*YYH",
+      "HYYY*Y.YY*YYY*Y*YY*H",
+      "HHHHHHEHHHHHHHHHHHHH"
+    ]
   }
 ]
