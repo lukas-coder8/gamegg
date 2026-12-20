@@ -1,13 +1,15 @@
 window.CHAPTERS = [
-  { name: "Луг", from: 0 },
-  { name: "Карьер", from: 11 },
-  { name: "Ночная тюрьма", from: 11 },
+  { name: "Сборник", from: 0, prefix: "sb", dev: true },
+  { name: "Луг", from: 12, prefix: "lug" },
+  { name: "Карьер", from: 12, prefix: "kar" },
+  { name: "Ночная тюрьма", from: 12, prefix: "tur" },
 ];
 
 window.LEVELS = [
   {
+    id: "sb-01",
     name: "Первый бабах",
-    chapter: "Луг",
+    chapter: "Сборник",
     map: [
       "###############",
       "#.............#",
@@ -24,8 +26,9 @@ window.LEVELS = [
     ],
   },
   {
+    id: "sb-02",
     name: "Ящики на дороге",
-    chapter: "Луг",
+    chapter: "Сборник",
     map: [
       "###############",
       "#1.#.......#.2#",
@@ -42,8 +45,9 @@ window.LEVELS = [
     ],
   },
   {
+    id: "sb-03",
     name: "Каморки",
-    chapter: "Луг",
+    chapter: "Сборник",
     map: [
       "###############",
       "#1..%.....%..2#",
@@ -60,8 +64,9 @@ window.LEVELS = [
     ],
   },
   {
+    id: "sb-04",
     name: "Лабиринт",
-    chapter: "Луг",
+    chapter: "Сборник",
     map: [
       "###############",
       "#1..#.....#..2#",
@@ -78,8 +83,9 @@ window.LEVELS = [
     ],
   },
   {
+    id: "sb-05",
     name: "Уровень 5",
-    chapter: "Луг",
+    chapter: "Сборник",
     map: [
       "WWWWWWWWWWWWWWWWWWWW",
       "WHHHHHHHHHHHHHHHHHHW",
@@ -99,8 +105,9 @@ window.LEVELS = [
     ],
   },
   {
+    id: "sb-06",
     name: "Уровень 6",
-    chapter: "Луг",
+    chapter: "Сборник",
     map: [
       "HHHHHHHHHHHHHHHHHHHH",
       "HWWWWWHHY.$$YYHHH2HH",
@@ -120,8 +127,9 @@ window.LEVELS = [
     ],
   },
   {
+    id: "sb-07",
     name: "Уровень 7",
-    chapter: "Луг",
+    chapter: "Сборник",
     map: [
       "HHHEHHHHHHHHHHHHHHHH",
       "HWY.LLWWWWWWWW*oo*WH",
@@ -141,8 +149,9 @@ window.LEVELS = [
     ],
   },
   {
+    id: "sb-08",
     name: "Уровень 8",
-    chapter: "Луг",
+    chapter: "Сборник",
     map: [
       "HHHHHHHHHHEHHHHHHHHH",
       "HooooooooooooooooooH",
@@ -162,8 +171,9 @@ window.LEVELS = [
     ],
   },
   {
+    id: "sb-09",
     name: "Уровень 9",
-    chapter: "Луг",
+    chapter: "Сборник",
     map: [
       "o..................o",
       ".WWWWW........WWWWW.",
@@ -183,8 +193,9 @@ window.LEVELS = [
     ],
   },
   {
+    id: "sb-10",
     name: "Уровень 10",
-    chapter: "Луг",
+    chapter: "Сборник",
     map: [
       "HHHHHHHHHHHHHHHHHHHH",
       "H2YW.....YALL...WoWH",
@@ -204,8 +215,9 @@ window.LEVELS = [
     ],
   },
   {
+    id: "sb-11",
     name: "Уровень 11",
-    chapter: "Луг",
+    chapter: "Сборник",
     map: [
       "HHHHHHHHHHHHHHHHHHHH",
       "H..................H",
@@ -222,6 +234,18 @@ window.LEVELS = [
       "H..................H",
       "H..................H",
       "HHHHHHHHHHHHHHHHHHHH",
+    ],
+  },
+  {
+    id: "sb-12",
+    name: "Проба: одиночный динамит",
+    chapter: "Сборник",
+    look: "Ночная тюрьма",
+    map: [
+      "wwwwwwwwwww",
+      "w@xxx...wAw",
+      "w.......w.w",
+      "wwwwwwwwwww",
     ],
   },
 ];
