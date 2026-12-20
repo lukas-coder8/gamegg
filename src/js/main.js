@@ -588,6 +588,11 @@
   function settleWater() {
     const ev = Game.settle(state);
     for (const p of [...ev.bridges, ...ev.sank]) {
+      if (p.lava) {
+        renderer.debris(p.x, p.y, 8, ['#2e2422', '#ff7a2a', '#5a4740']);
+        Sfx.sizzle();
+        continue;
+      }
       if (p.sand) renderer.debris(p.x, p.y, 6, ['#ddae66', '#a87436', '#c9934a']);
       else renderer.splash(p.x, p.y);
       const under = Game.tileAt(state, p.x, p.y);

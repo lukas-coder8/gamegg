@@ -51,7 +51,7 @@
     g.fill();
   }
 
-  const PATH = '.@dL$oTEYA*cP^>v<#%_RmbO0iFZQUVwenxgaystjlCp([)]';
+  const PATH = '.@dL$oTEYA*cP^>v<#%_RmbO0iFZQUVwenxgaystjlCp([)]&+';
   const ARROW_DIR = { '^': 'up', '>': 'right', v: 'down', '<': 'left' };
   const GRASS = ',123456789fGX';
   const CUR_DIR = { I: 'up', J: 'right', M: 'down', N: 'left' };
@@ -75,13 +75,19 @@
       hedge: ['#0c140e', '#2a3a2e', '#1e2a22', '#3a4a3e', '#4b5e4e', 'rgba(140,170,220,0.25)'],
       brick: ['#7a4a46', '#925a54', '#4e2c2a', '#b8a2a0'], stone: ['#5a5e6c', '#7a7f90', '#363944'],
       item: 'rgba(40,60,140,0.18)', light: 'rgba(40,60,140,0.22)' },
+    { path: ['#4a3a36', '#5a4740', '#3a2c28', '#241a18', '#8a6a5a'],
+      grass: ['#5a3a2c', '#4e3226', '#6a4634', '#3a241a', '#c0602a', '#2a1810'],
+      water: ['#2a5a6a', '#1e4656', 'rgba(150,210,220,0.6)'], bank: ['#2a1c18', '#4a3a32'],
+      hedge: ['#140c0a', '#3a2a26', '#2c201c', '#4e3a34', '#6a4e44', 'rgba(255,120,60,0.30)'],
+      brick: ['#6a3a2e', '#844a3a', '#40201a', '#d09070'], stone: ['#4e4646', '#6e6464', '#2e2828'],
+      item: 'rgba(255,90,30,0.10)', light: 'rgba(255,110,40,0.16)' },
   ];
   let PAL = PALETTES[0];
   function chapterIndex(name) {
-    if (typeof name === 'number') return Math.max(0, Math.min(2, name));
+    if (typeof name === 'number') return Math.max(0, Math.min(3, name));
     const list = (window.CHAPTERS || []).filter((c) => !c.dev);
     const i = list.findIndex((c) => c.name === name);
-    return i < 0 ? 0 : Math.min(2, i);
+    return i < 0 ? 0 : Math.min(3, i);
   }
   function palette(ch) { return PALETTES[chapterIndex(ch)]; }
 
@@ -103,7 +109,7 @@
       const floorish = PATH.includes(c) || GRASS.includes(c) || c === 'H';
       const gr = floorish && gch === ',';
       if (!gr && floorish) {
-        const pp = gch === ':' ? PALETTES[2].path : gch === '=' ? PALETTES[1].path : P.path;
+        const pp = gch === ':' ? PALETTES[2].path : gch === '=' ? PALETTES[1].path : gch === '-' ? PALETTES[3].path : P.path;
         g.fillStyle = pp[0];
         g.fillRect(px, py, S, S);
         const rr = seeded(hash(x, y) % 1000);
@@ -227,6 +233,7 @@
         drawPrisonWall(g, px, py, 'wen'.indexOf(c), sd, c === 'n' ? null : { x, y, l: pw(at(x - 1, y)), r: pw(at(x + 1, y)), u: pw(at(x, y - 1)), d: pw(at(x, y + 1)) });
       }
       else if (c === '0') drawBoulder(g, px, py, sd);
+      else if (c === '+') drawBasalt(g, px, py, sd);
       else if (c === 'Z') drawSpot(g, px, py, 'down');
     }
 
@@ -238,6 +245,7 @@
       else if (c === 'f') drawFence(g, px, py, at, x, y, fenceKind(opts.chapter || 0));
       else if (c === 'j' || c === 't') drawWoodGate(g, px, py, at, x, y, c === 't');
       else if (c === 'y') drawBrokenBranch(g, px, py, hash(x, y));
+      else if (c === '&') drawChunk(g, px, py, hash(x, y));
       else if (c === 'G' || c === 'X') drawGate(g, px, py, at, x, y, c === 'X');
       else if (c === 'B') drawLog(g, px, py, true);
       else if (c === 'L') drawLog(g, px, py, false);
@@ -576,6 +584,57 @@
       g.beginPath(); g.moveTo(px + 18, py + 34); g.lineTo(px + 14, py + 29); g.lineTo(px + 22, py + 29); g.closePath(); g.fill();
       g.strokeStyle = OUT; g.lineWidth = 1; g.stroke();
     }
+  }
+  function drawBasalt(g, x, y, seed) {
+    const r = rnd(seed + 7);
+    g.fillStyle = '#2e2422';
+    g.fillRect(x, y, S, S);
+    for (let i = 0; i < 10; i++) blob(g, x + 3 + r() * (S - 6), y + 3 + r() * (S - 6), 3 + r() * 4, 2 + r() * 3, r() < 0.5 ? '#3c302c' : '#241c1a');
+    g.strokeStyle = '#120c0a';
+    g.lineWidth = 2;
+    g.beginPath();
+    const cx = x + S / 2 + (r() - 0.5) * 8, cy = y + S / 2 + (r() - 0.5) * 8;
+    for (const [ex, ey] of [[x, y + r() * S], [x + S, y + r() * S], [x + r() * S, y], [x + r() * S, y + S]]) {
+      g.moveTo(cx, cy);
+      g.lineTo((cx + ex) / 2 + (r() - 0.5) * 6, (cy + ey) / 2 + (r() - 0.5) * 6);
+      g.lineTo(ex, ey);
+    }
+    g.stroke();
+    g.strokeStyle = 'rgba(255,110,40,0.55)';
+    g.lineWidth = 1;
+    g.stroke();
+    g.fillStyle = 'rgba(255,255,255,0.06)';
+    g.fillRect(x, y, S, 2);
+  }
+  function drawChunk(g, x, y, seed) {
+    const r = rnd(seed + 13);
+    shadow(g, x + S / 2, y + S - 4, 15);
+    const pts = [];
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2, d = 12 + r() * 4;
+      pts.push([x + 18 + Math.cos(a) * d, y + 19 + Math.sin(a) * d * 0.85]);
+    }
+    g.beginPath();
+    pts.forEach(([px, py], i) => (i ? g.lineTo(px, py) : g.moveTo(px, py)));
+    g.closePath();
+    g.fillStyle = '#3a302e';
+    g.fill();
+    g.lineWidth = 2.5;
+    g.strokeStyle = OUT;
+    g.stroke();
+    g.save();
+    g.clip();
+    blob(g, x + 13, y + 13, 7, 4, '#5a4c48');
+    blob(g, x + 22, y + 25, 8, 4, '#2a2220');
+    g.strokeStyle = '#ff8a3a';
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.moveTo(x + 10, y + 22); g.lineTo(x + 17, y + 19); g.lineTo(x + 21, y + 24); g.lineTo(x + 28, y + 21);
+    g.moveTo(x + 17, y + 19); g.lineTo(x + 16, y + 12);
+    g.stroke();
+    g.fillStyle = 'rgba(255,255,255,0.18)';
+    g.fillRect(x + 10, y + 9, 6, 2);
+    g.restore();
   }
   function drawBoulder(g, x, y, seed) {
     drawStone(g, x, y, seed + 101);
@@ -2094,10 +2153,10 @@
   }
 
 
-  const FENCE_KINDS = ['wood', 'planks', 'metal'];
+  const FENCE_KINDS = ['wood', 'planks', 'metal', 'metal'];
   function fenceKind(ch) { return FENCE_KINDS[chapterIndex(ch)]; }
 
-  window.Terrain = { S, OUT, sp, render, PALETTES, palette, chapterIndex, drawBrick, drawStone, drawRubble, rnd, drawHatch, drawRope, drawPrisonWall, drawStick, drawRemote, drawDoor, MARK, drawLantern, drawLamppost, drawSpot, drawSand, drawRails, drawScree, drawBoulder, drawCart, drawBarrel, drawLily, drawReeds, drawPool, drawCurrent, currentFrom, drawDam, drawDry, seeded, hash, canvas, addNoise, tint, blob, shadow,
+  window.Terrain = { S, OUT, sp, render, PALETTES, palette, chapterIndex, drawBrick, drawStone, drawRubble, rnd, drawHatch, drawRope, drawPrisonWall, drawStick, drawRemote, drawDoor, MARK, drawLantern, drawLamppost, drawSpot, drawSand, drawRails, drawScree, drawBoulder, drawBasalt, drawChunk, drawCart, drawBarrel, drawLily, drawReeds, drawPool, drawCurrent, currentFrom, drawDam, drawDry, seeded, hash, canvas, addNoise, tint, blob, shadow,
     drawIronCage, drawGate, drawFence, drawCritter, drawLog, drawCoin, drawGem, drawBush,
     drawDetonator, drawEntrance, drawBranch, drawPlate, drawArrow, drawCrate,
     drawBrokenBranch, drawBrokenBrick, drawWireAny, drawLavaAny, wireLinks, currentLinks: wireLinks, drawLava, drawElectric, drawLavaDeath, drawShockDeath, drawFenceKind, fenceKind, fenceLinks, drawWoodGate };

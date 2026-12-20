@@ -162,6 +162,7 @@
     null,
     { base: '#6a3e1e', dark: '#4e2c14', mid: '#9a6234', light: '#c48a52' },
     { base: '#1a1e2a', dark: '#11141c', mid: '#323a4c', light: '#4a5468' },
+    { base: '#221614', dark: '#140c0a', mid: '#3e2c28', light: '#6a3e2e' },
   ];
   function drawVoidRocks(g, variant, c) {
     g.fillStyle = c.base;
@@ -589,7 +590,7 @@
       stone: [0, 1].map((v) => tile((g) => drawStone(g, v), 30, v + 11)),
       brick: tile(drawBrick, 28, 21),
       void: [0, 1, 2, 3].map((v) => tile((g) => drawVoid(g, v), 22, v + 31)),
-      voidBy: [0, 1, 2].map((k) => [0, 1, 2, 3].map((v) => tile((g) => drawVoid(g, v, k), 22, v + 31 + k * 7))),
+      voidBy: [0, 1, 2, 3].map((k) => [0, 1, 2, 3].map((v) => tile((g) => drawVoid(g, v, k), 22, v + 31 + k * 7))),
       crate: tile(drawCrate, 22, 41),
       dynamite: tile(drawDynamite, 14, 51),
       detonator: tile(drawDetonator, 10, 81),

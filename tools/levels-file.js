@@ -2,7 +2,7 @@ const fs = require('fs');
 const vm = require('vm');
 
 const SECTIONS = ['tutorial', 'main', 'bonus'];
-const FORMAT = 1;
+const FORMAT = 2;
 const sectionOf = (lv) => (SECTIONS.includes(lv.section) ? lv.section : 'main');
 
 function normalize(lv) {

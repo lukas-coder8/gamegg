@@ -326,6 +326,10 @@
           inCell36(g, px, py, (gg) => Terrain.drawStick(gg, 0, 0, o.fuse != null || (last && last.id === o.id && Math.sin(this.time * 6) > 0), this.time));
           continue;
         }
+        if (o.type === 'chunk') {
+          inCell36(g, px, py, (gg) => Terrain.drawChunk(gg, 0, 0, o.id * 7919));
+          continue;
+        }
         if (o.type === 'barrel') {
           const glow = o.fuse != null ? 0.5 + Math.random() * 0.5 : 0;
           const j = o.fuse != null ? Math.round((Math.random() - 0.5) * 3) : 0;

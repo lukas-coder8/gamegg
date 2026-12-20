@@ -1,10 +1,11 @@
-window.LEVELS_FORMAT = 1;
+window.LEVELS_FORMAT = 2;
 
 window.CHAPTERS = [
   { name: "Сборник", from: 0, prefix: "sb", dev: true },
   { name: "Луг", from: 14, prefix: "lug" },
   { name: "Карьер", from: 18, prefix: "kar" },
   { name: "Ночная тюрьма", from: 18, prefix: "tur" },
+  { name: "Вулкан", from: 18, prefix: "vul", menu: 4 },
 ];
 
 window.LEVELS = [

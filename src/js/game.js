@@ -97,6 +97,7 @@
     '(': 'wire2',
     '[': 'wire3',
     p: 'plateY',
+    '+': 'basalt',
     ')': 'plateY2',
     ']': 'plateY3',
   };
@@ -106,7 +107,7 @@
 
   // По каким клеткам можно ходить и катить предметы.
   const WALKABLE = {
-    floor: true, grass: true, bridge: true, broken: true, wbroken: true, plate: true, rubble: true, dry: true, rails: true, lantern: true, plateB: true, plateY: true, plateY2: true, plateY3: true, breach: true, hatch: true, rope: true,
+    floor: true, grass: true, bridge: true, basalt: true, broken: true, wbroken: true, plate: true, rubble: true, dry: true, rails: true, lantern: true, plateB: true, plateY: true, plateY2: true, plateY3: true, breach: true, hatch: true, rope: true,
     arrowU: true, arrowR: true, arrowD: true, arrowL: true,
   };
   // Стрелки: куда везут.
@@ -121,7 +122,7 @@
   };
 
   // Что герой может двигать.
-  const PUSHABLE = { crate: true, dynamite: true, log: true, cart: true, barrel: true };
+  const PUSHABLE = { crate: true, dynamite: true, log: true, cart: true, barrel: true, chunk: true };
   const FUSED = { dynamite: true, barrel: true, single: true };
   const REMOTE_DELAY = 0.55;
   const LANTERN_MOVES = 14;
@@ -130,7 +131,7 @@
   const WIRE_KIND = { wire: 'bolt', wire2: 'diamond', wire3: 'tri' };
   const isWireKind = (c) => c === 'bolt' || c === 'diamond' || c === 'tri';
   const DOOR_COLOR = { doorR: 'red', doorB: 'blue' };
-  const OPAQUE_OBJ = { crate: true, barrel: true, cart: true, detonator: true, cage: true, log: true };
+  const OPAQUE_OBJ = { crate: true, barrel: true, cart: true, detonator: true, cage: true, log: true, chunk: true };
 
   const DETONATE_DELAY = 0.45; // секунд от нажатия до взрыва (по проводам бежит искра)
   const CHAIN_TIME = 0.25; // через сколько взрывается динамит, задетый соседним взрывом
@@ -142,7 +143,7 @@
   };
 
   const GROUND_LEGACY = ',123456789fGX';
-  const GROUNDS = '.,:=';
+  const GROUNDS = '.,:=-';
   function splitGround(map, ground) {
     const rows = map.map(String);
     const w = Math.max(...rows.map((r) => r.length));
@@ -188,6 +189,7 @@
           else if (ch === 'd') objects.push({ id: nextId++, type: 'dynamite', x, y });
           else if (ch === 'L' && !classic) objects.push({ id: nextId++, type: 'log', x, y });
           else if (ch === 'b' && !classic) objects.push({ id: nextId++, type: 'barrel', x, y });
+          else if (ch === '&' && !classic) objects.push({ id: nextId++, type: 'chunk', x, y });
           else if (ch === 'm' && !classic) {
             tile = 'rails';
             objects.push({ id: nextId++, type: 'cart', x, y });
@@ -343,7 +345,7 @@
       coins: 0,
       gems: 0,
       entrance,
-      dark: !classic && (def.dark != null ? !!def.dark : Math.min(chapterNo, 2) === 2),
+      dark: !classic && (def.dark != null ? !!def.dark : chapterNo === 2),
       lamps,
       spots,
       plateCells,
@@ -674,7 +676,10 @@
     const ev = { bridges: [], sank: [] };
     for (const o of s.objects) {
       if (!o.sinking) continue;
-      if (o.type === 'log' && (tileAt(s, o.x, o.y) === 'sand' || tileAt(s, o.x, o.y) === 'lava')) {
+      if (o.type === 'chunk' && tileAt(s, o.x, o.y) === 'lava') {
+        s.tiles[o.y][o.x] = 'basalt';
+        ev.bridges.push({ x: o.x, y: o.y, lava: true });
+      } else if (o.type === 'log' && (tileAt(s, o.x, o.y) === 'sand' || tileAt(s, o.x, o.y) === 'lava')) {
         ev.sank.push({ x: o.x, y: o.y, type: o.type, sand: true });
       } else if (o.type === 'log' && CURRENTS[tileAt(s, o.x, o.y)]) {
         o.sinking = false;
