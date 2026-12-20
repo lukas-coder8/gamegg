@@ -9,4 +9,5 @@ contextBridge.exposeInMainWorld('GameFiles', {
   change: (op) => ipcRenderer.invoke('levels:change', op),
   pending: () => ipcRenderer.invoke('levels:pending'),
   send: () => ipcRenderer.invoke('levels:send'),
+  chapter: (op) => ipcRenderer.invoke('levels:chapter', op),
 });

@@ -169,6 +169,37 @@ async function changeLevels(op) {
 }
 
 const LEVELS_REL = 'src/levels/levels.js';
+const FUTURE_REL = 'Future.md';
+
+function futureNote(ch) {
+  const file = path.join(__dirname, FUTURE_REL);
+  let text = '';
+  try { text = fs.readFileSync(file, 'utf8'); } catch (e) {}
+  if (!text) text = '# Future\n\nЧто нужно сделать для новых глав (пишет редактор).\n';
+  const lines = [];
+  if (ch.newMenu) lines.push('- [ ] нужен новый экран: свой вид меню и поля (пока — как у предыдущей главы)');
+  if (ch.mechanics) lines.push('- [ ] нужны новые механики: ' + ch.mechanics);
+  if (!lines.length) return;
+  text = text.replace(/\s*$/, '\n') + `\n## Глава «${ch.name}»\n` + lines.join('\n') + '\n';
+  fs.writeFileSync(file, text, 'utf8');
+}
+
+async function addChapter(op) {
+  const name = String((op && op.name) || '').trim();
+  const prefix = String((op && op.prefix) || '').trim();
+  if (!name || name.length > 40 || !/^[a-z]{2,6}$/.test(prefix)) return { ok: false, error: 'неверная глава' };
+  const file = LevelsFile.read(FILES.levels);
+  if (file.chapters.some((c) => c.name === name)) return { ok: false, error: 'такая глава уже есть' };
+  if (file.chapters.some((c) => c.prefix === prefix)) return { ok: false, error: 'такая приставка id уже есть' };
+  file.chapters.push({ name, prefix });
+  try {
+    LevelsFile.write(FILES.levels, file.levels, file.chapters);
+    futureNote({ name, newMenu: !!op.newMenu, mechanics: op.mechanics ? String(op.mechanics).trim().slice(0, 300) || 'да' : '' });
+  } catch (e) {
+    return { ok: false, error: 'не удалось записать файл: ' + e.message };
+  }
+  return { ok: true, local: true, chapters: file.chapters, list: readList('levels'), pending: await pendingLevels() };
+}
 
 async function pendingLevels() {
   const head = await git(['show', 'HEAD:' + LEVELS_REL], 10000);
@@ -187,18 +218,25 @@ async function pendingLevels() {
   const oldIds = old.map((lv) => lv.id).filter((id) => id && cur.some((lv) => lv.id === id));
   const curIds = cur.map((lv) => lv.id).filter((id) => id && old.some((lv) => lv.id === id));
   if (oldIds.join() !== curIds.join()) names.push('порядок уровней');
+  let oldCh = [];
+  try {
+    if (head.ok) oldCh = LevelsFile.parse(head.out).chapters.map((c) => c.name);
+  } catch (e) {}
+  for (const c of LevelsFile.read(FILES.levels).chapters) if (!oldCh.includes(c.name)) names.push('глава ' + c.name);
   return names;
 }
 
 async function sendLevels() {
   if (!(await git(['rev-parse', '--is-inside-work-tree'], 10000)).ok) return { ok: false, error: 'папка игры — не git-репозиторий' };
   const names = await pendingLevels();
-  await git(['add', '--', LEVELS_REL], 10000);
-  if (!(await git(['diff', '--cached', '--quiet', '--', LEVELS_REL], 10000)).ok) {
+  const files = [LEVELS_REL];
+  if (fs.existsSync(path.join(__dirname, FUTURE_REL))) files.push(FUTURE_REL);
+  await git(['add', '--', ...files], 10000);
+  if (!(await git(['diff', '--cached', '--quiet', '--', ...files], 10000)).ok) {
     const msg = names.length === 0 ? 'Редактор: порядок уровней'
       : names.length === 1 ? `Редактор: записан уровень „${names[0]}“`
       : `Редактор: записаны уровни (${names.length}): ${names.map((n) => '„' + n + '“').join(', ')}`;
-    const commit = await git(['commit', '-m', msg, '--', LEVELS_REL], 15000);
+    const commit = await git(['commit', '-m', msg, '--', ...files], 15000);
     if (!commit.ok) return { ok: false, error: 'не удалось сделать коммит: ' + commit.err.trim(), pending: names };
   }
   const pull = await git(['pull', '--no-rebase', '--no-edit', '--quiet'], 30000);
@@ -219,6 +257,7 @@ ipcMain.handle('levels:read', (_e, which) => (FILES[which] ? readList(which) : [
 ipcMain.handle('levels:change', (_e, op) => queued(() => changeLevels(op)));
 ipcMain.handle('levels:pending', () => queued(pendingLevels));
 ipcMain.handle('levels:send', () => queued(sendLevels));
+ipcMain.handle('levels:chapter', (_e, op) => queued(() => addChapter(op)));
 
 app.whenReady().then(createWindow);
 app.on('window-all-closed', () => app.quit());

@@ -855,3 +855,14 @@ body.edBusy #editorScreen .edBtn, body.edBusy #edExit { pointer-events: none; op
 .edInfoRow2 .edMode { flex: 0 1 auto; min-width: 90px; }
 .edInfoRow2 #edSaved { flex: none; }
 .edInfoRow2 #edVerify { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+.edChRow { display: flex; gap: 3px; margin-top: 1px; }
+.edChRow .edField { flex: 1; min-width: 0; margin: 0; }
+.edChRow .edBtn { flex: none; padding: 0 7px; font-size: 15px; }
+#edChDlg { position: absolute; inset: 0; z-index: 20; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; }
+.edChBox { width: 360px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.edChBox h3 { font-size: 15px !important; }
+.edChBox textarea { resize: none; font-weight: normal; }
+.edChNote { font: normal 12px "Trebuchet MS", Verdana, sans-serif; color: #f0dcb0; }
+.edChBtns { display: flex; justify-content: flex-end; gap: 6px; margin-top: 4px; }
+.edBar .edField.q { min-width: 180px; } .edBar .hint { overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }

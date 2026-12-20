@@ -497,8 +497,11 @@
       $('edW').onchange = sizeInput;
       $('edH').onchange = sizeInput;
       $('edName').oninput = () => this.status();
-      for (const c of CHAPTERS) $('edChapter').add(new Option(c.dev ? c.name + ' (разработчик)' : c.name, c.name));
-      for (const c of CHAPTERS.filter((x) => !x.dev)) $('edLook').add(new Option(c.name, c.name));
+      this.fillChapters();
+      $('edChAdd').onclick = () => this.openChapterDlg();
+      $('edChMech').onchange = () => { $('edChMechText').hidden = !$('edChMech').checked; };
+      $('edChCancel').onclick = () => { $('edChDlg').hidden = true; };
+      $('edChOk').onclick = () => this.createChapter();
       for (const [v, t] of SECTION_NAMES) $('edSection').add(new Option(t, v));
       for (const [panel, kind] of [['edLevelsPanel', 'level'], ['edDraftsPanel', 'draft']]) this.bindList($(panel), kind);
       $('edCtx').addEventListener('contextmenu', (e) => e.preventDefault());
@@ -759,17 +762,37 @@
         cages++;
         if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => free.includes((this.map[y + dy] || [])[x + dx]))) reach++;
       }
+      const entries = n('E') + n('g') + n('a') + n('q');
+      const goals = this.goals.length ? this.goals : ['rescue'];
       const rows = [
-        [n('@') === 1 || (n('@') === 0 && n('E') + n('g') + n('a') + n('q') >= 1), 'Герой или вход', n('@') || (n('E') + n('g') + n('a') + n('q') ? 'вход' : 0)],
-        [n('@') ? null : n('E') + n('g') + n('a') + n('q') >= 1, 'Вход', n('E') + n('g') + n('a') + n('q')],
-        [n('T') === 1 || (n('T') === 0 && n('x') > 0), 'Ящик ТНТ — ровно один', n('T')],
-        [friends === 3, 'Друзей — три', friends],
-        [pens <= n('G') + n('j'), 'Решётки у загонов', `${n('G') + n('j')}/${pens}`],
-        [n('d') + n('x') >= cages && cages > 0, 'Шашек на все решётки', `${n('d') + n('x')}/${cages}`],
-        [reach === cages && cages > 0, 'Подход к решёткам', `${reach}/${cages}`],
-        [null, 'Монетки', n('$')],
-        [null, 'Кристаллы', n('o')],
+        [n('@') === 1 || (n('@') === 0 && entries >= 1), 'Герой или вход', n('@') || (entries ? 'вход' : 0)],
       ];
+      const add = (cond, ok, t, v) => { if (cond) rows.push([ok, t, v]); };
+      add(n('d') > 0, n('T') === 1, 'Ящик ТНТ — ровно один', n('T'));
+      add(n('d') === 0 && n('T') > 0, false, 'Ящик ТНТ есть, а шашек нет', n('T'));
+      add(goals.includes('rescue') && friends === 0, false, 'Цель «освободить», а друзей нет', 0);
+      add(friends > 0, friends === 3, 'Друзей — три', friends);
+      add(pens > 0, pens <= n('G') + n('j'), 'Решётки у загонов', `${n('G') + n('j')}/${pens}`);
+      add(cages > 0, n('d') + n('x') >= cages, 'Шашек на все решётки', `${n('d') + n('x')}/${cages}`);
+      add(cages > 0, reach === cages, 'Подход к решёткам', `${reach}/${cages}`);
+      add(goals.includes('collect'), n('$') + n('o') > 0, 'Есть что собирать', n('$') + n('o'));
+      add(n('U') > 0, n('P') > 0, 'Красные ворота — есть красная плита', n('P'));
+      add(n('V') > 0, n('Q') > 0, 'Синие ворота — есть синяя плита', n('Q'));
+      for (const [w, pl, sign] of [['C', 'p', '⚡'], ['(', ')', '◆'], ['[', ']', '▲']]) {
+        add(n(w) > 0, n(pl) > 0, `Ток ${sign} — есть своя плита`, n(pl));
+        add(n(w) === 0 && n(pl) > 0, false, `Плита ${sign} есть, а тока нет`, n(pl));
+      }
+      add(n('F') > 0, n('P') + n('Q') > 0, 'Фонари на столбах — есть плита', n('P') + n('Q'));
+      if (n('m') > 0) {
+        let onRails = 0;
+        for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) {
+          if (this.map[y][x] !== 'm') continue;
+          if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => 'Rm'.includes((this.map[y + dy] || [])[x + dx] || ' '))) onRails++;
+        }
+        add(true, onRails === n('m'), 'Вагонетка на рельсах', `${onRails}/${n('m')}`);
+      }
+      add(n('$') > 0, null, 'Монетки', n('$'));
+      add(n('o') > 0, null, 'Кристаллы', n('o'));
       // Пока только подсказка: ни на что не влияет.
       $('edChecks').innerHTML = rows
         .map(([ok, t, v]) =>
@@ -1001,6 +1024,40 @@
       const x = (cx - r.left) / k, y = (cy - r.top) / k;
       m.style.left = Math.max(2, Math.min(x, box.offsetWidth - m.offsetWidth - 2)) + 'px';
       m.style.top = Math.max(2, Math.min(y, box.offsetHeight - m.offsetHeight - 2)) + 'px';
+    }
+
+    fillChapters() {
+      const cur = $('edChapter').value, look = $('edLook').value;
+      $('edChapter').innerHTML = '';
+      $('edLook').innerHTML = '';
+      for (const c of CHAPTERS) $('edChapter').add(new Option(c.dev ? c.name + ' (разработчик)' : c.name, c.name));
+      for (const c of CHAPTERS.filter((x) => !x.dev)) $('edLook').add(new Option(c.name, c.name));
+      if (cur) $('edChapter').value = cur;
+      if (look) $('edLook').value = look;
+    }
+
+    openChapterDlg() {
+      $('edChName').value = '';
+      $('edChMenu').checked = false;
+      $('edChMech').checked = false;
+      $('edChMechText').value = '';
+      $('edChMechText').hidden = true;
+      $('edChDlg').hidden = false;
+      $('edChName').focus();
+    }
+
+    async createChapter() {
+      const name = $('edChName').value.trim();
+      if (!name) return this.toast('Напиши название главы');
+      const mech = $('edChMech').checked ? $('edChMechText').value.trim() || 'да' : '';
+      const ok = await this.send(() => LevelStore.addChapter({ name, newMenu: $('edChMenu').checked, mechanics: mech }), `Глава «${name}» добавлена`, true);
+      if (!ok) return;
+      $('edChDlg').hidden = true;
+      this.fillChapters();
+      $('edChapter').value = name;
+      this.metaChanged();
+      this.status();
+      this.showDrafts();
     }
 
     closeLists() {

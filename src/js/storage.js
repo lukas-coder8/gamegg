@@ -160,7 +160,42 @@
     return res || { ok: false, error: 'нет ответа' };
   }
 
+  const TR = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'zh', з: 'z', и: 'i', й: 'i', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'c', ч: 'ch', ш: 'sh', щ: 'sh', ы: 'y', э: 'e', ю: 'u', я: 'ya', і: 'i', ї: 'i', є: 'e', ґ: 'g' };
+  function makePrefix(name) {
+    const base = name.toLowerCase().split('').map((ch) => (TR[ch] !== undefined ? TR[ch] : /[a-z]/.test(ch) ? ch : '')).join('') || 'gl';
+    const used = new Set(CHAPTERS.map((c) => c.prefix));
+    for (let len = 3; len <= 6; len++) {
+      const p = (base + 'xxxxxx').slice(0, len);
+      if (p.length >= 2 && !used.has(p)) return p;
+    }
+    for (let k = 2; k < 99; k++) if (!used.has(base.slice(0, 3) + 'abcdefghij'[k % 10])) return base.slice(0, 3) + 'abcdefghij'[k % 10];
+    return 'gl';
+  }
+
+  async function addChapter(op) {
+    const name = String(op.name || '').trim();
+    if (!name) return { ok: false, error: 'нет названия' };
+    if (CHAPTERS.some((c) => c.name === name)) return { ok: false, error: 'такая глава уже есть' };
+    const full = { ...op, name, prefix: makePrefix(name) };
+    if (bridge && bridge.chapter) {
+      const res = await bridge.chapter(full);
+      if (res && res.ok && res.chapters) {
+        CHAPTERS.length = 0;
+        for (const c of res.chapters) CHAPTERS.push(c);
+        if (res.list) setLevels(res.list);
+      }
+      if (res && res.pending) pending = res.pending;
+      return res || { ok: false, error: 'нет ответа' };
+    }
+    CHAPTERS.push({ name, prefix: full.prefix });
+    const label = 'глава ' + name;
+    if (!pending.includes(label)) pending.push(label);
+    localStorage.setItem('gamegg.pending', JSON.stringify(pending));
+    return { ok: true, local: true, browser: true };
+  }
+
   window.LevelStore = {
+    addChapter,
     nextId,
     prefixOf,
     pending: () => pending,

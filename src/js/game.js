@@ -343,7 +343,7 @@
       coins: 0,
       gems: 0,
       entrance,
-      dark: !classic && (def.dark != null ? !!def.dark : chapterNo === 2),
+      dark: !classic && (def.dark != null ? !!def.dark : Math.min(chapterNo, 2) === 2),
       lamps,
       spots,
       plateCells,

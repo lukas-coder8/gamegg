@@ -83,7 +83,7 @@
         <div id="edInfo" class="edWood">
           <div class="edInfoRow">
             <label class="nm">Название <input id="edName" class="edField" maxlength="40" spellcheck="false"></label>
-            <label class="ch">Глава <select id="edChapter" class="edField"></select></label>
+            <label class="ch">Глава <span class="edChRow"><select id="edChapter" class="edField"></select><button class="edBtn" id="edChAdd" type="button" title="Новая глава">+</button></span></label>
             <label class="sc" id="edSectionRow">Раздел <select id="edSection" class="edField"></select></label>
             <label class="n" title="Ширина">Шир. <input id="edW" class="edField" type="number" min="8" max="40"></label>
             <label class="n" title="Высота">Выс. <input id="edH" class="edField" type="number" min="6" max="30"></label>
@@ -163,6 +163,17 @@
       </div>
       </div>
 
+      <div id="edChDlg" hidden>
+        <div class="edWood edChBox">
+          <h3>Новая глава</h3>
+          <label>Название <input id="edChName" class="edField" maxlength="40" spellcheck="false"></label>
+          <label><input type="checkbox" id="edChMenu"> Новый вид меню и поля</label>
+          <label><input type="checkbox" id="edChMech"> Нужны новые механики</label>
+          <textarea id="edChMechText" class="edField" rows="3" maxlength="300" placeholder="Кратко: какие механики" hidden></textarea>
+          <div class="edChNote">Пока у главы нет своего вида, меню и поле — как у предыдущей главы. Отмеченное попадёт в Future.md.</div>
+          <div class="edChBtns"><button class="edBtn" id="edChCancel" type="button">Отмена</button><button class="edBtn green" id="edChOk" type="button">Создать</button></div>
+        </div>
+      </div>
       <div id="edToast" class="edWood"></div>
     </section>
 
