@@ -176,6 +176,7 @@
     $('levelTitle').textContent = testLevel ? `Проба: ${state.name}` : state.name;
     $('levelNumber').textContent = testLevel ? '✎' : Progress.number(levelIndex);
     $('friends').textContent = `${state.friendsFreed}/${state.friendsTotal}`;
+    $('friendRow').hidden = !state.friendsTotal;
     $('coinRow').hidden = !state.coinsTotal;
     $('gemRow').hidden = !state.gemsTotal;
     $('coins').textContent = `${state.coins}/${state.coinsTotal}`;
