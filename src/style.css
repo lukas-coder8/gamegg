@@ -100,6 +100,18 @@ html, body {
 .menuButtons.ch5 .menuBtn:nth-child(odd) { transform: rotate(1.5deg); }
 .menuButtons.ch5 .menuBtn:nth-child(even) { transform: rotate(-1.5deg); }
 .menuButtons.ch5 .menuBtn:hover { transform: rotate(0deg) scale(1.04); }
+.menuButtons.ch6 .menuBtn::before {
+  content: ''; position: absolute; left: 12px; right: 12px; top: 50%; height: 8px; margin-top: -7px; pointer-events: none;
+  background: radial-gradient(circle at 4px 4px, #d8dce4 0 2px, #3a3a40 2.5px 4px, transparent 4.5px) left / 8px 8px no-repeat,
+              radial-gradient(circle at 4px 4px, #d8dce4 0 2px, #3a3a40 2.5px 4px, transparent 4.5px) right / 8px 8px no-repeat;
+}
+.menuButtons.ch7 .menuBtn:nth-child(1) { transform: rotate(-2deg); }
+.menuButtons.ch7 .menuBtn:nth-child(2) { transform: rotate(1.5deg); }
+.menuButtons.ch7 .menuBtn:nth-child(3) { transform: rotate(-1deg); }
+.menuButtons.ch7 .menuBtn:nth-child(4) { transform: rotate(2deg); }
+.menuButtons.ch7 .menuBtn:nth-child(5) { transform: rotate(-1.5deg); }
+.menuButtons.ch7 .menuBtn:hover { transform: rotate(0deg) scale(1.04); }
+.menuButtons.ch7 .menuBtn { box-shadow: 4px 6px 0 rgba(0,0,0,0.3); }
 .menuButtons.ch5 .menuBtn::before {
   content: ''; position: absolute; left: 10px; right: 14px; top: -5px; height: 11px;
   background: #f4f8ff; border-radius: 8px 10px 5px 6px / 7px 8px 4px 5px;
