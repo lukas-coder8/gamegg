@@ -18,9 +18,11 @@ const isRepo = (dir) => !!dir && fs.existsSync(path.join(dir, '.git')) && fs.exi
 function findDevKey() {
   const dirs = [];
   if (app.isPackaged) dirs.push(path.dirname(process.execPath));
-  dirs.push(__dirname, app.getPath('userData'));
-  for (const dir of dirs) {
-    const file = path.join(dir, KEY_FILE);
+  dirs.push(__dirname, app.getPath('userData'), require('os').homedir());
+  const files = [];
+  for (const dir of dirs) files.push(path.join(dir, KEY_FILE), path.join(dir, 'gamegg-' + KEY_FILE));
+  for (const file of files) {
+    const dir = path.dirname(file);
     let k;
     try {
       k = JSON.parse(fs.readFileSync(file, 'utf8'));
