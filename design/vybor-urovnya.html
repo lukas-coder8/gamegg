@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Макет: выбор уровня — Лохматый подрыв</title>
+<link rel="stylesheet" href="../src/style.css">
+<style>
+  html, body { overflow: auto; height: auto; }
+  body { padding: 20px; background: #120a04; color: #fff3d0; font: bold 15px "Trebuchet MS", Verdana, sans-serif; }
+  .note { max-width: 960px; color: #e8d2a0; font-weight: normal; line-height: 1.4; margin: 0 0 10px; }
+  h2.cap { font: 900 18px "Arial Black", Arial, sans-serif; color: #f0b040; margin: 26px 0 8px; text-shadow: 0 2px 0 #000; }
+  .st { position: relative; width: 960px; height: 720px; overflow: hidden; border: 3px solid #000;
+    background: radial-gradient(ellipse at 50% 40%, rgba(255,200,120,0.12), rgba(0,0,0,0.45)), var(--darkwood); }
+  .st .title { position: absolute; left: 200px; top: 4px; width: 560px; height: 96px; }
+
+  .chapNav { position: absolute; left: 0; right: 0; top: 100px; height: 70px; display: flex; justify-content: center; align-items: center; gap: 10px; }
+  .chapArrow { width: 62px; height: 54px; border: none; cursor: pointer; background: var(--plankSq) center / 100% 100%; color: #fff3d0;
+    font: 900 26px "Arial Black", Arial; text-shadow: -2px 0 0 #2a1404, 2px 0 0 #2a1404, 0 -2px 0 #2a1404, 0 2px 0 #2a1404, 0 4px 0 rgba(0,0,0,.45); }
+  .chapArrow.off { filter: brightness(0.45) saturate(0.6); cursor: default; }
+  .chapName { position: relative; width: 430px; height: 68px; background: var(--plank) center / 100% 100%; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; padding-bottom: 6px; }
+  .chapName .n { font: 900 13px "Arial Black", Arial; letter-spacing: 3px; color: #ffd890; text-shadow: 0 2px 0 #2a1404, -1px 0 0 #2a1404, 1px 0 0 #2a1404; }
+  .chapName .t { font: 900 27px "Arial Black", Arial; white-space: nowrap; color: #fff3d0; text-transform: uppercase;
+    text-shadow: -2px -2px 0 #2a1404, 2px -2px 0 #2a1404, -2px 2px 0 #2a1404, 2px 2px 0 #2a1404, 0 4px 0 rgba(0,0,0,.45); }
+  .chapName .gems { position: absolute; right: -6px; top: -10px; display: flex; align-items: center; gap: 2px; padding: 2px 8px 2px 4px;
+    background: #2a1608; border: 2px solid #120a04; border-radius: 12px; font: 900 14px "Arial Black", Arial; color: #bfe6ff; }
+  .pins { position: absolute; left: 0; right: 0; top: 172px; display: flex; justify-content: center; gap: 10px; }
+  .pin { position: relative; width: 30px; height: 30px; border-radius: 50%; border: 3px solid #1a0e05; background: #7a4a1c;
+    box-shadow: inset 0 3px 0 rgba(255,210,140,.35), 0 2px 0 rgba(0,0,0,.5); font: 900 13px "Arial Black", Arial; color: #fff3d0;
+    display: flex; align-items: center; justify-content: center; text-shadow: 0 1px 0 #2a1404; cursor: pointer; }
+  .pin.cur { background: #f0a020; transform: scale(1.25); }
+  .pin.locked { background: #3a2a1c; color: #806a50; }
+  .pin.pass::after { content: ""; position: absolute; right: -9px; bottom: -7px; width: 18px; height: 14px; background: var(--iconPass) center / 100% 100%; }
+  .devTab { position: absolute; right: 14px; top: 14px; width: 120px; height: 36px; font-size: 13px; filter: brightness(0.7); }
+
+  .panel { position: absolute; left: 40px; right: 40px; top: 212px; height: 422px; padding: 8px 14px; overflow: hidden auto;
+    border: 4px solid #1a0e05; border-radius: 6px; background: rgba(10,5,2,0.45);
+    box-shadow: inset 0 4px 14px rgba(0,0,0,0.7), 0 2px 0 rgba(200,140,70,0.25); display: flex; flex-direction: column; gap: 8px; }
+  .shelf { position: relative; flex: 0 0 auto; display: flex; align-items: stretch; gap: 14px; padding-bottom: 12px; }
+  .shelf::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 10px; border-radius: 3px;
+    background: var(--plank2) center / 100% 100%; box-shadow: 0 3px 0 rgba(0,0,0,.5); }
+  .sign { flex: 0 0 132px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    background: var(--plankSq) center / 100% 100%; padding: 4px 4px 8px; min-height: 70px; }
+  .sign i { width: 30px; height: 30px; background-size: 100% 100%; }
+  .sign b { font: 900 15px "Arial Black", Arial; color: #fff3d0; text-transform: uppercase; white-space: nowrap;
+    text-shadow: -2px -2px 0 #2a1404, 2px -2px 0 #2a1404, -2px 2px 0 #2a1404, 2px 2px 0 #2a1404, 0 3px 0 rgba(0,0,0,.45); }
+  .sign small { font: bold 11px "Trebuchet MS"; color: #ffe0a8; text-shadow: 0 1px 0 #2a1404; }
+  .tiles { flex: 1; display: flex; flex-wrap: wrap; align-content: center; gap: 16px 12px; padding: 12px 4px 4px; }
+  .tiles .lvl { width: 62px; height: 52px; font-size: 24px; }
+  .tiles .lvl.medal1::after, .tiles .lvl.medal2::after, .tiles .lvl.medal3::after { width: 22px; height: 30px; top: -12px; right: -4px; }
+  .lvl.final { background-image: var(--plankFinal); }
+  .lvl .ribbon { position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%); padding: 1px 6px; border: 2px solid #2a1404; border-radius: 3px;
+    background: #c83020; color: #fff3d0; font: 900 9px "Arial Black", Arial; letter-spacing: 1px; text-shadow: none; white-space: nowrap; }
+  .lvl .gemsOf { position: absolute; left: 4px; top: -8px; display: flex; gap: 1px; }
+  .lvl .gemsOf i { width: 10px; height: 12px; background: var(--iconGem) center / 100% 100%; }
+  .lvl .gemsOf i.no { filter: grayscale(1) brightness(0.45); }
+
+  .bonusWrap { position: relative; flex: 1; display: flex; gap: 14px; }
+  .bonusWrap .tiles.shut { filter: brightness(0.35) saturate(0.4); pointer-events: none; }
+  .boards { position: absolute; left: 0; width: 100%; top: 14px; bottom: 6px; pointer-events: none; }
+  .boards::before, .boards::after { content: ""; position: absolute; left: -6px; right: 300px; height: 16px; background: var(--plank2) center / 100% 100%;
+    box-shadow: 0 3px 0 rgba(0,0,0,.6); border-radius: 2px; }
+  .boards::before { top: 22%; transform: rotate(-4deg); }
+  .boards::after { top: 58%; transform: rotate(3deg); }
+  .req { position: relative; flex: 0 0 300px; align-self: center; padding: 6px 10px 9px; background: var(--plankSq) center / 100% 100%;
+    border-radius: 4px; display: flex; flex-direction: column; gap: 5px; z-index: 1; }
+  .req .h { text-align: center; font: 900 13px "Arial Black", Arial; color: #fff3d0; text-transform: uppercase;
+    text-shadow: -1.5px 0 0 #2a1404, 1.5px 0 0 #2a1404, 0 -1.5px 0 #2a1404, 0 2px 0 #2a1404; }
+  .row { display: flex; align-items: center; gap: 7px; background: rgba(30,15,5,.55); border-radius: 5px; padding: 4px 6px; }
+  .row i { flex: 0 0 auto; width: 26px; height: 22px; background-size: 100% 100%; }
+  .row .tx { flex: 1; font: bold 12px "Trebuchet MS"; color: #fff3d0; line-height: 1.15; }
+  .row .tx small { display: block; color: #d8b880; font-weight: normal; font-size: 11px; }
+  .row .ok { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #1a0e05; display: flex; align-items: center; justify-content: center;
+    font: 900 12px Arial; color: #fff; }
+  .row .ok.y { background: #4caa2a; } .row .ok.n { background: #a83020; }
+  .bar { position: relative; height: 12px; margin-top: 3px; border: 2px solid #1a0e05; border-radius: 6px; background: #2a1a10; overflow: hidden; }
+  .bar span { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(#8fd8ff, #2a8ad8); }
+  .openBadge { position: absolute; right: 0; top: 2px; padding: 2px 10px; background: #4caa2a; border: 2px solid #1a0e05; border-radius: 10px;
+    font: 900 12px "Arial Black", Arial; color: #fff; text-shadow: 0 1px 0 #1a3a0a; transform: rotate(4deg); }
+  .bonusWrap.open .tiles .lvl { box-shadow: 0 0 14px rgba(255,210,80,.55); border-radius: 6px; }
+  .st .back { position: absolute; left: 370px; top: 644px; width: 220px; height: 58px; }
+</style>
+</head>
+<body>
+<p class="note">Макет экрана «Выбери уровень». Сверху — переключатель глав: стрелки и одна большая доска с названием (текст всегда влезает, длинное название ужимается),
+  под ней кружки всех глав — их может быть сколько угодно, ряд просто растёт. Сборник — маленькая доска в углу, только у разработчика.
+  Внутри главы — три полки: «Обучение», «Уровни», «Бонус». Последний уровень основной части помечен лентой «ФИНАЛ» — он даёт пропуск главы.
+  Бонус закрыт досками, справа табличка с условиями: пропуск и кристаллы (у каждой главы своё число).</p>
+
+<h2 class="cap">1. Луг: пропуска нет, бонус закрыт</h2>
+<div class="st" id="s1"></div>
+<h2 class="cap">2. Карьер: пропуск есть, кристаллов не хватает</h2>
+<div class="st" id="s2"></div>
+<h2 class="cap">3. Бонус открыт; глав стало шесть</h2>
+<div class="st" id="s3"></div>
+
+<script src="../src/js/sprites.js"></script>
+<script src="../src/js/ui.js"></script>
+<script>
+(function () {
+  UI.installTextures();
+  const root = document.documentElement.style;
+  const cv = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d')); return `url(${c.toDataURL()})`; };
+  for (let m = 1; m <= 3; m++) root.setProperty('--medal' + m, cv(60, 80, (g) => UI.drawMedal(g, 30, 52, 24, m)));
+  const OUT = '#2a1404';
+  root.setProperty('--iconGem', cv(40, 48, (g) => {
+    g.beginPath(); g.moveTo(20, 3); g.lineTo(36, 16); g.lineTo(20, 45); g.lineTo(4, 16); g.closePath();
+    g.fillStyle = '#4ab0ff'; g.fill(); g.lineWidth = 4; g.strokeStyle = OUT; g.stroke();
+    g.fillStyle = '#c8ecff'; g.beginPath(); g.moveTo(20, 3); g.lineTo(4, 16); g.lineTo(20, 20); g.closePath(); g.fill();
+    g.fillStyle = '#1e6ab8'; g.beginPath(); g.moveTo(20, 20); g.lineTo(36, 16); g.lineTo(20, 45); g.closePath(); g.fill();
+  }));
+  const pass = (g, w, h) => {
+    const r = h * 0.16;
+    g.beginPath();
+    g.moveTo(3, 3); g.lineTo(w - 3, 3); g.lineTo(w - 3, h / 2 - r); g.arc(w - 3, h / 2, r, -Math.PI / 2, Math.PI / 2, true);
+    g.lineTo(w - 3, h - 3); g.lineTo(3, h - 3); g.lineTo(3, h / 2 + r); g.arc(3, h / 2, r, Math.PI / 2, -Math.PI / 2, true); g.closePath();
+    g.fillStyle = '#f6d878'; g.fill(); g.lineWidth = 3.5; g.strokeStyle = OUT; g.stroke();
+    g.setLineDash([3, 3]); g.lineWidth = 1.5; g.strokeStyle = '#a87a28';
+    g.beginPath(); g.moveTo(w * 0.68, 7); g.lineTo(w * 0.68, h - 7); g.stroke(); g.setLineDash([]);
+    g.fillStyle = '#c83020';
+    const cx = w * 0.36, cy = h / 2, R = h * 0.26;
+    g.beginPath();
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? R * 0.45 : R; g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); }
+    g.closePath(); g.fill(); g.lineWidth = 2; g.strokeStyle = OUT; g.stroke();
+  };
+  root.setProperty('--iconPass', cv(52, 40, (g) => pass(g, 52, 40)));
+  root.setProperty('--iconBook', cv(48, 48, (g) => {
+    g.lineJoin = 'round'; g.lineWidth = 3.5; g.strokeStyle = OUT;
+    g.fillStyle = '#3a8ad8'; g.beginPath(); g.moveTo(24, 12); g.quadraticCurveTo(14, 6, 4, 9); g.lineTo(4, 38); g.quadraticCurveTo(14, 35, 24, 41); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#d84a3a'; g.beginPath(); g.moveTo(24, 12); g.quadraticCurveTo(34, 6, 44, 9); g.lineTo(44, 38); g.quadraticCurveTo(34, 35, 24, 41); g.closePath(); g.fill(); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 2;
+    for (const y of [18, 25]) { g.beginPath(); g.moveTo(9, y); g.lineTo(19, y + 2); g.moveTo(29, y + 2); g.lineTo(39, y); g.stroke(); }
+  }));
+  root.setProperty('--iconFlag', cv(48, 48, (g) => {
+    g.lineJoin = 'round'; g.lineWidth = 3.5; g.strokeStyle = OUT;
+    g.fillStyle = '#8a5a26'; g.fillRect(9, 4, 6, 41); g.strokeRect(9, 4, 6, 41);
+    g.fillStyle = '#e8402a'; g.beginPath(); g.moveTo(15, 6); g.quadraticCurveTo(28, 2, 42, 9); g.lineTo(34, 16); g.lineTo(42, 24); g.quadraticCurveTo(28, 18, 15, 24); g.closePath(); g.fill(); g.stroke();
+  }));
+  root.setProperty('--iconChest', cv(48, 48, (g) => {
+    g.lineJoin = 'round'; g.lineWidth = 3.5; g.strokeStyle = OUT;
+    g.fillStyle = '#9a5f26'; g.beginPath(); g.roundRect(5, 20, 38, 22, 3); g.fill(); g.stroke();
+    g.fillStyle = '#b8783a'; g.beginPath(); g.moveTo(5, 22); g.quadraticCurveTo(24, 2, 43, 22); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#ffd23a'; g.fillRect(20, 20, 8, 11); g.strokeRect(20, 20, 8, 11);
+    g.fillStyle = '#e0b020'; g.fillRect(5, 26, 38, 4); g.strokeRect(5, 26, 38, 4);
+  }));
+  root.setProperty('--plankFinal', cv(80, 66, (g) => {
+    const p = UI.plank(80, 66, 12); g.drawImage(p, 0, 0);
+    g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(255,190,60,0.35)'; g.fillRect(0, 0, 80, 66);
+  }));
+
+  function fit(el, max) {
+    let s = 27;
+    el.style.fontSize = s + 'px';
+    while (el.scrollWidth > max && s > 14) { s--; el.style.fontSize = s + 'px'; }
+  }
+
+  function build(id, d) {
+    const st = document.getElementById(id);
+    const title = document.createElement('canvas');
+    title.className = 'title'; title.width = 640; title.height = 110;
+    UI.fuzzyText(title.getContext('2d'), 'ВЫБЕРИ УРОВЕНЬ', 320, 72, 50, '#f0a020', '#9a5a08', '#fff2a8');
+    st.appendChild(title);
+    st.insertAdjacentHTML('beforeend', `<button class="plankBtn devTab">Сборник</button>`);
+    const c = d.chapters[d.cur];
+    const nav = document.createElement('div');
+    nav.className = 'chapNav';
+    nav.innerHTML = `<button class="chapArrow${d.cur ? '' : ' off'}">◀</button>
+      <div class="chapName"><span class="n">ГЛАВА ${d.cur + 1}</span><span class="t">${c.name}</span>
+        <span class="gems"><i style="width:14px;height:17px;background:var(--iconGem) center/100% 100%"></i>${c.gems}</span></div>
+      <button class="chapArrow${d.cur < d.chapters.length - 1 ? '' : ' off'}">▶</button>`;
+    st.appendChild(nav);
+    fit(nav.querySelector('.t'), 380);
+    const pins = document.createElement('div');
+    pins.className = 'pins';
+    d.chapters.forEach((ch, i) => {
+      const p = document.createElement('div');
+      p.className = 'pin' + (i === d.cur ? ' cur' : '') + (ch.locked ? ' locked' : '') + (ch.pass ? ' pass' : '');
+      p.textContent = i + 1;
+      p.title = ch.name;
+      pins.appendChild(p);
+    });
+    st.appendChild(pins);
+
+    const panel = document.createElement('div');
+    panel.className = 'panel';
+    const tile = (n, o = {}) => {
+      const medal = o.medal ? ' medal' + o.medal : '';
+      const cls = 'lvl' + (o.locked ? ' locked' : '') + (o.done || o.medal ? ' done' : '') + medal + (o.final ? ' final' : '') + (o.sandbox ? ' sandbox' : '');
+      const gems = o.gems ? `<span class="gemsOf">${'<i></i>'.repeat(o.gems[0])}${'<i class="no"></i>'.repeat(o.gems[1] - o.gems[0])}</span>` : '';
+      return `<button class="${cls}">${o.locked ? '' : `<span>${n}</span>`}${o.locked ? '' : gems}${o.final ? '<span class="ribbon">ФИНАЛ</span>' : ''}</button>`;
+    };
+    const shelf = (icon, name, sub, inner) => `<div class="shelf"><div class="sign"><i style="background-image:var(${icon})"></i><b>${name}</b>${sub ? `<small>${sub}</small>` : ''}</div>${inner}</div>`;
+    panel.innerHTML += shelf('--iconBook', 'Обучение', '', `<div class="tiles">${c.tut.map((o, i) => tile(i + 1, o)).join('')}</div>`);
+    panel.innerHTML += shelf('--iconFlag', 'Уровни', `${c.main.filter((o) => o.done || o.medal).length} из ${c.main.length}`, `<div class="tiles">${c.main.map((o, i) => tile(i + 1, o)).join('')}</div>`);
+    const open = c.pass && c.gems >= c.need;
+    const req = open ? '<span class="openBadge">ОТКРЫТО!</span>' : `<div class="req"><div class="h">Чтобы открыть</div>
+        <div class="row"><i style="background-image:var(--iconPass)"></i><div class="tx">Пропуск главы<small>${c.pass ? 'получен' : 'пройди финальный уровень'}</small></div><span class="ok ${c.pass ? 'y' : 'n'}">${c.pass ? '✓' : '✕'}</span></div>
+        <div class="row"><i style="background-image:var(--iconGem);width:20px;height:24px"></i><div class="tx">Кристаллы ${Math.min(c.gems, c.need)} / ${c.need}
+          <div class="bar"><span style="width:${Math.min(100, (c.gems / c.need) * 100)}%"></span></div></div><span class="ok ${c.gems >= c.need ? 'y' : 'n'}">${c.gems >= c.need ? '✓' : '✕'}</span></div></div>`;
+    panel.innerHTML += shelf('--iconChest', 'Бонус', '', `<div class="bonusWrap${open ? ' open' : ''}"><div class="tiles${open ? '' : ' shut'}">${c.bonus.map((o, i) => tile(i + 1, open ? o : { locked: true })).join('')}</div>${open ? '' : '<div class="boards"></div>'}${req}</div>`);
+    st.appendChild(panel);
+    st.insertAdjacentHTML('beforeend', '<button class="plankBtn back">В меню</button>');
+  }
+
+  const L = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+  const luga = {
+    name: 'Луг', gems: 7, need: 12, pass: false,
+    tut: [{ done: true, sandbox: true }, { medal: 3, gems: [2, 2] }],
+    main: L(10, (i) => (i < 4 ? { medal: [3, 2, 1, 2][i], gems: [[2, 2], [1, 2], [0, 1], [2, 3]][i] } : i === 4 ? { gems: [0, 2] } : { locked: true, final: i === 9 })),
+    bonus: L(3, () => ({})),
+  };
+  luga.main[9].final = true;
+  const kar = {
+    name: 'Карьер', gems: 9, need: 15, pass: true,
+    tut: [{ medal: 2, gems: [1, 2] }],
+    main: L(8, (i) => ({ medal: [3, 3, 2, 1, 3, 2, 2, 3][i], gems: [[2, 2], [2, 2], [1, 2], [0, 2], [2, 2], [1, 3], [1, 2], [0, 1]][i], final: i === 7 })),
+    bonus: L(2, () => ({})),
+  };
+  const tur = {
+    name: 'Ночная тюрьма', gems: 18, need: 14, pass: true,
+    tut: [{ medal: 3, gems: [1, 1] }, { done: true, sandbox: true }],
+    main: L(12, (i) => ({ medal: 3, gems: [2, 2], final: i === 11 })),
+    bonus: [{ medal: 2, gems: [1, 3] }, { gems: [0, 2] }, {}],
+  };
+  const base = [{ name: 'Луг', pass: false }, { name: 'Карьер', locked: true }, { name: 'Ночная тюрьма', locked: true }];
+  build('s1', { cur: 0, chapters: base.map((c, i) => (i === 0 ? luga : c)) });
+  build('s2', { cur: 1, chapters: [{ name: 'Луг', pass: true }, kar, { name: 'Ночная тюрьма', locked: true }] });
+  build('s3', { cur: 2, chapters: [{ name: 'Луг', pass: true }, { name: 'Карьер', pass: true }, tur, { name: 'Глава 4' }, { name: 'Глава 5', locked: true }, { name: 'Глава 6', locked: true }] });
+})();
+</script>
+</body>
+</html>
