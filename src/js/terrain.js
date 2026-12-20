@@ -1040,10 +1040,19 @@
     }
     // блики
     for (const [x, y, r] of balls.slice(0, 3)) blob(g, x - r * 0.35, y - r * 0.45, r * 0.32, r * 0.2, 'rgba(230,255,190,0.55)');
-    if (seed % 3 === 0) {
-      for (const [dx, dy] of [[-8, -6], [6, -10], [9, -1], [-2, -1]]) {
-        blob(g, cx + dx, base + dy - 2, 2.2, 2.2, '#c81e28');
-        g.fillStyle = '#ffb0b0';
+    const kinds = [null, ['#c81e28', '#ffb0b0'], ['#2c4fd0', '#a8c0ff'], ['#7a2cb8', '#e0b4ff'], ['#ffb81e', '#fff0a0'], ['#ff6aa8', '#ffd0e4'], ['#f2f2f8', '#ffffff'], ['#e8541e', '#ffc8a0']];
+    const kind = kinds[seed % kinds.length];
+    if (kind) {
+      const second = kinds[1 + ((seed >> 3) % (kinds.length - 1))];
+      const spots = [[-8, -6], [6, -10], [9, -1], [-2, -1], [-5, -13], [3, -5]];
+      const n = 4 + (seed % 3);
+      for (let i = 0; i < n; i++) {
+        const [dx, dy] = spots[i];
+        const [col, hi] = seed % 5 === 0 && i % 2 ? second : kind;
+        const r = 2 + rr() * 0.8;
+        blob(g, cx + dx, base + dy - 2, r + 0.8, r + 0.8, '#0e2608');
+        blob(g, cx + dx, base + dy - 2, r, r, col);
+        g.fillStyle = hi;
         g.fillRect(cx + dx - 1, base + dy - 3, 1, 1);
       }
     }
@@ -1091,33 +1100,35 @@
     g.drawImage(leaves, 0, 0);
 
     // цветы пучками по 3–4, на каждой клетке клумбы — один пучок
-    const colors = [['#ff3e66', '#ffc0d0'], ['#ffcc1e', '#fff3a8'], ['#ffffff', '#ffffff'], ['#9a5cff', '#dcc4ff'], ['#ff7e1e', '#ffcc98']];
+    const colors = [['#ff3e66', '#ffc0d0'], ['#ffcc1e', '#fff3a8'], ['#ffffff', '#ffffff'], ['#9a5cff', '#dcc4ff'], ['#ff7e1e', '#ffcc98'], ['#3e8cff', '#b8d8ff'], ['#ff5ec4', '#ffc8ec'], ['#e01e2a', '#ffb0a8'], ['#2ed6c8', '#b8fff4'], ['#c8e83a', '#f4ffa8']];
+    const cores = ['#ffc21e', '#fff3a8', '#e8541e', '#ffffff'];
     const flowers = [];
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       if (!bed(x, y)) continue;
       const fr = seeded(hash(x, y) % 1000 + 5);
-      const [col, hi] = colors[hash(x, y) % colors.length];
+      const base = hash(x, y) % colors.length;
       for (const [ox, oy] of [[11, 12], [24, 11], [17, 22], [27, 25]].slice(0, 3 + (hash(x, y) % 2))) {
-        flowers.push([x * S + ox + (fr() - 0.5) * 4, y * S + oy + (fr() - 0.5) * 4, col, hi, 3 + fr() * 0.8]);
+        const [col, hi] = colors[fr() < 0.5 ? base : Math.floor(fr() * colors.length)];
+        flowers.push([x * S + ox + (fr() - 0.5) * 4, y * S + oy + (fr() - 0.5) * 4, col, hi, 2.6 + fr() * 1.6, 4 + Math.floor(fr() * 3), cores[Math.floor(fr() * cores.length)]]);
       }
     }
     flowers.sort((a, b) => a[1] - b[1]);
-    for (const [fx, fy, col, hi, r] of flowers) {
+    for (const [fx, fy, col, hi, r, pn, core] of flowers) {
       // лепестки с общим контуром
       g.fillStyle = OUT;
-      for (let k = 0; k < 5; k++) {
-        const a = (k / 5) * Math.PI * 2 - Math.PI / 2;
+      for (let k = 0; k < pn; k++) {
+        const a = (k / pn) * Math.PI * 2 - Math.PI / 2;
         g.beginPath();
         g.arc(fx + Math.cos(a) * r, fy + Math.sin(a) * r, r + 1, 0, Math.PI * 2);
         g.fill();
       }
-      for (let k = 0; k < 5; k++) {
-        const a = (k / 5) * Math.PI * 2 - Math.PI / 2;
+      for (let k = 0; k < pn; k++) {
+        const a = (k / pn) * Math.PI * 2 - Math.PI / 2;
         blob(g, fx + Math.cos(a) * r, fy + Math.sin(a) * r, r, r, col);
         blob(g, fx + Math.cos(a) * r - r * 0.3, fy + Math.sin(a) * r - r * 0.3, r * 0.4, r * 0.35, hi);
       }
       blob(g, fx, fy, r * 0.75, r * 0.75, '#7a4a08');
-      blob(g, fx - 0.4, fy - 0.4, r * 0.55, r * 0.55, '#ffc21e');
+      blob(g, fx - 0.4, fy - 0.4, r * 0.55, r * 0.55, core);
     }
   }
 

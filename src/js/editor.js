@@ -1263,7 +1263,7 @@
       return ic0;
     }
     const rows = ch === '2' ? ['HHH', 'H2H', '...'] : wet ? ['WWW', 'W' + ch + 'W', 'WWW'] : ['...', '.' + ch + '.', '...'];
-    Terrain.render(big, rows, { ground: ['...', '...', '...'], chapter: 'wSmROi0FZUVex'.includes(ch) ? (('wexiFZUV'.includes(ch)) ? 2 : 1) : 0 });
+    Terrain.render(big, rows, { ground: ['...', '...', '...'], chapter: 'wSmROi0FZUVe'.includes(ch) ? (('weiFZUV'.includes(ch)) ? 2 : 1) : 0 });
     const ic = Terrain.canvas(S * 1.5, S * 1.5);
     ic.getContext('2d').drawImage(big, S * 0.75, S * 0.75, S * 1.5, S * 1.5, 0, 0, ic.width, ic.height);
     return ic;
