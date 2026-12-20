@@ -795,8 +795,8 @@
       add(n('o') > 0, null, 'Кристаллы', n('o'));
       // Пока только подсказка: ни на что не влияет.
       $('edChecks').innerHTML = rows
-        .map(([ok, t, v]) =>
-          `<li class="${ok === null ? 'opt' : ok ? 'ok' : 'bad'}"><span class="m">${ok === null ? '★' : ok ? '✓' : '!'}</span>${t}<span class="v">${v}</span></li>`)
+        .map(([ok, t, v, ico]) =>
+          `<li class="${ok === null ? 'opt' : ok ? 'ok' : 'bad'}"><span class="m${ico ? ' ico ' + ico : ''}">${ico ? '' : ok === null ? '★' : ok ? '✓' : '!'}</span>${t}<span class="v">${v}</span></li>`)
         .join('');
     }
 
