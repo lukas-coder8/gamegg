@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Макет: редактор v2 — Лохматый подрыв</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 14px; background: #2a1a0e radial-gradient(ellipse at 50% 0, #4a2e16 0, #2a1a0e 70%); color: #fff3d0; font: bold 14px "Trebuchet MS", Verdana, sans-serif; user-select: none; }
+  .note { color: #e8d2a0; font-weight: normal; margin: 0 0 12px; max-width: 1250px; line-height: 1.45; }
+  .note b { color: #ffe08a; }
+  .wood { background: repeating-linear-gradient(0deg, rgba(0,0,0,.07) 0 2px, transparent 2px 9px), linear-gradient(#b47a3c, #7a4a1c); border: 3px solid #1e140c; border-radius: 8px; box-shadow: inset 0 2px 0 rgba(255,220,160,.35), inset 0 -3px 0 rgba(0,0,0,.25), 0 5px 0 rgba(0,0,0,.4); }
+  .dark { background: linear-gradient(#5a3616, #3a2210); border: 3px solid #1e140c; border-radius: 6px; box-shadow: inset 0 3px 6px rgba(0,0,0,.5); }
+  .txt, h3, label, button { text-shadow: -1px -1px 0 #2a1404, 1px -1px 0 #2a1404, -1px 1px 0 #2a1404, 1px 1px 0 #2a1404; }
+  h3 { margin: 0 0 6px; font: 900 15px "Arial Black", Arial, sans-serif; text-transform: uppercase; color: #fff3d0; }
+  button.btn { font: bold 13px "Trebuchet MS", Verdana, sans-serif; color: #fff3d0; background: linear-gradient(#b47a3c, #7a4a1c); border: 2px solid #1e140c; border-radius: 6px; padding: 4px 9px; cursor: pointer; box-shadow: inset 0 2px 0 rgba(255,220,160,.35), 0 3px 0 rgba(0,0,0,.4); }
+  button.btn:hover { filter: brightness(1.12); }
+  button.green { background: linear-gradient(#7cc33e, #3f7a16); }
+  button.red { background: linear-gradient(#d85a3a, #8a2a14); }
+  button.on { background: linear-gradient(#ffcf4a, #c0821a); color: #3a1e06; text-shadow: 0 1px 0 rgba(255,255,255,.4); }
+  .field { font: bold 13px "Trebuchet MS", Verdana, sans-serif; color: #3a1e06; background: #f6e4bc; border: 2px solid #1e140c; border-radius: 5px; padding: 3px 6px; }
+
+  .top { display: grid; grid-template-columns: 200px 1fr 250px; gap: 10px; align-items: start; }
+  .pal { padding: 8px; }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 8px; }
+  .tiles div { aspect-ratio: 1; border: 2px solid #1e140c; border-radius: 4px; }
+
+  .info { padding: 7px 10px; display: grid; grid-template-columns: 1.6fr 1fr 1fr 70px 70px auto; gap: 8px; align-items: end; margin-bottom: 8px; }
+  .info label { display: block; font-size: 11px; margin-bottom: 2px; }
+  .info .field { width: 100%; }
+  .info2 { grid-column: 1 / -1; display: flex; gap: 14px; align-items: center; font-size: 12px; flex-wrap: wrap; }
+  .tag { padding: 1px 7px; border-radius: 10px; border: 2px solid #1e140c; font-size: 11px; }
+  .tag.ok { background: #4c8a1c; } .tag.no { background: #8a5a2c; } .tag.uns { background: #c0701a; }
+
+  .board { position: relative; padding: 8px; }
+  .map { height: 430px; border-radius: 4px; background:
+      linear-gradient(rgba(255,240,200,.18) 1px, transparent 1px) 0 0 / 28px 28px,
+      linear-gradient(90deg, rgba(255,240,200,.18) 1px, transparent 1px) 0 0 / 28px 28px,
+      radial-gradient(circle at 30% 40%, #5d9e34 0 90px, transparent 91px),
+      #c29a5e; cursor: crosshair; }
+  .status { margin-top: 6px; padding: 4px 10px; font-size: 12px; display: flex; gap: 20px; }
+
+  .ctx { position: absolute; display: none; width: 200px; padding: 6px; z-index: 5; }
+  .ctx.show { display: block; }
+  .ctx .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-bottom: 5px; }
+  .ctx .row.two { grid-template-columns: 1fr 1fr; }
+  .ctx button { width: 100%; padding: 4px 2px; font-size: 12px; }
+  .ctx .sep { height: 2px; background: #1e140c; opacity: .5; margin: 4px 0 6px; }
+  .ctx .key { font-size: 10px; color: #ffe08a; display: block; }
+
+  .side { display: flex; flex-direction: column; gap: 8px; }
+  .side .wood { padding: 8px; }
+  .side .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .side .btns .wide { grid-column: 1 / -1; }
+  .checks { margin: 0; padding: 0; list-style: none; font-size: 12px; }
+  .checks li { display: flex; justify-content: space-between; padding: 1px 0; }
+
+  .lists { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .panel { padding: 8px 10px; }
+  .bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+  .bar .field.search { flex: 1; min-width: 200px; }
+  .bar .chips { display: flex; gap: 4px; }
+  .fold { cursor: pointer; display: flex; align-items: center; gap: 6px; }
+  .fold i { font-style: normal; display: inline-block; width: 14px; transition: transform .15s; }
+  .closed > .fold i { transform: rotate(-90deg); }
+  .closed > .body { display: none; }
+  .ch { margin: 4px 0; padding: 4px 8px; }
+  .ch > .fold { font: 900 14px "Arial Black", Arial, sans-serif; }
+  .sec { margin: 4px 0 4px 14px; }
+  .sec > .fold { font-size: 13px; color: #ffe08a; }
+  .cnt { font: bold 11px "Trebuchet MS"; color: #e8d2a0; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px; margin: 4px 0 4px 16px; }
+  .lv { display: flex; align-items: center; gap: 6px; padding: 3px 7px; border-radius: 5px; background: rgba(0,0,0,.22); cursor: pointer; font-size: 13px; }
+  .lv:hover { background: rgba(255,207,74,.25); }
+  .lv.cur { outline: 2px solid #ffcf4a; }
+  .lv .id { font-size: 11px; color: #e8d2a0; width: 48px; flex: none; }
+  .lv .nm { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .lv .st { width: 14px; text-align: center; }
+  .lv .sz { font-size: 11px; color: #e8d2a0; }
+  .lv .grip { cursor: grab; opacity: .6; }
+  .empty { margin: 2px 0 2px 16px; font-size: 12px; color: #e8d2a0; font-weight: normal; }
+</style>
+</head>
+<body>
+<p class="note">
+  <b>Макет редактора v2.</b> Попробуй: <b>правая кнопка по карте</b> — меню инструментов (кисть, прямоугольник, заливка, назад/вперёд, сетка, свет, очистить).
+  Стирание — инструмент «Ластик» в этом же меню или клавиша E; правой кнопкой больше не стирается (она теперь — меню).
+  Над картой вместо панели инструментов — <b>сведения об уровне</b> (название, глава, раздел, размер, id, статус).
+  Ниже на всю ширину — <b>«Уровни игры»</b> и <b>«Мои черновики»</b>: поиск, фильтр по статусу, сортировка, сворачиваемые главы → разделы, список в 2 колонки, «развернуть / свернуть всё».
+</p>
+
+<div class="top">
+  <div class="wood pal">
+    <h3>Элементы</h3>
+    <div class="tiles" id="tiles"></div>
+    <div class="dark" style="padding:6px;font-size:12px;font-weight:normal"><b style="color:#ffe08a">Трава</b><br>Нижний слой, на него ставится что угодно.</div>
+  </div>
+
+  <div>
+    <div class="wood info">
+      <div><label>Название</label><input class="field" value="Луг 2"></div>
+      <div><label>Глава</label><select class="field"><option>Луг</option><option>Карьер</option><option>Ночная тюрьма</option><option>Сборник</option></select></div>
+      <div><label>Раздел</label><select class="field"><option>Обучение</option><option selected>Основная</option><option>Бонус</option></select></div>
+      <div><label>Шир.</label><input class="field" type="number" value="20"></div>
+      <div><label>Выс.</label><input class="field" type="number" value="15"></div>
+      <div><label>&nbsp;</label><button class="btn">Цели: спасти ▾</button></div>
+      <div class="info2 txt">
+        <span>ID: <b>lug-04</b></span>
+        <span class="tag ok">✓ проходим</span>
+        <span class="tag uns">● не сохранено</span>
+        <label style="display:inline"><input type="checkbox"> песочница</label>
+        <span style="margin-left:auto">Кисть: <b style="color:#ffe08a">Трава</b> · инструмент: <b style="color:#ffe08a">Кисть</b></span>
+      </div>
+    </div>
+    <div class="wood board" id="board">
+      <div class="map" id="map"></div>
+      <div class="ctx wood" id="ctx">
+        <div class="row">
+          <button class="btn on" data-t>✎<span class="key">Кисть B</span></button>
+          <button class="btn" data-t>▭<span class="key">Прям. R</span></button>
+          <button class="btn" data-t>◉<span class="key">Залив. F</span></button>
+        </div>
+        <div class="row two">
+          <button class="btn" data-t>⌫ Ластик<span class="key">E</span></button>
+          <button class="btn">⊙ Пипетка<span class="key">Alt+клик</span></button>
+        </div>
+        <div class="sep"></div>
+        <div class="row two">
+          <button class="btn">↶ Назад<span class="key">Ctrl+Z</span></button>
+          <button class="btn">↷ Вперёд<span class="key">Ctrl+Y</span></button>
+        </div>
+        <div class="row two">
+          <button class="btn on">▦ Сетка<span class="key">G</span></button>
+          <button class="btn on">👁 Свет<span class="key">dev</span></button>
+        </div>
+        <div class="sep"></div>
+        <button class="btn red" style="width:100%">Очистить поле</button>
+      </div>
+    </div>
+    <div class="dark status txt"><span>Клетка: 7, 4</span><span>Элемент: Тропинка</span><span>Карта: 20 × 15</span></div>
+  </div>
+
+  <div class="side">
+    <div class="wood">
+      <h3>Проверка</h3>
+      <ul class="checks txt">
+        <li><span>✓ Герой или вход</span><span>1</span></li>
+        <li><span>✓ Ящик ТНТ — ровно один</span><span>1</span></li>
+        <li><span>✗ Друзей — три</span><span>2</span></li>
+        <li><span>✓ Шашек на все решётки</span><span>3/2</span></li>
+        <li><span>· Монетки</span><span>4</span></li>
+      </ul>
+    </div>
+    <div class="wood btns">
+      <button class="btn">Новый</button>
+      <button class="btn green">▶ Сыграть</button>
+      <button class="btn green wide">💾 Сохранить уровень</button>
+      <button class="btn wide">📜 Записать уровень</button>
+      <button class="btn wide">📤 Отправить на GitHub</button>
+      <button class="btn">Проверить прохождение</button>
+      <button class="btn">Проверить всё</button>
+    </div>
+  </div>
+</div>
+
+<div class="lists">
+  <div class="wood panel" id="pLevels"></div>
+  <div class="wood panel" id="pDrafts"></div>
+</div>
+
+<script src="../src/levels/levels.js"></script>
+<script>
+const SECT = { tutorial: 'Обучение', main: 'Основная', bonus: 'Бонус' };
+const cols = ['#c29a5e', '#6aa93c', '#2c74c4', '#c0603a', '#8d8a80', '#2f7420', '#b47a3c', '#ffcf4a', '#d85a3a', '#7cc33e', '#5e6478', '#f6e4bc'];
+document.getElementById('tiles').innerHTML = Array.from({ length: 24 }, (_, i) => `<div style="background:${cols[i % cols.length]}"></div>`).join('');
+
+const map = document.getElementById('map'), ctx = document.getElementById('ctx'), board = document.getElementById('board');
+map.addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+  const r = board.getBoundingClientRect();
+  ctx.style.left = Math.min(e.clientX - r.left, r.width - 210) + 'px';
+  ctx.style.top = Math.min(e.clientY - r.top, r.height - 230) + 'px';
+  ctx.classList.add('show');
+});
+document.addEventListener('mousedown', (e) => { if (!ctx.contains(e.target) && e.button === 0) ctx.classList.remove('show'); });
+for (const b of ctx.querySelectorAll('[data-t]')) b.onclick = () => { for (const o of ctx.querySelectorAll('[data-t]')) o.classList.toggle('on', o === b); ctx.classList.remove('show'); };
+
+function panel(el, title, list, opts) {
+  const state = { q: '', st: 'all', sort: 'file' };
+  el.innerHTML = `<h3 class="fold" data-root><i>▾</i>${title} <span class="cnt">(${list.length})</span></h3>
+    <div class="body">
+      <div class="bar">
+        <input class="field search" placeholder="Поиск по названию или id…">
+        <span class="chips">
+          <button class="btn on" data-st="all">Все</button>
+          <button class="btn" data-st="ok">✓ Проходимы</button>
+          <button class="btn" data-st="no">Не проверены</button>
+        </span>
+        <select class="field" data-sort><option value="file">Порядок игры</option><option value="name">По названию</option><option value="id">По id</option><option value="size">По размеру</option></select>
+        <button class="btn" data-all="1">Развернуть всё</button>
+        <button class="btn" data-all="0">Свернуть всё</button>
+        ${opts.drag ? '<span class="cnt">⠿ — перетащить внутри раздела</span>' : ''}
+      </div>
+      <div data-tree></div>
+    </div>`;
+  const tree = el.querySelector('[data-tree]');
+  const closed = new Set(opts.closed || []);
+  const draw = () => {
+    const q = state.q.toLowerCase();
+    let items = list.filter((lv) => (!q || (lv.name + ' ' + (lv.id || '')).toLowerCase().includes(q)) &&
+      (state.st === 'all' || (state.st === 'ok') === (lv.status === 'verified')));
+    const by = { name: (a, b) => a.name.localeCompare(b.name, 'ru'), id: (a, b) => (a.id || '').localeCompare(b.id || ''), size: (a, b) => a.map[0].length * a.map.length - b.map[0].length * b.map.length };
+    if (by[state.sort]) items = items.slice().sort(by[state.sort]);
+    let html = '';
+    for (const ch of CHAPTERS) {
+      const inCh = items.filter((lv) => lv.chapter === ch.name);
+      const key = ch.name;
+      html += `<div class="dark ch ${closed.has(key) ? 'closed' : ''}"><div class="fold txt" data-k="${key}"><i>▾</i>${ch.name} <span class="cnt">(${inCh.length})</span></div><div class="body">`;
+      const secs = ch.dev ? ['main'] : ['tutorial', 'main', 'bonus'];
+      for (const s of secs) {
+        const inS = inCh.filter((lv) => (lv.section || 'main') === s);
+        const k2 = key + '/' + s;
+        if (ch.dev) { html += inS.length ? `<div class="grid2">${inS.map(row).join('')}</div>` : '<div class="empty">пусто</div>'; continue; }
+        html += `<div class="sec ${closed.has(k2) ? 'closed' : ''}"><div class="fold txt" data-k="${k2}"><i>▾</i>${SECT[s]} <span class="cnt">(${inS.length})</span></div><div class="body">` +
+          (inS.length ? `<div class="grid2">${inS.map(row).join('')}</div>` : '<div class="empty">пусто</div>') + '</div></div>';
+      }
+      html += '</div></div>';
+    }
+    tree.innerHTML = html;
+    for (const f of tree.querySelectorAll('.fold')) f.onclick = () => { const k = f.dataset.k; closed.has(k) ? closed.delete(k) : closed.add(k); draw(); };
+  };
+  const row = (lv, i) => `<div class="lv ${lv.id === 'lug-02' ? 'cur' : ''}">${opts.drag ? '<span class="grip">⠿</span>' : ''}<span class="st">${lv.status === 'verified' ? '✓' : ''}</span><span class="id">${lv.id || '—'}</span><span class="nm">${lv.name}</span><span class="sz">${lv.map[0].length}×${lv.map.length}</span></div>`;
+  el.querySelector('.search').oninput = (e) => { state.q = e.target.value; draw(); };
+  for (const b of el.querySelectorAll('[data-st]')) b.onclick = () => { state.st = b.dataset.st; for (const o of el.querySelectorAll('[data-st]')) o.classList.toggle('on', o === b); draw(); };
+  el.querySelector('[data-sort]').onchange = (e) => { state.sort = e.target.value; draw(); };
+  for (const b of el.querySelectorAll('[data-all]')) b.onclick = () => {
+    closed.clear();
+    if (b.dataset.all === '0') for (const ch of CHAPTERS) closed.add(ch.name);
+    draw();
+  };
+  el.querySelector('[data-root]').onclick = () => el.classList.toggle('closed');
+  draw();
+}
+panel(document.getElementById('pLevels'), 'Уровни игры', window.LEVELS || [], { drag: true, closed: ['Сборник'] });
+fetch('../src/levels/chernoviki.json').then((r) => r.json()).catch(() => []).then((d) =>
+  panel(document.getElementById('pDrafts'), 'Мои черновики', d, { closed: [] }));
+</script>
+</body>
+</html>
