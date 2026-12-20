@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Макет: лава и ток — Лохматый подрыв</title>
+<style>
+  body { margin: 0; padding: 24px; background: #2a1a0e; color: #fff3d0; font: bold 15px "Trebuchet MS", Verdana, sans-serif; }
+  h1, h2 {
+    font: 900 24px "Arial Black", Arial, sans-serif; text-transform: uppercase; letter-spacing: 1px; margin: 0 0 6px;
+    text-shadow: -2px -2px 0 #2a1404, 2px -2px 0 #2a1404, -2px 2px 0 #2a1404, 2px 2px 0 #2a1404, 0 4px 0 rgba(0,0,0,.45);
+  }
+  h2 { font-size: 19px; margin-top: 30px; }
+  p.note { margin: 0 0 14px; color: #e8d2a0; font-weight: normal; max-width: 980px; line-height: 1.4; }
+  .scenes { display: flex; flex-wrap: wrap; gap: 18px; }
+  .frame { display: inline-block; padding: 10px; background: linear-gradient(#a86e34, #6b3f15); border: 3px solid #1e140c; border-radius: 6px; box-shadow: 0 6px 0 rgba(0,0,0,.4); }
+  .frame canvas { display: block; border: 3px solid #1e140c; width: 540px; }
+  .frame .cap { margin-top: 6px; text-align: center; }
+  table { border-collapse: separate; border-spacing: 10px; }
+  th { text-align: center; font-size: 15px; }
+  td.name { width: 220px; vertical-align: top; padding-top: 8px; }
+  td.name .sub { font-weight: normal; color: #d8c090; font-size: 13px; margin-top: 4px; line-height: 1.3; }
+  td canvas { width: 216px; height: 216px; display: block; border: 2px solid #1e140c; }
+</style>
+</head>
+<body>
+<h1>Макет: лава и ток</h1>
+<p class="note">Всё движется. Лава переливается, корка плывёт, пузыри лопаются. Ток — всегда два столба на концах цепочки, между ними искрящая линия;
+  цепочка гнётся как забор. В сценах ток каждые 3 секунды выключается — так он выглядит, когда ящик стоит на жёлтой плите.
+  Смерти крутятся по кругу.</p>
+
+<h2>Сцены по главам</h2>
+<div class="scenes" id="scenes"></div>
+
+<h2>Элементы на трёх палитрах</h2>
+<table id="sheet"></table>
+
+<script src="../src/js/sprites.js"></script>
+<script src="../src/js/ui.js"></script>
+<script src="../src/js/terrain.js"></script>
+<script src="lava-tok.js"></script>
+<script>
+(function () {
+  const T = Terrain, L = LavaTok, S = T.S;
+  const CH = ['Луг', 'Карьер', 'Ночная тюрьма'];
+  const items = [];
+
+  function make(map, ch, opt = {}) {
+    const cv = T.canvas(map[0].length * S, map.length * S);
+    const base = T.canvas(cv.width, cv.height);
+    const plain = map.map((row) => row.replace(/[lCp@c]/g, '.'));
+    T.render(base, plain, { chapter: ch, ground: opt.ground || plain.map((r) => r.replace(/./g, '.')) });
+    const at0 = (x, y) => (y < 0 || y >= map.length || x < 0 || x >= map[0].length ? '.' : map[y][x]);
+    const at = (x, y) => (opt.death === 'lava' && at0(x, y) === '@' ? 'l' : at0(x, y));
+    items.push({ cv, base, map, at, ch, opt });
+    return cv;
+  }
+
+  function frame(time) {
+    const t = time / 1000;
+    for (const it of items) {
+      const g = it.cv.getContext('2d');
+      g.drawImage(it.base, 0, 0);
+      const on = it.opt.on === 'blink' ? Math.floor(t / 3) % 2 === 0 : it.opt.on !== false;
+      for (let y = 0; y < it.map.length; y++) for (let x = 0; x < it.map[0].length; x++) {
+        if (it.at(x, y) === 'l') L.drawLava(g, x * S, y * S, t, it.at, x, y);
+      }
+      for (let y = 0; y < it.map.length; y++) for (let x = 0; x < it.map[0].length; x++) {
+        const c = it.at(x, y), px = x * S, py = y * S;
+        if (c === 'p') {
+          const pressed = it.opt.on === 'blink' ? !on : !!it.opt.pressed;
+          T.drawPlate(g, px, py, pressed ? 3 : 0, t, 'yellow');
+          if (pressed) T.drawCrate(g, px, py, 0);
+        }
+      }
+      const atL = (x, y) => (it.opt.death === 'shock' && it.at(x, y) === '@' ? 'C' : it.at(x, y));
+      for (let y = 0; y < it.map.length; y++) for (let x = 0; x < it.map[0].length; x++) {
+        const c = it.at(x, y), px = x * S, py = y * S;
+        if (atL(x, y) === 'C') L.drawElectric(g, px, py, L.currentLinks(atL, x, y), on, t, T.hash(x, y) % 97);
+        if (c === 'C') continue;
+        else if (c === 'c' && !(it.opt.on === 'blink')) T.drawCrate(g, px, py, 0);
+        else if (c === '@' || (it.opt.death === 'lava' && x === 1 && y === 1)) {
+          const lt = t % 3.2;
+          if (it.opt.death === 'lava') L.drawLavaDeath(g, px, py, S, lt, t);
+          else if (it.opt.death === 'shock') L.drawShockDeath(g, px, py, S, lt, t);
+          else T.drawCritter(g, px, py, null, { helmet: true });
+        }
+      }
+      g.fillStyle = T.palette(it.ch).light;
+      g.fillRect(0, 0, it.cv.width, it.cv.height);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  const SCENE = [
+    '....%%%%%%..',
+    '.lll.....CC.',
+    'lllll.@..C..',
+    '.llll....C..',
+    '..ll.CCCCC..',
+    '............',
+    '..c.p....C..',
+  ];
+  const SCENE_G = [
+    ',,,,........',
+    ',,,,,.......',
+    '.,,,,.......',
+    '.,,,,.......',
+    '............',
+    '.......,,,,,',
+    '.......,,,,,',
+  ];
+  const scenes = document.getElementById('scenes');
+  CH.forEach((name, ch) => {
+    const box = document.createElement('div');
+    box.className = 'frame';
+    box.appendChild(make(SCENE, ch, { ground: SCENE_G, on: 'blink' }));
+    box.insertAdjacentHTML('beforeend', `<div class="cap">${name}</div>`);
+    scenes.appendChild(box);
+  });
+
+  const ROWS = [
+    ['Лава', 'Каменный край там, где сосед не лава; по краю — светлая полоса жара. Предметы тонут в ней всегда.', ['.l.', 'lll', '.ll'], {}],
+    ['Ток: одна клетка', 'Оба столба в одной клетке, по краям.', ['...', '.C.', '...'], {}],
+    ['Ток: прямая', 'Столбы на концах, линия идёт через середину.', ['...', 'CCC', '...'], {}],
+    ['Ток: поворот', 'Гнётся как забор, столбов по-прежнему два.', ['...', 'CC.', '.C.'], {}],
+    ['Ток выключен', 'Ящик на жёлтой плите: провод провис, искр нет, изоляторы погасли.', ['...', 'CCC', '..C'], { on: false }],
+    ['Жёлтая плита', 'Та же плита, жёлтый кружок.', ['...', '.p.', '...'], {}],
+    ['Жёлтая плита прожата', 'Ящик стоит — ток выключен.', ['...', '.p.', '...'], { pressed: true }],
+    ['Смерть в лаве', 'Тонет, огонь и дым, в конце на лаве плавает каска.', ['lll', 'l@l', 'lll'], { death: 'lava' }],
+    ['Удар током', 'Трясёт, мигает «рентгеном», искры; потом закопчённый, дымится.', ['...', 'C@C', '...'], { death: 'shock' }],
+  ];
+  const sheet = document.getElementById('sheet');
+  sheet.insertAdjacentHTML('beforeend', '<tr><th></th>' + CH.map((n) => `<th>${n}</th>`).join('') + '</tr>');
+  for (const [title, sub, map, opt] of ROWS) {
+    const tr = document.createElement('tr');
+    tr.insertAdjacentHTML('beforeend', `<td class="name">${title}<div class="sub">${sub}</div></td>`);
+    for (let ch = 0; ch < 3; ch++) {
+      const td = document.createElement('td');
+      td.appendChild(make(map, ch, opt));
+      tr.appendChild(td);
+    }
+    sheet.appendChild(tr);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
