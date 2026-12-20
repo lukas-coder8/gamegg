@@ -65,7 +65,7 @@
         "provider": "github",
         "owner": "lukas-coder8",
         "repo": "gamegg",
-        "releaseType": "release"
+        "releaseType": "draft"
       }
     ]
   }
