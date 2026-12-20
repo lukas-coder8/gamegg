@@ -829,3 +829,6 @@ body.edBusy #editorScreen .edBtn, body.edBusy #edExit { pointer-events: none; op
 #overlayVolume .plankBtn { width: 46px; height: 40px; font-size: 24px; padding: 0; }
 #volRange { width: 260px; accent-color: #ffcf4a; height: 22px; cursor: pointer; }
 #volValue { min-width: 56px; text-align: left; font: 900 18px "Trebuchet MS", Verdana, sans-serif; color: #ffe08a; text-shadow: -1px -1px 0 #2a1404, 1px -1px 0 #2a1404, -1px 1px 0 #2a1404, 1px 1px 0 #2a1404; }
+.edInfoRow2 .edMode { flex: 0 1 auto; min-width: 90px; }
+.edInfoRow2 #edSaved { flex: none; }
+.edInfoRow2 #edVerify { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }

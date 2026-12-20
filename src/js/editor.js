@@ -593,13 +593,14 @@
       const now = this.verifiedNow();
       const lost = this.vstatus === 'verified' && !now;
       const text = now ? '✓ Проходим'
-        : lost ? 'Отметка снимется при сохранении: карта, цели или вид изменились'
+        : lost ? '⚠ Отметка «проходим» снимется'
         : this.solution ? 'Есть запись, не проверена' : 'Не проверен';
       if (this.verifyText !== text) {
         this.verifyText = text;
         const el = $('edVerify');
         el.textContent = text;
-        el.className = 'edMeta ' + (now ? 'verOk' : lost ? 'verLost' : '');
+        el.title = lost ? 'Карта, цели или вид поля изменились — при сохранении отметка «проходим» снимется, запись прохождения останется заготовкой' : '';
+        el.className = now ? 'verOk' : lost ? 'verLost' : '';
       }
       $('edCheckRun').hidden = !this.solution;
       $('edUnmark').hidden = !now;
