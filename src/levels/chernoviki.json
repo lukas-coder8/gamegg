@@ -96,34 +96,12 @@
     ]
   },
   {
-    "id": "lug-01",
-    "name": "Первый бабах",
-    "chapter": "Луг",
-    "section": "tutorial",
-    "sandbox": true,
-    "map": [
-      "HHHHHHHHHHHHHHH",
-      "HYY*YYY*Y*YY*YH",
-      "Y*H......f1fH*Y",
-      "*YH.d....fGfHY*",
-      "Y*H....$....H*Y",
-      "*YHT....A...HY*",
-      "Y*H.........H*Y",
-      "*YH...d..d..HY*",
-      "Y*H.........H*Y",
-      "H*YYY*Y.YY*YYYH",
-      "HHHHHHHEHHHHHHH"
-    ]
-  },
-  {
     "id": "lug-02",
     "name": "Через речку",
     "chapter": "Луг",
     "section": "tutorial",
     "sandbox": true,
-    "goals": [
-      "collect"
-    ],
+    "goals": ["collect"],
     "map": [
       "HHHHHHHHHHHHHHH",
       "HYY*YYY*Y*YY*YH",
@@ -144,9 +122,7 @@
     "chapter": "Луг",
     "section": "tutorial",
     "sandbox": true,
-    "goals": [
-      "collect"
-    ],
+    "goals": ["collect"],
     "map": [
       "HHHHHHHHHHHHHHH",
       "HYY*YYY*Y*YY*YH",
@@ -167,9 +143,7 @@
     "chapter": "Луг",
     "section": "tutorial",
     "sandbox": true,
-    "goals": [
-      "collect"
-    ],
+    "goals": ["collect"],
     "map": [
       "HHHHHHHHHHHHHH",
       "HYY*YYY*Y*YY*H",
