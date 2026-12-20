@@ -586,7 +586,7 @@
         if (!PLATE_COLOR[s.tiles[y][x]]) continue;
         const o = objectAt(s, x, y);
         const pressed = !!(o && o.type === 'crate' && !o.sinking);
-        const load = pressed ? 2 : o || (s.hero.x === x && s.hero.y === y) ? 1 : 0;
+        const load = pressed ? 3 : o && o.type === 'log' ? 2 : o || (s.hero.x === x && s.hero.y === y) ? 1 : 0;
         list.push({ x, y, pressed, load, color: PLATE_COLOR[s.tiles[y][x]] });
       }
     }

@@ -798,7 +798,7 @@
   }
 
   // ---------- Нажимная плита ----------
-  // load: 0 — пусто, 1 — мало веса (бревно, сук), 2 — прожата (ящик)
+  // load: 0 — пусто, 1 — шашка или герой (красная), 2 — бревно (жёлтая), 3 — прожата ящиком (зелёная)
   const MARK = { red: '#e8402a', blue: '#3a7ae0' };
   function drawDoor(g, px, py, open, color, at, gx, gy) {
     const wall = (c) => c && !PATH.includes(c) && !GRASS.includes(c) && c !== 'W';
@@ -828,18 +828,20 @@
     g.restore();
   }
   function drawPlate(g, px, py, load, t = 0, color) {
-    const sink = [0, 1.5, 3][load] + (load === 1 ? Math.sin(t * 9) * 0.6 : 0);
+    const sink = [0, 1.2, 2.2, 3][load] + (load === 1 || load === 2 ? Math.sin(t * 9) * 0.6 : 0);
+    const glow = ['', '#ff4a3a', '#ffd23a', '#7cff4a'][load];
+    const tone = [['#c2c6cc', '#7c828a'], ['#d8b8b2', '#8e6a66'], ['#d8d4a8', '#8a8660'], ['#a9b2a0', '#6a7466']][load];
     // углубление в земле
     g.fillStyle = '#3e3022';
     g.beginPath(); g.roundRect(px + 3, py + 4, 30, 29, 5); g.fill();
     const x = px + 4, y = py + 3 + sink, w = 28, h = 27 - sink * 0.5;
-    if (load === 2) { g.save(); g.shadowColor = '#7cff4a'; g.shadowBlur = 10 + Math.sin(t * 4) * 3; }
+    if (load) { g.save(); g.shadowColor = glow; g.shadowBlur = load === 3 ? 10 + Math.sin(t * 4) * 3 : 7; }
     const grd = g.createLinearGradient(0, y, 0, y + h);
-    grd.addColorStop(0, load === 2 ? '#a9b2a0' : '#c2c6cc');
-    grd.addColorStop(1, load === 2 ? '#6a7466' : '#7c828a');
+    grd.addColorStop(0, tone[0]);
+    grd.addColorStop(1, tone[1]);
     g.fillStyle = grd;
     g.beginPath(); g.roundRect(x, y, w, h, 4); g.fill();
-    if (load === 2) g.restore();
+    if (load) g.restore();
     g.strokeStyle = OUT; g.lineWidth = 2;
     g.beginPath(); g.roundRect(x, y, w, h, 4); g.stroke();
     g.fillStyle = 'rgba(255,255,255,.45)';
@@ -852,10 +854,10 @@
     g.closePath(); g.fill();
     g.beginPath(); g.arc(px + 18, py + 10 + sink, 2.5, 0, Math.PI * 2); g.lineWidth = 1.5; g.strokeStyle = 'rgba(30,20,12,.35)'; g.stroke();
     // шкала веса: три деления
-    const lit = [0, 1, 3][load];
+    const lit = load;
     for (let i = 0; i < 3; i++) {
       const bx = px + 9 + i * 7, by = y + h - 6;
-      g.fillStyle = i < lit ? (load === 2 ? '#8cff58' : '#ffb020') : '#4a4e54';
+      g.fillStyle = i < lit ? ['', '#ff4a3a', '#ffd23a', '#8cff58'][load] : '#4a4e54';
       g.fillRect(bx, by, 5, 3);
       g.strokeStyle = OUT; g.lineWidth = 1;
       g.strokeRect(bx + 0.5, by + 0.5, 4, 2);
@@ -888,9 +890,9 @@
   }
   // предмет на плите: crate / log / branch
   function plateWith(g, px, py, what, t) {
-    const load = what === 'crate' ? 2 : what ? 1 : 0;
+    const load = what === 'crate' ? 3 : what === 'log' ? 2 : what ? 1 : 0;
     drawPlate(g, px, py, load, t);
-    const sink = [0, 1.5, 3][load];
+    const sink = [0, 1.2, 2.2, 3][load];
     if (what === 'crate') drawCrate(g, px, py, 7 - sink);
     if (what === 'log') drawLogOn(g, px, py - 6, sink); // повыше, чтобы шкала была видна
     if (what === 'branch') drawBranch(g, px, py + sink - 2, false);
