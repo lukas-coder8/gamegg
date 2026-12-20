@@ -1,3 +1,5 @@
+window.LEVELS_FORMAT = 1;
+
 window.CHAPTERS = [
   { name: "Сборник", from: 0, prefix: "sb", dev: true },
   { name: "Луг", from: 14, prefix: "lug" },

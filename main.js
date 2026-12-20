@@ -1,16 +1,61 @@
-// Главный процесс Electron: создаёт окно игры, читает и пишет уровни из редактора
-// и отправляет их на GitHub.
-const { app, BrowserWindow, Menu, ipcMain } = require('electron');
+// Главный процесс Electron: создаёт окно игры, выбирает режим (игрок или разработчик),
+// обновляет уровни с GitHub при запуске, а в режиме разработчика читает и пишет уровни и отправляет их на GitHub.
+const { app, BrowserWindow, Menu, ipcMain, net } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const crypto = require('crypto');
 const { execFile } = require('child_process');
 const LevelsFile = require('./tools/levels-file.js');
 
-// Редактору разрешено трогать только эти два файла.
-const FILES = {
-  chernoviki: path.join(__dirname, 'src', 'levels', 'chernoviki.json'),
-  levels: path.join(__dirname, 'src', 'levels', 'levels.js'),
-};
+const REPO = 'lukas-coder8/gamegg';
+const LEVELS_REL = 'src/levels/levels.js';
+const FUTURE_REL = 'Future.md';
+const KEY_FILE = 'dev-key.json';
+const KEY_HASH = '2743ca913f9fe429f91374d011b70284a947993fffe0cbb748113b06a125a5a2';
+
+const isRepo = (dir) => !!dir && fs.existsSync(path.join(dir, '.git')) && fs.existsSync(path.join(dir, LEVELS_REL));
+
+function findDevKey() {
+  const dirs = [];
+  if (app.isPackaged) dirs.push(path.dirname(process.execPath));
+  dirs.push(__dirname, app.getPath('userData'));
+  for (const dir of dirs) {
+    const file = path.join(dir, KEY_FILE);
+    let k;
+    try {
+      k = JSON.parse(fs.readFileSync(file, 'utf8'));
+    } catch (e) {
+      continue;
+    }
+    const hash = crypto.createHash('sha256').update(String((k && k.key) || '')).digest('hex');
+    if (hash !== KEY_HASH) {
+      console.warn('Ключ разработчика не подходит:', file);
+      continue;
+    }
+    const repo = k.repo ? path.resolve(dir, String(k.repo)) : __dirname;
+    if (!isRepo(repo)) {
+      console.warn('В ключе разработчика путь не к рабочей копии gamegg:', repo);
+      continue;
+    }
+    const author = k.author && k.author.name && k.author.email ? { name: String(k.author.name), email: String(k.author.email) } : null;
+    return { file, repo, author, who: String(k.name || (author && author.name) || '') };
+  }
+  return null;
+}
+
+let DEV = null;
+let ROOT = __dirname;
+let FILES = {};
+
+function setupMode() {
+  DEV = findDevKey();
+  ROOT = DEV ? DEV.repo : __dirname;
+  // Редактору разрешено трогать только эти два файла.
+  FILES = {
+    chernoviki: path.join(ROOT, 'src', 'levels', 'chernoviki.json'),
+    levels: path.join(ROOT, 'src', 'levels', 'levels.js'),
+  };
+}
 
 function createWindow() {
   const win = new BrowserWindow({
@@ -31,7 +76,7 @@ function createWindow() {
 
   // Меню окна не нужно — всё управление внутри игры.
   Menu.setApplicationMenu(null);
-  win.loadFile(path.join(__dirname, 'src', 'index.html'));
+  win.loadFile(path.join(ROOT, 'src', 'index.html'));
 
   // F11 — полный экран, F12 — инструменты разработчика.
   win.webContents.on('before-input-event', (event, input) => {
@@ -39,7 +84,7 @@ function createWindow() {
     if (input.key === 'F11') {
       win.setFullScreen(!win.isFullScreen());
       event.preventDefault();
-    } else if (input.key === 'F12') {
+    } else if (input.key === 'F12' && DEV) {
       win.webContents.toggleDevTools();
       event.preventDefault();
     }
@@ -103,12 +148,13 @@ function commitMessage(op) {
 // ---------- git ----------
 
 function git(args, timeout = 30000) {
+  const who = DEV && DEV.author ? ['-c', 'user.name=' + DEV.author.name, '-c', 'user.email=' + DEV.author.email] : [];
   return new Promise((resolve) => {
     execFile(
       'git',
-      args,
+      [...who, ...args],
       {
-        cwd: __dirname,
+        cwd: ROOT,
         timeout,
         windowsHide: true,
         // никаких окон с паролем: нет доступа — просто «не отправлено»
@@ -133,7 +179,7 @@ async function changeLevels(op) {
   if (op.action === 'put' && !isLevel(op.level)) return { ok: false, error: 'неверный уровень' };
   if (op.action === 'delete' && typeof op.id !== 'string') return { ok: false, error: 'неверный запрос' };
 
-  const rel = path.relative(__dirname, FILES[op.file]).split(path.sep).join('/');
+  const rel = path.relative(ROOT, FILES[op.file]).split(path.sep).join('/');
   const inRepo = (await git(['rev-parse', '--is-inside-work-tree'], 10000)).ok;
 
   let pulled = false;
@@ -168,11 +214,8 @@ async function changeLevels(op) {
   return { ok: true, pushed: push.ok, pulled, list, error: push.ok ? null : push.err.trim() };
 }
 
-const LEVELS_REL = 'src/levels/levels.js';
-const FUTURE_REL = 'Future.md';
-
 function futureNote(ch) {
-  const file = path.join(__dirname, FUTURE_REL);
+  const file = path.join(ROOT, FUTURE_REL);
   let text = '';
   try { text = fs.readFileSync(file, 'utf8'); } catch (e) {}
   if (!text) text = '# Future\n\nЧто нужно сделать для новых глав (пишет редактор).\n';
@@ -230,7 +273,7 @@ async function sendLevels() {
   if (!(await git(['rev-parse', '--is-inside-work-tree'], 10000)).ok) return { ok: false, error: 'папка игры — не git-репозиторий' };
   const names = await pendingLevels();
   const files = [LEVELS_REL];
-  if (fs.existsSync(path.join(__dirname, FUTURE_REL))) files.push(FUTURE_REL);
+  if (fs.existsSync(path.join(ROOT, FUTURE_REL))) files.push(FUTURE_REL);
   await git(['add', '--', ...files], 10000);
   if (!(await git(['diff', '--cached', '--quiet', '--', ...files], 10000)).ok) {
     const msg = names.length === 0 ? 'Редактор: порядок уровней'
@@ -251,13 +294,120 @@ function queued(fn) {
   return run;
 }
 
+// ---------- Обновление уровней у игрока ----------
+
+const cacheFile = () => path.join(app.getPath('userData'), 'levels-cache.json');
+
+function bundledVersion() {
+  try {
+    const info = JSON.parse(fs.readFileSync(path.join(__dirname, 'build-info.json'), 'utf8'));
+    if (info && info.levelsDate) return { date: info.levelsDate, sha: info.levelsSha || '' };
+  } catch (e) {}
+  return null;
+}
+
+async function bundledFromGit() {
+  const r = await git(['log', '-1', '--format=%H %cI', '--', LEVELS_REL], 8000);
+  if (!r.ok || !r.out.trim()) return null;
+  const [sha, date] = r.out.trim().split(' ');
+  const dirty = !(await git(['diff', '--quiet', 'HEAD', '--', LEVELS_REL], 8000)).ok;
+  return { sha, date: dirty ? new Date().toISOString() : date };
+}
+
+function readCache() {
+  try {
+    const c = JSON.parse(fs.readFileSync(cacheFile(), 'utf8'));
+    if (c && typeof c.text === 'string' && c.date) return c;
+  } catch (e) {}
+  return null;
+}
+
+async function getJson(url, ms) {
+  const res = await net.fetch(url, { signal: AbortSignal.timeout(ms), headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'gamegg' } });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  return res.json();
+}
+
+async function getText(url, ms) {
+  const res = await net.fetch(url, { signal: AbortSignal.timeout(ms), headers: { 'User-Agent': 'gamegg' } });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  return res.text();
+}
+
+function usable(text) {
+  try {
+    const f = LevelsFile.parse(text);
+    if (!Array.isArray(f.levels) || !f.levels.length || !f.chapters.length) return null;
+    return f;
+  } catch (e) {
+    return null;
+  }
+}
+
+const later = (a, b) => (a && (!b || Date.parse(a.date) > Date.parse(b.date)) ? a : null);
+
+async function bootPlayer(status) {
+  const bundled = bundledVersion() || (await bundledFromGit()) || { sha: '', date: '1970-01-01T00:00:00Z' };
+  let cache = readCache();
+  const result = { mode: 'player', updated: false, offline: false, needApp: false };
+  try {
+    const list = await getJson(`https://api.github.com/repos/${REPO}/commits?sha=main&path=${LEVELS_REL}&per_page=1`, 3000);
+    const top = Array.isArray(list) && list[0];
+    if (!top) throw new Error('нет коммитов');
+    const remote = { sha: top.sha, date: top.commit.committer.date };
+    const have = later(cache, bundled) || bundled;
+    if (remote.sha !== have.sha && Date.parse(remote.date) > Date.parse(have.date)) {
+      status('Обновляем игру');
+      const text = await getText(`https://raw.githubusercontent.com/${REPO}/${remote.sha}/${LEVELS_REL}`, 10000);
+      const f = usable(text);
+      if (!f) throw new Error('скачанный файл уровней не читается');
+      if (f.format > LevelsFile.FORMAT) {
+        result.needApp = true;
+      } else {
+        cache = { ...remote, text };
+        fs.mkdirSync(path.dirname(cacheFile()), { recursive: true });
+        fs.writeFileSync(cacheFile(), JSON.stringify(cache), 'utf8');
+        result.updated = true;
+      }
+    }
+  } catch (e) {
+    result.offline = true;
+    console.warn('Обновление уровней пропущено:', e.message);
+  }
+  const use = later(cache, bundled);
+  if (use) {
+    const f = usable(use.text);
+    if (f && f.format <= LevelsFile.FORMAT) {
+      result.chapters = f.chapters;
+      result.levels = f.levels.map(LevelsFile.normalize);
+    }
+  }
+  return result;
+}
+
 // Запросы выполняем по одному, чтобы два git не мешали друг другу.
 let queue = Promise.resolve();
-ipcMain.handle('levels:read', (_e, which) => (FILES[which] ? readList(which) : []));
-ipcMain.handle('levels:change', (_e, op) => queued(() => changeLevels(op)));
-ipcMain.handle('levels:pending', () => queued(pendingLevels));
-ipcMain.handle('levels:send', () => queued(sendLevels));
-ipcMain.handle('levels:chapter', (_e, op) => queued(() => addChapter(op)));
 
-app.whenReady().then(createWindow);
+ipcMain.on('app:mode', (e) => {
+  e.returnValue = { dev: !!DEV, who: DEV ? DEV.who : '' };
+});
+ipcMain.handle('app:boot', (e) => {
+  if (DEV) return { mode: 'dev', who: DEV.who };
+  return bootPlayer((text) => e.sender.send('app:status', text));
+});
+
+function devOnly(fn) {
+  return (...args) => (DEV ? fn(...args) : { ok: false, error: 'только в режиме разработчика' });
+}
+
+ipcMain.handle('levels:read', devOnly((_e, which) => (FILES[which] ? readList(which) : [])));
+ipcMain.handle('levels:change', devOnly((_e, op) => queued(() => changeLevels(op))));
+ipcMain.handle('levels:pending', devOnly(() => queued(pendingLevels)));
+ipcMain.handle('levels:send', devOnly(() => queued(sendLevels)));
+ipcMain.handle('levels:chapter', devOnly((_e, op) => queued(() => addChapter(op))));
+
+app.whenReady().then(() => {
+  setupMode();
+  createWindow();
+});
 app.on('window-all-closed', () => app.quit());

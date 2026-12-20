@@ -1,7 +1,7 @@
 window.Loading = (function () {
   const W = 960, H = 720;
   const FX = 150, FX2 = 770, FY = 470;
-  let cv, g, bg, sign, tip, t0, p = 0, doneAt = 0, onDone, raf;
+  let cv, g, bg, sign, tip, t0, p = 0, doneAt = 0, onDone, raf, note = '', noteDots = true;
 
   function fusePath(q) {
     return { x: FX + (FX2 - FX) * q, y: FY + Math.sin(q * 18) * 6 };
@@ -102,7 +102,8 @@ window.Loading = (function () {
     g.restore();
 
     g.drawImage(sign, (W - 420) / 2, 580);
-    const txt = bang ? 'Готово!' : 'Поджигаем фитиль' + '.'.repeat(1 + (Math.floor(time * 3) % 3));
+    const dots = '.'.repeat(1 + (Math.floor(time * 3) % 3));
+    const txt = bang && !note ? 'Готово!' : note ? note + (noteDots && !bang ? dots : '') : 'Поджигаем фитиль' + dots;
     outlined(txt, W / 2, 622, 26, 6, '#fff0c8');
     outlined('Совет: ' + tip, W / 2, 685, 18, 4, '#f3d890');
 
@@ -149,5 +150,10 @@ window.Loading = (function () {
     }, wait);
   }
 
-  return { start, finish };
+  function status(text) {
+    note = String(text || '');
+    noteDots = !/нужна/.test(note);
+  }
+
+  return { start, finish, status };
 })();

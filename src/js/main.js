@@ -79,7 +79,7 @@
     else if (id === 'help') showHelp();
     else if (id === 'sound') showSound();
     else if (id === 'exit') window.close();
-    else if (id === 'editor' && editor) {
+    else if (id === 'editor' && editor && Progress.dev) {
       if (!editor.hasChanges()) editor.newLevel();
       editor.closeLists();
       showScreen('editor');
@@ -654,7 +654,15 @@
   fit();
   // Сначала подгружаем записанные уровни и черновики, потом показываем меню.
   Loading.start();
-  LevelStore.init().then(() => {
+  const boot = window.GameApp ? window.GameApp.boot((text) => Loading.status(text)).catch(() => null) : Promise.resolve(null);
+  boot.then((b) => {
+    if (b && b.levels && b.chapters) {
+      CHAPTERS.splice(0, CHAPTERS.length, ...b.chapters);
+      LEVELS.splice(0, LEVELS.length, ...b.levels);
+    }
+    Loading.status(b && b.needApp ? 'Нужна новая версия игры' : '');
+    return LevelStore.init();
+  }).then(() => {
     editor = new Editor({ ask, play: startTest, exit: () => showScreen('menu') });
     Loading.finish(() => {
       showScreen('menu');

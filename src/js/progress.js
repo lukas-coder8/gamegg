@@ -2,8 +2,8 @@
 // Обучение и основная часть открываются по порядку, бонусы — по ключу главы и кристаллам.
 (function () {
   const KEY = 'gamegg.progress.v2';
-  // Флаг разработки: все уровни открыты. ВЫКЛЮЧИТЬ (false) перед сборкой в exe.
-  const DEV_ALL_OPEN = true;
+  // Режим разработчика: все уровни открыты. В Electron — по файлу-ключу (main.js), в браузере (npm run serve) — всегда.
+  const DEV_ALL_OPEN = window.GameApp ? !!window.GameApp.dev : true;
   const SECTIONS = ['tutorial', 'main', 'bonus'];
 
   function fresh() {

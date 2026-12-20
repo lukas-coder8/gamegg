@@ -1,13 +1,28 @@
-// Мост между окном игры и главным процессом: наружу — только чтение и изменение
-// файлов уровней (черновики и levels.js).
+// Мост между окном игры и главным процессом. Режим (игрок/разработчик) и обновление уровней при запуске;
+// чтение и изменение файлов уровней (черновики и levels.js) — только в режиме разработчика.
 const { contextBridge, ipcRenderer } = require('electron');
 
-contextBridge.exposeInMainWorld('GameFiles', {
-  // which: 'chernoviki' | 'levels'
-  read: (which) => ipcRenderer.invoke('levels:read', which),
-  // op: { file, action: 'put' | 'delete', level?, name? } → { ok, pushed, list, error }
-  change: (op) => ipcRenderer.invoke('levels:change', op),
-  pending: () => ipcRenderer.invoke('levels:pending'),
-  send: () => ipcRenderer.invoke('levels:send'),
-  chapter: (op) => ipcRenderer.invoke('levels:chapter', op),
+const mode = ipcRenderer.sendSync('app:mode') || { dev: false };
+
+contextBridge.exposeInMainWorld('GameApp', {
+  dev: !!mode.dev,
+  who: mode.who || '',
+  // → { mode, updated?, offline?, needApp?, chapters?, levels? }
+  boot: (onStatus) => {
+    const h = (_e, text) => onStatus && onStatus(text);
+    ipcRenderer.on('app:status', h);
+    return ipcRenderer.invoke('app:boot').finally(() => ipcRenderer.removeListener('app:status', h));
+  },
 });
+
+if (mode.dev) {
+  contextBridge.exposeInMainWorld('GameFiles', {
+    // which: 'chernoviki' | 'levels'
+    read: (which) => ipcRenderer.invoke('levels:read', which),
+    // op: { file, action: 'put' | 'delete', level?, name? } → { ok, pushed, list, error }
+    change: (op) => ipcRenderer.invoke('levels:change', op),
+    pending: () => ipcRenderer.invoke('levels:pending'),
+    send: () => ipcRenderer.invoke('levels:send'),
+    chapter: (op) => ipcRenderer.invoke('levels:chapter', op),
+  });
+}

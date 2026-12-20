@@ -65,6 +65,13 @@
   }
 
   async function init() {
+    if (window.GameApp && !bridge) {
+      drafts = [];
+      pending = [];
+      setLevels(LEVELS);
+      ensureIds();
+      return;
+    }
     drafts = await readDrafts();
     try {
       pending = bridge ? await bridge.pending() : JSON.parse(localStorage.getItem('gamegg.pending') || '[]');

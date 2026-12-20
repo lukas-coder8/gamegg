@@ -2,6 +2,7 @@ const fs = require('fs');
 const vm = require('vm');
 
 const SECTIONS = ['tutorial', 'main', 'bonus'];
+const FORMAT = 1;
 const sectionOf = (lv) => (SECTIONS.includes(lv.section) ? lv.section : 'main');
 
 function normalize(lv) {
@@ -31,7 +32,8 @@ function parse(text) {
     if (c.dev) o.dev = true;
     return o;
   });
-  return { levels: box.window.LEVELS || [], chapters };
+  const format = Number(box.window.LEVELS_FORMAT) || 1;
+  return { levels: box.window.LEVELS || [], chapters, format };
 }
 
 function read(file) {
@@ -80,7 +82,7 @@ function format(levels, chapters) {
     return line + ' },';
   });
   const lvs = sorted.map((lv) => `  {\n${fields(lv, '    ', '      ', '    ', false).join(',\n')},\n  },`);
-  return `window.CHAPTERS = [\n${ch.join('\n')}\n];\n\nwindow.LEVELS = [\n${lvs.join('\n')}\n];\n`;
+  return `window.LEVELS_FORMAT = ${FORMAT};\n\nwindow.CHAPTERS = [\n${ch.join('\n')}\n];\n\nwindow.LEVELS = [\n${lvs.join('\n')}\n];\n`;
 }
 
 function formatDrafts(list) {
@@ -93,4 +95,4 @@ function write(file, levels, chapters) {
   fs.writeFileSync(file, format(levels, chapters), 'utf8');
 }
 
-module.exports = { parse, read, format, formatDrafts, write, normalize, sortLevels, sectionOf, SECTIONS };
+module.exports = { FORMAT, parse, read, format, formatDrafts, write, normalize, sortLevels, sectionOf, SECTIONS };
