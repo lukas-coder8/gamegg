@@ -27,10 +27,16 @@
   }
   window.addEventListener('keydown', ensure, { once: false });
   window.addEventListener('mousedown', ensure, { once: false });
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest && e.target.closest('button, .dot');
+    if (!el || el.closest('#editorScreen') || el.classList.contains('off') || el.disabled) return;
+    if (el.matches('.chapArrow, .dot, .lsPager button')) Sfx.flip();
+    else Sfx.click();
+  });
 
-  function noiseBurst({ dur, from, to, type = 'lowpass', vol = 1, q = 1 }) {
+  function noiseBurst({ dur, from, to, type = 'lowpass', vol = 1, q = 1, delay = 0 }) {
     if (!ensure()) return;
-    const t = ctx.currentTime;
+    const t = ctx.currentTime + delay;
     const src = ctx.createBufferSource();
     src.buffer = noise;
     const f = ctx.createBiquadFilter();
@@ -171,6 +177,70 @@
     hatch() {
       tone({ freq: 180, to: 90, dur: 0.15, type: 'square', vol: 0.25 });
       noiseBurst({ dur: 0.08, from: 2500, to: 1000, type: 'bandpass', vol: 0.6, q: 4 });
+    },
+    dieBlast() {
+      tone({ freq: 600, to: 120, dur: 0.5, type: 'sawtooth', vol: 0.12 });
+      tone({ freq: 1800, to: 1700, dur: 0.6, type: 'sine', vol: 0.05, delay: 0.1 });
+    },
+    dieDrown() {
+      for (let i = 0; i < 5; i++) tone({ freq: 500 + i * 90, to: 900 + i * 90, dur: 0.06, type: 'sine', vol: 0.15, delay: 0.1 + i * 0.11 });
+      noiseBurst({ dur: 0.5, from: 1200, to: 200, type: 'bandpass', vol: 0.6, q: 1.2 });
+    },
+    dieLava() {
+      noiseBurst({ dur: 1.1, from: 6000, to: 1500, type: 'highpass', vol: 0.5 });
+      tone({ freq: 500, to: 140, dur: 0.6, type: 'triangle', vol: 0.18, delay: 0.05 });
+      for (let i = 0; i < 4; i++) tone({ freq: 160 + i * 30, to: 90, dur: 0.07, type: 'sine', vol: 0.18, delay: 0.3 + i * 0.13 });
+    },
+    dieShock() {
+      for (let i = 0; i < 7; i++) {
+        tone({ freq: 120, to: 118, dur: 0.06, type: 'sawtooth', vol: 0.22, delay: i * 0.08 });
+        noiseBurst({ dur: 0.04, from: 7000, to: 4000, type: 'highpass', vol: 0.5, delay: i * 0.08 + 0.02 });
+      }
+      tone({ freq: 900, to: 200, dur: 0.35, type: 'square', vol: 0.08, delay: 0.6 });
+    },
+    dieSand() {
+      noiseBurst({ dur: 0.9, from: 1800, to: 300, type: 'bandpass', vol: 0.6, q: 1 });
+      tone({ freq: 400, to: 150, dur: 0.6, type: 'triangle', vol: 0.15 });
+    },
+    dieCrush() {
+      tone({ freq: 90, to: 40, dur: 0.3, type: 'sine', vol: 0.9 });
+      noiseBurst({ dur: 0.25, from: 900, to: 120, vol: 0.9 });
+      tone({ freq: 1400, to: 300, dur: 0.25, type: 'square', vol: 0.08, delay: 0.15 });
+    },
+    sizzle() {
+      noiseBurst({ dur: 0.7, from: 7000, to: 2500, type: 'highpass', vol: 0.45 });
+      tone({ freq: 220, to: 120, dur: 0.12, type: 'sine', vol: 0.2, delay: 0.1 });
+    },
+    zapOn() {
+      tone({ freq: 60, to: 120, dur: 0.25, type: 'sawtooth', vol: 0.18 });
+      noiseBurst({ dur: 0.15, from: 8000, to: 4000, type: 'highpass', vol: 0.4, delay: 0.05 });
+    },
+    zapOff() {
+      tone({ freq: 120, to: 40, dur: 0.35, type: 'sawtooth', vol: 0.18 });
+      noiseBurst({ dur: 0.04, from: 4000, to: 2500, type: 'bandpass', vol: 0.5, q: 5 });
+    },
+    tick() {
+      tone({ freq: 700, to: 600, dur: 0.03, type: 'square', vol: 0.05 });
+    },
+    spot() {
+      tone({ freq: 180, to: 220, dur: 0.12, type: 'triangle', vol: 0.06 });
+    },
+    barrel() {
+      noiseBurst({ dur: 1.4, from: 1400, to: 40, vol: 1.8 });
+      tone({ freq: 70, to: 25, dur: 0.8, type: 'sine', vol: 1 });
+      noiseBurst({ dur: 0.5, from: 5000, to: 1500, type: 'bandpass', vol: 0.4, q: 1, delay: 0.15 });
+    },
+    click() {
+      tone({ freq: 320, to: 260, dur: 0.05, type: 'triangle', vol: 0.18 });
+      noiseBurst({ dur: 0.03, from: 2500, to: 1200, type: 'bandpass', vol: 0.3, q: 3 });
+    },
+    flip() {
+      noiseBurst({ dur: 0.14, from: 3000, to: 900, type: 'bandpass', vol: 0.35, q: 1.5 });
+      tone({ freq: 260, to: 340, dur: 0.08, type: 'triangle', vol: 0.12 });
+    },
+    die(by) {
+      const f = { blast: 'dieBlast', drown: 'dieDrown', lava: 'dieLava', shock: 'dieShock', sand: 'dieSand', cart: 'dieCrush', rock: 'dieCrush' }[by];
+      if (f) this[f]();
     },
     medal(kind) {
       const notes = [[], [523, 659], [523, 659, 784], [523, 659, 784, 1047]][kind] || [];

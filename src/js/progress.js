@@ -162,9 +162,11 @@
 
   function medalFor(s) {
     if (s.sandbox) return 0;
-    const coins = s.coins >= s.coinsTotal;
-    const gems = s.gems >= s.gemsTotal;
-    return coins && gems ? 3 : coins || gems ? 2 : 1;
+    const kinds = [];
+    if (s.coinsTotal) kinds.push(s.coins >= s.coinsTotal);
+    if (s.gemsTotal) kinds.push(s.gems >= s.gemsTotal);
+    if (kinds.every(Boolean)) return 3;
+    return kinds.some(Boolean) ? 2 : 1;
   }
 
   // С какого уровня продолжать: первое открытое и ещё не пройденное место цепочки.

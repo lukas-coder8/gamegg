@@ -143,6 +143,7 @@
   function begin(s) {
     state = s;
     platesKey = null;
+    wiresKey = null;
     finished = false;
     endTimer = 0;
     rec.reset();
@@ -251,6 +252,7 @@
 
     finished = true;
     if (state.lost) {
+      Sfx.die(state.lostBy);
       Sfx.lose();
       const why = {
         blast: 'Фитиль попал под взрыв. Не стой рядом с динамитом!',
@@ -450,6 +452,7 @@
     if (Game.undo(state)) {
       rec.undo(Game.hasLitDynamite(state));
       platesKey = null;
+      wiresKey = null;
       finished = false;
       endTimer = 0;
       hideOverlay();
@@ -502,6 +505,7 @@
       rec.add(DIR_LETTER[action], Game.hasLitDynamite(state));
       if (res.pushed) Sfx.push();
       else Sfx.step();
+      if (state.spots && state.spots.length) Sfx.spot();
       const under = Game.tileAt(state, state.hero.x, state.hero.y);
       if (under === 'lily') Sfx.lily();
       if (under === 'sand') Sfx.sand();
@@ -510,7 +514,7 @@
       if (res.ev) {
         if (res.ev.rolled.length) Sfx.cart();
         renderer.spawn(res.ev);
-        if (res.ev.explosions.length) Sfx.explosion();
+        if (res.ev.explosions.length) res.ev.explosions.some((x) => x.type === 'barrel') ? Sfx.barrel() : Sfx.explosion();
         if (res.ev.freed.length) Sfx.freed();
       }
       updateHud();
@@ -538,6 +542,7 @@
     const res = Game.conveyor(state);
     if (!res.moved.length) return false;
     if (res.moved.some((o) => o !== 'hero' && o.floating)) Sfx.current();
+    else Sfx.tick();
     moveEvents(res);
     updateHud();
     return true;
@@ -554,8 +559,15 @@
 
   // Плита щёлкнула (ящик встал или ушёл).
   let platesKey = null; // null — уровень только начался, щелчка не нужно
+  let wiresKey = null;
   function checkPlates() {
     const key = Game.plates(state).map((p) => (p.pressed ? 1 : 0)).join('');
+    const wires = ['bolt', 'diamond', 'tri'].map((k) => (Game.wireOn(state, k) ? 1 : 0)).join('');
+    if (wiresKey !== null && wires !== wiresKey && state.tiles.some((r) => r.some((t) => /^wire/.test(t)))) {
+      if ([...wires].some((c, i) => c === '1' && wiresKey[i] === '0')) Sfx.zapOn();
+      else Sfx.zapOff();
+    }
+    wiresKey = wires;
     if (platesKey !== null && key !== platesKey) {
       Sfx.plate();
       if (state.tiles.some((r) => r.some((t) => Game.DOOR_COLOR[t]))) Sfx.gate();
@@ -570,7 +582,10 @@
     for (const p of [...ev.bridges, ...ev.sank]) {
       if (p.sand) renderer.debris(p.x, p.y, 6, ['#ddae66', '#a87436', '#c9934a']);
       else renderer.splash(p.x, p.y);
-      Sfx.splash();
+      const under = Game.tileAt(state, p.x, p.y);
+      if (under === 'lava') Sfx.sizzle();
+      else if (p.sand) Sfx.sand();
+      else Sfx.splash();
     }
     if (ev.sank.length) updateHud();
   }
@@ -622,7 +637,8 @@
       if (ev.rocks.length) Sfx.rock();
       if (ev.rolled.length) Sfx.cart();
       if (ev.explosions.length) {
-        Sfx.explosion();
+        if (ev.explosions.some((x) => x.type === 'barrel')) Sfx.barrel();
+        else Sfx.explosion();
         renderer.spawn(ev);
         if (ev.freed.length) Sfx.freed();
         updateHud();
