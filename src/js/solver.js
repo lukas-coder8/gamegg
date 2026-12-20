@@ -192,6 +192,8 @@ function* solveClassic(def, limit) {
 
 // ---------- Уровни нового вида: перебор шагов движком игры ----------
 
+const STAND = { floor: 1, grass: 1, bridge: 1, broken: 1, wbroken: 1, plate: 1, rubble: 1, dry: 1, rails: 1, lantern: 1, plateB: 1, plateY: 1, plateY2: 1, plateY3: 1, breach: 1, hatch: 1, rope: 1,
+  arrowU: 1, arrowR: 1, arrowD: 1, arrowL: 1, water: 1, pool: 1, curU: 1, curR: 1, curD: 1, curL: 1 };
 const MOVES = [['up', 'U'], ['down', 'D'], ['left', 'L'], ['right', 'R']];
 
 function clone(s) {
@@ -207,7 +209,7 @@ function clone(s) {
   };
 }
 
-function* solveNew(def, limit) {
+function* solveNew(def, limit, opts) {
   const errors = [];
   let s0;
   try {
@@ -234,9 +236,10 @@ function* solveNew(def, limit) {
     const set = [];
     for (const [x, y] of hits) {
       for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        if (G().tileAt(s0, x + dx, y + dy) !== 'water') set.push([x + dx, y + dy]);
+        if (STAND[G().tileAt(s0, x + dx, y + dy)] && !(x + dx === c.x && y + dy === c.y)) set.push([x + dx, y + dy]);
       }
     }
+    if (!set.length) for (const [x, y] of hits) for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) if (G().tileAt(s0, x + dx, y + dy) !== 'water') set.push([x + dx, y + dy]);
     spots.set(c.id, set);
   }
   // Оценка: сколько шагов шашкам ещё ехать до своих друзей (по прямой).
@@ -302,88 +305,223 @@ function* solveNew(def, limit) {
     return G().isWon(c);
   };
 
-  const r0 = reach(s0);
-  const k0 = key(s0, r0);
-  const seen = new Map([[k0, null]]);
-  let tick = 0;
-  const heap = new Heap();
-  heap.push(5 * h(s0), { s: s0, g: 0, k: k0 });
-  while (heap.size) {
-    const { s, g, k } = heap.pop();
-    const r = reach(s);
-    if (h(s) === 0) {
+  const hash = (str) => {
+    let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+    for (let i = 0; i < str.length; i++) {
+      const ch = str.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return 4294967296 * (2097151 & h2) + (h1 >>> 0);
+  };
+  const share = (c, s) => {
+    for (let y = 0; y < c.tiles.length; y++) {
+      const a = c.tiles[y], b = s.tiles[y];
+      let same = a.length === b.length;
+      for (let x = 0; same && x < a.length; x++) if (a[x] !== b[x]) same = false;
+      if (same) c.tiles[y] = b;
+    }
+    const byId = new Map(s.objects.map((o) => [o.id, o]));
+    for (let i = 0; i < c.objects.length; i++) {
+      const o = c.objects[i], p = byId.get(o.id);
+      if (!p) continue;
+      let same = true;
+      for (const k in o) if (o[k] !== p[k]) { same = false; break; }
+      if (same) for (const k in p) if (!(k in o)) { same = false; break; }
+      if (same) c.objects[i] = p;
+    }
+    return c;
+  };
+  const alive = (s, id) => s.objects.some((o) => o.type === 'cage' && o.id === id);
+  const dynOf = (s) => {
+    const dyn = s.objects.filter((o) => (o.type === 'dynamite' || o.type === 'single') && !o.sinking)
+      .concat(s.items.filter((i) => i.type === 'stick'));
+    if (s.sticks) dyn.push(s.hero);
+    return dyn;
+  };
+  const WET = { water: 1, pool: 1, curU: 1, curR: 1, curD: 1, curL: 1 };
+  const fields = new Map();
+  const field = (x, y) => {
+    const fk = y * W + x;
+    let f = fields.get(fk);
+    if (f) return f;
+    f = new Int16Array(W * s0.h).fill(-1);
+    f[fk] = 0;
+    const q = [fk];
+    for (let i = 0; i < q.length; i++) {
+      const c = q[i];
+      const cx = c % W, cy = (c / W) | 0;
       for (const [dx, dy] of DIR) {
-        const cell = (det.y + dy) * W + det.x + dx;
-        if (!r.has(cell) || !boom(s, cell)) continue;
-        let plan = walk(r, cell) + '!';
-        let cur = k;
-        while (seen.get(cur)) {
-          const v = seen.get(cur);
-          plan = v.m + plan;
-          cur = v.prev;
-        }
-        return { ok: true, pushes: g, moves: plan.length, plan, states: seen.size, errors };
+        const nx = cx + dx, ny = cy + dy;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= s0.h) continue;
+        const n = ny * W + nx;
+        if (f[n] >= 0) continue;
+        const t = G().tileAt(s0, nx, ny);
+        const o = s0.objects.find((ob) => ob.x === nx && ob.y === ny);
+        if (!STAND[t] && !(o && o.type !== 'cage')) continue;
+        f[n] = f[c] + 1;
+        q.push(n);
       }
     }
-    // из каждой доступной клетки — каждый шаг «с последствиями»: толчок, на стрелку, на сук…
-    for (const cell of r.keys()) {
-      const x = cell % W, y = (cell / W) | 0;
-      for (const [dx, dy, m] of DIR) {
-        const tx = x + dx, ty = y + dy;
-        if (r.has(ty * W + tx)) continue; // обычный шаг внутри области — уже учтён
-        const c = clone(s);
-        c.hero.x = x;
-        c.hero.y = y;
-        const dir = MOVES.find((mv) => mv[1] === m)[0];
-        if (!G().tryMove(c, dir).moved) continue;
-        if (!G().resolve(c)) continue; // кружит по стрелкам
-        // все шашки утонули, а друзья ещё сидят — дальше смысла нет
-        if (c.lost || !G().boomsLeft(c)) continue;
-        const nk = key(c, reach(c));
-        if (seen.has(nk)) continue;
-        seen.set(nk, { prev: k, m: walk(r, cell) + m });
-        heap.push(g + 1 + 5 * h(c), { s: c, g: g + 1, k: nk });
+    fields.set(fk, f);
+    return f;
+  };
+  const far = (a, x, y) => {
+    const d = field(x, y)[a.y * W + a.x];
+    return d >= 0 ? d : Math.abs(a.x - x) + Math.abs(a.y - y) + 20;
+  };
+  const distTo = (s, id, dyn) => {
+    if (!alive(s, id)) return 0;
+    let best = 999;
+    let logs = null;
+    for (const [x, y] of spots.get(id)) {
+      let extra = 0;
+      if (WET[G().tileAt(s, x, y)]) {
+        logs = logs || s.objects.filter((o) => o.type === 'log');
+        extra = 999;
+        for (const l of logs) extra = Math.min(extra, far(l, x, y) + 2);
       }
-      const extra = [];
-      if (s.sticks) extra.push(['c', (c) => G().place(c)]);
-      if (Math.abs(x - det.x) + Math.abs(y - det.y) === 1 && G().dynamiteLeft(s)) extra.push(['!', (c) => {
-        if (!G().use(c)) return false;
-        for (let i = 0; i < 200 && G().hasLitDynamite(c); i++) G().tick(c, 0.05);
-        G().resolve(c);
-        return true;
-      }]);
-      if (G().lastPlaced(s)) extra.push(['*', (c) => {
-        if (!G().remote(c)) return false;
-        for (let i = 0; i < 200 && G().hasLitDynamite(c); i++) G().tick(c, 0.05);
-        G().resolve(c);
-        return true;
-      }]);
-      for (const [m, doIt] of extra) {
-        const c = clone(s);
-        c.hero.x = x;
-        c.hero.y = y;
-        if (!doIt(c) || c.lost) continue;
-        if (G().isWon(c)) {
-          let plan = walk(r, cell) + m;
-          let cur = k;
-          while (seen.get(cur)) {
-            const v = seen.get(cur);
-            plan = v.m + plan;
-            cur = v.prev;
-          }
-          return { ok: true, pushes: g + 1, moves: plan.length, plan, states: seen.size, errors };
-        }
-        if (!G().boomsLeft(c)) continue;
-        const nk = key(c, reach(c));
-        if (seen.has(nk)) continue;
-        seen.set(nk, { prev: k, m: walk(r, cell) + m });
-        heap.push(g + 1 + 5 * h(c), { s: c, g: g + 1, k: nk });
-      }
+      if (extra >= 999) continue;
+      for (const d of dyn || dynOf(s)) best = Math.min(best, far(d, x, y) + extra);
     }
-    if (++tick % 50 === 0) yield seen.size;
-    if (seen.size > limit) return { ok: false, reason: 'слишком много вариантов, не досчитал', errors };
+    return best;
+  };
+  const covered = (s, id) => {
+    if (!alive(s, id)) return true;
+    const real = s.objects.filter((o) => (o.type === 'dynamite' || o.type === 'single') && !o.sinking);
+    return real.some((d) => spots.get(id).some(([x, y]) => d.x === x && d.y === y));
+  };
+  const hAll = (s) => {
+    const dyn = dynOf(s);
+    let sum = 0;
+    for (const c of cages) sum += distTo(s, c.id, dyn);
+    return sum;
+  };
+  const winGoal = (s, r) => {
+    if (G().isWon(s)) return '';
+    if (hAll(s) !== 0) return null;
+    for (const [dx, dy] of DIR) {
+      const cell = (det.y + dy) * W + det.x + dx;
+      if (r.has(cell) && boom(s, cell)) return walk(r, cell) + '!';
+    }
+    return null;
+  };
+
+  let total = 0;
+  let tick = 0;
+  let over = false;
+
+  function* search(start, goal, hf, cap, keep) {
+    const r0 = reach(start);
+    const k0 = hash(key(start, r0));
+    const seen = new Map([[k0, null]]);
+    const heap = new Heap();
+    heap.push(5 * hf(start), { s: start, g: 0, k: k0 });
+    const back = (k) => {
+      let plan = '';
+      let cur = k;
+      while (seen.get(cur)) {
+        const v = seen.get(cur);
+        plan = v.m + plan;
+        cur = v.prev;
+      }
+      return plan;
+    };
+    const add = (c, from, k, g, m) => {
+      if (keep && !keep(c)) return;
+      const nk = hash(key(c, reach(c)));
+      if (seen.has(nk)) return;
+      seen.set(nk, { prev: k, m });
+      total++;
+      heap.push(g + 1 + 5 * hf(c), { s: share(c, from), g: g + 1, k: nk });
+    };
+    while (heap.size) {
+      const { s, g, k } = heap.pop();
+      const r = reach(s);
+      const suf = goal(s, r);
+      if (suf !== null) return { plan: back(k) + suf, s, pushes: g, final: suf !== '' || G().isWon(s) };
+      for (const cell of r.keys()) {
+        const x = cell % W, y = (cell / W) | 0;
+        for (const [dx, dy, m] of DIR) {
+          const tx = x + dx, ty = y + dy;
+          if (r.has(ty * W + tx)) continue;
+          const c = clone(s);
+          c.hero.x = x;
+          c.hero.y = y;
+          const dir = MOVES.find((mv) => mv[1] === m)[0];
+          if (!G().tryMove(c, dir).moved) continue;
+          if (!G().resolve(c)) continue;
+          if (c.lost || (!G().isWon(c) && !G().boomsLeft(c))) continue;
+          add(c, s, k, g, walk(r, cell) + m);
+        }
+        const extra = [];
+        if (s.sticks) extra.push(['c', (c) => G().place(c)]);
+        if (Math.abs(x - det.x) + Math.abs(y - det.y) === 1 && G().dynamiteLeft(s)) extra.push(['!', (c) => {
+          if (!G().use(c)) return false;
+          for (let i = 0; i < 200 && G().hasLitDynamite(c); i++) G().tick(c, 0.05);
+          G().resolve(c);
+          return true;
+        }]);
+        if (G().lastPlaced(s)) extra.push(['*', (c) => {
+          if (!G().remote(c)) return false;
+          for (let i = 0; i < 200 && G().hasLitDynamite(c); i++) G().tick(c, 0.05);
+          G().resolve(c);
+          return true;
+        }]);
+        for (const [m, doIt] of extra) {
+          const c = clone(s);
+          c.hero.x = x;
+          c.hero.y = y;
+          if (!doIt(c) || c.lost) continue;
+          if (!G().isWon(c) && !G().boomsLeft(c)) continue;
+          add(c, s, k, g, walk(r, cell) + m);
+        }
+      }
+      if (++tick % 50 === 0) yield total;
+      if (total > limit) { over = true; return null; }
+      if (seen.size > cap) return null;
+    }
+    return null;
   }
-  return { ok: false, reason: 'решения нет', states: seen.size, errors };
+
+  const ids = cages.map((c) => c.id);
+  const verify = (plan) => !globalThis.Replay && !(typeof window !== 'undefined' && window.Replay) ? true : (globalThis.Replay || window.Replay).run(def, plan).won;
+  if (!(opts && opts.whole) && ids.length > 1) {
+    const perms = [];
+    const permute = (rest, acc) => {
+      if (!rest.length) return perms.push(acc);
+      for (const id of rest) permute(rest.filter((x) => x !== id), acc.concat(id));
+    };
+    permute(ids, []);
+    const d0 = dynOf(s0);
+    perms.sort((a, b) => a.reduce((t, id, i) => t + distTo(s0, id, d0) * (ids.length - i), 0) - b.reduce((t, id, i) => t + distTo(s0, id, d0) * (ids.length - i), 0));
+    const PHASE = 60000;
+    for (const order of perms.slice(0, 6)) {
+      let s = s0, plan = '', pushes = 0, ok = true;
+      for (let i = 0; i < order.length && ok; i++) {
+        const done = order.slice(0, i + 1);
+        if (done.every((id) => covered(s, id))) continue;
+        const res = yield* search(s, (x) => (done.every((id) => covered(x, id)) ? '' : null), (x) => distTo(x, order[i]), PHASE,
+          (x) => order.slice(0, i).every((id) => covered(x, id)));
+        if (over) return { ok: false, reason: 'слишком много вариантов, не досчитал', states: total, errors };
+        if (!res) ok = false;
+        else { s = res.s; plan += res.plan; pushes += res.pushes; }
+      }
+      if (!ok) continue;
+      const fin = yield* search(s, winGoal, hAll, PHASE, null);
+      if (over) return { ok: false, reason: 'слишком много вариантов, не досчитал', states: total, errors };
+      if (fin && verify(plan + fin.plan)) {
+        plan += fin.plan;
+        return { ok: true, pushes: pushes + fin.pushes, moves: plan.length, plan, states: total, errors, by: 'по частям' };
+      }
+    }
+  }
+  const res = yield* search(s0, winGoal, hAll, Infinity, null);
+  if (res) return { ok: true, pushes: res.pushes, moves: res.plan.length, plan: res.plan, states: total, errors, by: 'целиком' };
+  if (over) return { ok: false, reason: 'слишком много вариантов, не досчитал', states: total, errors };
+  return { ok: false, reason: 'решения нет', states: total, errors };
 }
 
 
@@ -391,7 +529,7 @@ function* solveNew(def, limit) {
     const g = G();
     const classic = g.isClassic(def.map);
     const limit = opts.limit ?? (classic ? 4000000 : 300000);
-    const r = yield* classic ? solveClassic(def, limit) : solveNew(def, limit);
+    const r = yield* classic ? solveClassic(def, limit) : solveNew(def, limit, opts);
     if (opts.memory && !r.ok && /не досчитал/.test(r.reason)) r.reason = 'не хватило памяти — не досчитал';
     return r;
   }
