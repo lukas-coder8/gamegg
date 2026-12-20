@@ -142,8 +142,8 @@ html, body {
   background: #1e1008; border: 2px solid #120a04; font: 900 11px "Arial Black", Arial, sans-serif; color: #bfe6ff; white-space: nowrap; }
 .lsChip i { width: 10px; height: 12px; background: var(--iconGem) center / 100% 100%; }
 .lsChip.full { background: #6a4a08; border-color: #2a1404; color: #ffe680; }
-.lsChip.fin { background: #b82a1a; color: #fff3d0; letter-spacing: 1px; }
-.lsChip.fin i { background-image: var(--iconPass); width: 15px; height: 11px; }
+.lsChip.fin { background: #b82a1a; color: #fff3d0; font-size: 8px; letter-spacing: 0; gap: 2px; padding: 0 4px 0 2px; max-width: 64px; }
+.lsChip.fin i { background-image: var(--iconPass); width: 12px; height: 9px; }
 .lsBonusWrap { flex: 1; position: relative; display: flex; align-items: center; gap: 14px; min-height: 70px; }
 .lsBonusRow { display: flex; gap: 14px; padding-top: 8px; }
 .lsBonusWrap.shut .lsBonusRow { filter: brightness(0.3) saturate(0.3); }
