@@ -96,27 +96,6 @@
     ]
   },
   {
-    "id": "lug-03",
-    "name": "Пруд",
-    "chapter": "Луг",
-    "section": "tutorial",
-    "sandbox": true,
-    "goals": ["collect"],
-    "map": [
-      "HHHHHHHHHHHHHHH",
-      "HYY*YYY*Y*YY*YH",
-      "Y*H*.....o.*H*Y",
-      "*YHWWWruWWWWHY*",
-      "Y*HWWuuurWoWH*Y",
-      "*YHWWuWrWWKWHY*",
-      "Y*H.........H*Y",
-      "*YH.....c...HY*",
-      "Y*H.........H*Y",
-      "H*YYY*Y.YY*YYYH",
-      "HHHHHHHEHHHHHHH"
-    ]
-  },
-  {
     "id": "lug-04",
     "name": "Ворота",
     "chapter": "Луг",
