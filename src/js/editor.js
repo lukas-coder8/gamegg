@@ -661,7 +661,7 @@
         const types = Object.keys(GOAL_NAMES).concat(Object.keys(Game.GOALS).filter((t) => !GOAL_NAMES[t]));
         for (const t of types) sel.add(new Option(GOAL_NAMES[t] || t, t));
         sel.value = g;
-        sel.onchange = () => { this.goals[k] = sel.value; };
+        sel.onchange = () => { this.goals[k] = sel.value; this.check(); };
         const del = document.createElement('button');
         del.className = 'edBtn';
         del.textContent = '×';
@@ -673,6 +673,7 @@
         row.append(sel, del);
         box.appendChild(row);
       });
+      if (this.map && this.map.length) this.check();
     }
 
     ensureId() {
@@ -768,10 +769,12 @@
         [n('@') === 1 || (n('@') === 0 && entries >= 1), 'Герой или вход', n('@') || (entries ? 'вход' : 0)],
       ];
       const add = (cond, ok, t, v) => { if (cond) rows.push([ok, t, v]); };
+      const rescue = goals.includes('rescue');
+      add(!rescue && friends > 0, false, 'Друзья есть, а цели «освободить» нет', friends);
       add(n('d') > 0, n('T') === 1, 'Ящик ТНТ — ровно один', n('T'));
       add(n('d') === 0 && n('T') > 0, false, 'Ящик ТНТ есть, а шашек нет', n('T'));
       add(goals.includes('rescue') && friends === 0, false, 'Цель «освободить», а друзей нет', 0);
-      add(friends > 0, friends === 3, 'Друзей — три', friends);
+      add(rescue && friends > 0, friends === 3, 'Друзей — три', friends);
       add(pens > 0, pens <= n('G') + n('j'), 'Решётки у загонов', `${n('G') + n('j')}/${pens}`);
       add(cages > 0, n('d') + n('x') >= cages, 'Шашек на все решётки', `${n('d') + n('x')}/${cages}`);
       add(cages > 0, reach === cages, 'Подход к решёткам', `${reach}/${cages}`);
