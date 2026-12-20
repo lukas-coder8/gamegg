@@ -148,12 +148,10 @@
           <button class="edBtn" id="edNew">Новый</button>
           <button class="edBtn green" id="edPlay">▶ Сыграть</button>
           <button class="edBtn green wide" id="edSave">💾 Сохранить уровень</button>
-          <button class="edBtn wide" id="edRecord">📜 Записать уровень</button>
+          <button class="edBtn wide" id="edRecord">📜 Разместить в игре</button>
           <button class="edBtn wide" id="edSend">📤 Отправлять нечего</button>
           <button class="edBtn wide" id="edCheckAll">✔ Проверить всё</button>
-          <!-- Подключим, когда решатель (tools/check-levels.js) научится брёвнам и воде:
-          <button class="edBtn wide" id="edSolve">Проверить решение</button>
-          -->
+          <button class="edBtn wide" id="edSolve">🧠 Решить автоматически</button>
         </div>
         <div class="edWood edPanel edDraftsPanel" id="edAllPanel" hidden>
           <h3>Проверка записей</h3>
@@ -172,6 +170,24 @@
           <textarea id="edChMechText" class="edField" rows="3" maxlength="300" placeholder="Кратко: какие механики" hidden></textarea>
           <div class="edChNote">Пока у главы нет своего вида, меню и поле — как у предыдущей главы. Отмеченное попадёт в Future.md.</div>
           <div class="edChBtns"><button class="edBtn" id="edChCancel" type="button">Отмена</button><button class="edBtn green" id="edChOk" type="button">Создать</button></div>
+        </div>
+      </div>
+      <div id="edPlaceDlg" class="edDlg" hidden>
+        <div class="edWood edChBox">
+          <h3>Разместить в игре</h3>
+          <label>Глава <select id="edPlCh" class="edField"></select></label>
+          <label id="edPlSecRow">Раздел <select id="edPlSec" class="edField"></select></label>
+          <label>Место <select id="edPlPos" class="edField"></select></label>
+          <div class="edChNote" id="edPlNote"></div>
+          <div class="edChBtns"><button class="edBtn" id="edPlCancel" type="button">Отмена</button><button class="edBtn green" id="edPlOk" type="button">Разместить</button></div>
+        </div>
+      </div>
+      <div id="edSolveDlg" class="edDlg" hidden>
+        <div class="edWood edChBox">
+          <h3 id="edSvHead">Решатель</h3>
+          <div class="edSvBig" id="edSvTime">0,0 с</div>
+          <div class="edChNote" id="edSvText"></div>
+          <div class="edChBtns"><button class="edBtn red" id="edSvStop" type="button">Стоп</button><button class="edBtn green" id="edSvUse" type="button" hidden>Записать как прохождение</button><button class="edBtn" id="edSvClose" type="button" hidden>Закрыть</button></div>
         </div>
       </div>
       <div id="edToast" class="edWood"></div>
@@ -201,6 +217,7 @@
   <script src="levels/levels.js"></script>
   <script src="js/game.js"></script>
   <script src="js/replay.js"></script>
+  <script src="js/solver.js"></script>
   <script src="js/sprites.js"></script>
   <script src="js/sfx.js"></script>
   <script src="js/ui.js"></script>

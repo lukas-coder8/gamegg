@@ -862,7 +862,7 @@ body.edBusy #editorScreen .edBtn, body.edBusy #edExit { pointer-events: none; op
 .edChRow { display: flex; gap: 3px; margin-top: 1px; }
 .edChRow .edField { flex: 1; min-width: 0; margin: 0; }
 .edChRow .edBtn { flex: none; padding: 0 7px; font-size: 15px; }
-#edChDlg { position: absolute; inset: 0; z-index: 20; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; }
+#edChDlg, .edDlg { position: absolute; inset: 0; z-index: 20; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; }
 .edChBox { width: 360px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
 .edChBox h3 { font-size: 15px !important; }
 .edChBox textarea { resize: none; font-weight: normal; }
@@ -886,3 +886,7 @@ body.edBusy #editorScreen .edBtn, body.edBusy #edExit { pointer-events: none; op
 .hBox.keys { flex-wrap: wrap; gap: 6px 10px; font: bold 13px "Trebuchet MS", Verdana, sans-serif; color: #2a1404; }
 .hBox kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin-right: 3px; border: 2px solid #2a1404; border-bottom-width: 4px; border-radius: 5px;
   background: #fff8e4; font: 900 12px "Arial Black", Arial, sans-serif; color: #2a1404; text-align: center; }
+
+.edSvBig { font: bold 28px "Trebuchet MS", Verdana, sans-serif; color: #fff0c8; text-align: center; text-shadow: 0 2px 0 #2a1608; }
+#edSvText { white-space: pre-line; font-size: 13px; }
+.edDlg[hidden] { display: none; }

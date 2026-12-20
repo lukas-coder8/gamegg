@@ -529,6 +529,14 @@
       $('edNew').onclick = () => this.askNew();
       $('edSave').onclick = () => this.saveDraft();
       $('edRecord').onclick = () => this.record();
+      $('edSolve').onclick = () => this.solve();
+      $('edSvStop').onclick = () => this.stopSolve();
+      $('edSvClose').onclick = () => { $('edSolveDlg').hidden = true; };
+      $('edSvUse').onclick = () => this.useSolved();
+      $('edPlCancel').onclick = () => this.closePlace(null);
+      $('edPlOk').onclick = () => this.closePlace({ chapter: $('edPlCh').value, section: $('edPlSec').value, after: $('edPlPos').value });
+      $('edPlCh').onchange = () => this.fillPlace();
+      $('edPlSec').onchange = () => this.fillPlace(true);
       $('edSend').onclick = () => this.sendBatch();
       $('edPlay').onclick = () => this.hooks.play(this.level());
       $('edExit').onclick = () => this.exit();
@@ -840,7 +848,7 @@
       };
       const bar = panel.querySelector('[data-bar]');
       bar.innerHTML = `<input class="edField q" placeholder="Поиск по названию…" spellcheck="false">
-        <select class="edField" data-st><option value="">Все</option><option value="verified">✓ Проходимые</option><option value="unchecked">Не проверены</option></select>
+        <select class="edField" data-st><option value="">Все</option><option value="verified">${kind === 'draft' ? '✓ Готовы к размещению' : '✓ Проходимые'}</option><option value="unchecked">Не проверены</option></select>
         <select class="edField" data-sort><option value="file">Порядок игры</option><option value="name">По названию</option><option value="size">По размеру</option></select>
         <button class="edBtn" data-all="1" type="button">Развернуть всё</button>
         <button class="edBtn" data-all="0" type="button">Свернуть всё</button>` + (kind === 'level' ? '<span class="hint">⠿ — перетащи: порядок или другой раздел (можно на заголовок раздела)</span>' : '');
@@ -1224,24 +1232,215 @@
     }
 
     async record() {
+      if (!this.verifiedNow()) {
+        this.toast('Записывать в игру можно только проверенные уровни: пройди его (▶ Сыграть) или «🧠 Решить автоматически».', 7000);
+        return;
+      }
       this.ensureId();
-      const wasMarked = this.vstatus === 'verified' && !this.verifiedNow();
+      const replacing = LevelStore.levels().find((r) => r.id === this.levelId);
+      if (replacing) {
+        if (!(await this.hooks.ask('Заменить?', `Уровень «${replacing.name}» уже записан в игру.`, 'Заменить', 'Отмена'))) return;
+        const lv = this.level();
+        $('edName').value = lv.name;
+        if (!(await this.send(() => LevelStore.record(lv), `Уровень «${lv.name}» записан в игру`, true))) return;
+        this.markSaved();
+        this.setMode('level', lv.id);
+        this.showDrafts();
+        return;
+      }
+      const place = await this.openPlace();
+      if (!place) return;
+      const oldId = this.levelId;
+      const draft = LevelStore.drafts().find((d) => d.id === oldId);
+      $('edChapter').value = place.chapter;
+      const devCh = this.isDevChapter();
+      if (!devCh) $('edSection').value = place.section;
+      this.metaChanged();
+      if (this.verifiedSig) this.stampVerified();
+      const prefix = LevelStore.prefixOf(place.chapter);
+      if (!oldId.startsWith(prefix + '-')) this.levelId = LevelStore.nextId(place.chapter);
       const lv = this.level();
       $('edName').value = lv.name;
-      const replacing = LevelStore.levels().find((r) => r.id === lv.id);
-      if (replacing &&
-        !(await this.hooks.ask('Заменить?', `Уровень «${replacing.name}» уже записан в игру.`, 'Заменить', 'Отмена'))) return;
-      // записал черновик — он переезжает в игру и из черновиков удаляется
-      const draft = LevelStore.drafts().find((d) => d.id === lv.id);
-      if (draft && !replacing && !(await this.hooks.ask('Записать в игру?', 'Черновик будет удалён.', 'Записать', 'Отмена'))) return;
-      const ok = await this.send(() => LevelStore.record(lv), `Уровень «${lv.name}» записан в игру`, true);
-      if (!ok) return;
-      if (draft && await this.send(() => LevelStore.deleteDraft(draft.id, draft.name), `Уровень «${lv.name}» записан в игру`))
-        this.toast(`Уровень «${lv.name}» записан в игру — на GitHub пока не отправлен, жми «Отправить на GitHub»`, 6000);
-      this.dropMarkNote(wasMarked);
+      if (!(await this.send(() => LevelStore.record(lv), `Уровень «${lv.name}» размещён в игре`, true))) {
+        this.levelId = oldId;
+        return;
+      }
+      if (draft) await this.send(() => LevelStore.deleteDraft(draft.id, draft.name), `Уровень «${lv.name}» размещён в игре`);
+      const ids = LevelStore.levels().map((x) => x.id).filter((id) => id !== lv.id);
+      const group = this.groupOf(lv);
+      const inGroup = LevelStore.levels().filter((x) => x.id !== lv.id && this.groupOf(x) === group).map((x) => x.id);
+      let at = -1;
+      if (place.after === '^' && inGroup.length) at = ids.indexOf(inGroup[0]);
+      else if (place.after && place.after !== '$' && place.after !== '^') at = ids.indexOf(place.after) + 1;
+      if (at >= 0) {
+        ids.splice(at, 0, lv.id);
+        const same = LevelStore.levels().every((x, k) => x.id === ids[k]);
+        if (!same) await this.send(() => LevelStore.saveOrder(ids), `Уровень «${lv.name}» размещён в игре`, true);
+      }
+      this.toast(`Уровень «${lv.name}» размещён — на GitHub пока не отправлен, жми «Отправить на GitHub»`, 6000);
       this.markSaved();
       this.setMode('level', lv.id);
       this.showDrafts();
+    }
+
+    openPlace() {
+      const cur = $('edChapter').value;
+      const curDev = this.isDevChapter();
+      const box = $('edPlCh');
+      box.innerHTML = '';
+      for (const c of CHAPTERS) if (!c.dev || (curDev && c.name === cur)) box.add(new Option(c.name, c.name));
+      box.value = [...box.options].some((o) => o.value === cur) ? cur : box.options[0].value;
+      const sec = $('edPlSec');
+      if (!sec.options.length) for (const [v, t] of SECTION_NAMES) sec.add(new Option(t, v));
+      sec.value = $('edSection').value || 'main';
+      this.fillPlace();
+      $('edPlaceDlg').hidden = false;
+      return new Promise((resolve) => { this.placeDone = resolve; });
+    }
+
+    fillPlace() {
+      const ch = CHAPTERS.find((c) => c.name === $('edPlCh').value);
+      const dev = !!(ch && ch.dev);
+      $('edPlSecRow').hidden = dev;
+      const group = $('edPlCh').value + '|' + (dev ? '' : $('edPlSec').value);
+      const list = LevelStore.levels().filter((x) => x.id !== this.levelId && this.groupOf(x) === group);
+      const pos = $('edPlPos');
+      pos.innerHTML = '';
+      if (list.length) pos.add(new Option('В начало', '^'));
+      list.forEach((x, k) => pos.add(new Option(`После: ${k + 1}. ${x.name}`, k === list.length - 1 ? '$' : x.id)));
+      if (!list.length) pos.add(new Option('Первым (раздел пуст)', '$'));
+      pos.value = '$';
+      const prefix = LevelStore.prefixOf($('edPlCh').value);
+      $('edPlNote').textContent = this.levelId && !this.levelId.startsWith(prefix + '-') ? `Другая глава — уровень получит новый id (${prefix}-…).` : '';
+    }
+
+    closePlace(v) {
+      $('edPlaceDlg').hidden = true;
+      const done = this.placeDone;
+      this.placeDone = null;
+      if (done) done(v);
+    }
+
+    solve() {
+      if (this.solving) return;
+      const def = this.level();
+      const goals = def.goals || ['rescue'];
+      if (def.sandbox || goals.some((g) => g !== 'rescue')) {
+        this.toast('Решатель пока умеет только уровни с целью «спасти друзей» (не песочницы).', 6000);
+        return;
+      }
+      this.solved = null;
+      this.solving = { def, t0: performance.now(), states: 0 };
+      $('edSvHead').textContent = `Решатель: «${def.name}»`;
+      $('edSvText').textContent = 'Ищу решение… Можно остановить в любой момент.';
+      $('edSvStop').hidden = false;
+      $('edSvUse').hidden = true;
+      $('edSvClose').hidden = true;
+      $('edSolveDlg').hidden = false;
+      const tickTime = () => {
+        if (!this.solving) return;
+        $('edSvTime').textContent = secs(performance.now() - this.solving.t0);
+        $('edSvText').textContent = `Ищу решение… Перебрано состояний: ${this.solving.states.toLocaleString('ru')}`;
+        this.solving.raf = requestAnimationFrame(tickTime);
+      };
+      tickTime();
+      const onMsg = (m) => {
+        if (!this.solving) return;
+        if (m.type === 'progress') this.solving.states = m.states;
+        else this.solveDone(m.res, m.ms);
+      };
+      try {
+        const w = new Worker('js/solver-worker.js');
+        this.solving.worker = w;
+        w.onmessage = (e) => onMsg(e.data);
+        w.onerror = (e) => {
+          e.preventDefault();
+          w.terminate();
+          if (this.solving) this.solveHere(onMsg);
+        };
+        w.postMessage({ def, chapters: CHAPTERS.map((c) => ({ ...c })) });
+      } catch (e) {
+        this.solveHere(onMsg);
+      }
+    }
+
+    solveHere(onMsg) {
+      const st = this.solving;
+      st.worker = null;
+      const it = Solver.run(st.def, Solver.APP_LIMITS(st.def));
+      const t0 = performance.now();
+      const chunk = () => {
+        if (this.solving !== st) return;
+        const until = performance.now() + 30;
+        while (performance.now() < until) {
+          const r = it.next();
+          if (r.done) {
+            let res = r.value;
+            if (res.ok) {
+              const rp = Replay.run(st.def, res.plan);
+              if (!rp.won) res = { ok: false, reason: 'решение нашлось, но движок не засчитал победу', states: res.states, errors: res.errors };
+              else res.difficulty = Solver.difficulty(st.def, res);
+            }
+            onMsg({ type: 'done', res, ms: performance.now() - t0 });
+            return;
+          }
+          st.states = r.value;
+        }
+        st.timer = setTimeout(chunk, 0);
+      };
+      chunk();
+    }
+
+    stopSolve() {
+      const st = this.solving;
+      if (!st) return;
+      if (st.worker) st.worker.terminate();
+      clearTimeout(st.timer);
+      cancelAnimationFrame(st.raf);
+      this.solving = null;
+      const ms = performance.now() - st.t0;
+      $('edSvTime').textContent = secs(ms);
+      $('edSvText').textContent = `Остановлено. Считал ${secs(ms)}, перебрано состояний: ${st.states.toLocaleString('ru')}.\nРешение не найдено — это значит «не знаю», а не «непроходим». Пройди уровень сам (▶ Сыграть).`;
+      $('edSvStop').hidden = true;
+      $('edSvClose').hidden = false;
+    }
+
+    solveDone(res, ms) {
+      const st = this.solving;
+      if (st.worker) st.worker.terminate();
+      cancelAnimationFrame(st.raf);
+      this.solving = null;
+      $('edSvTime').textContent = secs(ms);
+      $('edSvStop').hidden = true;
+      $('edSvClose').hidden = false;
+      const warn = res.errors && res.errors.length ? `\nЗамечания: ${res.errors.join(', ')}` : '';
+      if (!res.ok) {
+        $('edSvText').textContent = `Не решён: ${res.reason}.\nСчитал ${secs(ms)}, перебрано состояний: ${(res.states || st.states).toLocaleString('ru')}.${warn}`;
+        return;
+      }
+      const d = res.difficulty;
+      this.solved = { plan: res.plan, sig: this.sigNow() };
+      $('edSvText').textContent =
+        `Решено! Считал ${secs(ms)}.\n` +
+        `Решение: ${d.moves} шагов, из них ${d.pushes} ${Game.isClassic(st.def.map) ? 'толчков' : 'ходов с последствиями'}.\n` +
+        `Перебрано состояний: ${d.states.toLocaleString('ru')}.\n` +
+        `Сложность: ${d.score}/10 (механики: ${d.mechanics.join(', ') || '—'}).` + warn;
+      $('edSvUse').hidden = false;
+    }
+
+    async useSolved() {
+      const s = this.solved;
+      if (!s) return;
+      if (s.sig !== this.sigNow()) {
+        this.toast('Уровень изменился после решения — запусти решатель ещё раз.', 6000);
+        return;
+      }
+      if (this.solution && this.verifiedNow() &&
+        !(await this.hooks.ask('Заменить запись?', 'У уровня уже есть проверенное прохождение. Заменить его найденным решателем?', 'Заменить', 'Отмена'))) return;
+      $('edSolveDlg').hidden = true;
+      const r = await this.markVerified(s.plan);
+      this.toast(r.text, 6000);
+      this.showVerify();
     }
 
     // Сохранение с табличкой: «Отправляю на GitHub…» → «Сохранено и отправлено!».
@@ -1331,6 +1530,12 @@
     const ic = Terrain.canvas(S * 1.5, S * 1.5);
     ic.getContext('2d').drawImage(big, S * 0.75, S * 0.75, S * 1.5, S * 1.5, 0, 0, ic.width, ic.height);
     return ic;
+  }
+
+  function secs(ms) {
+    const t = ms / 1000;
+    if (t < 60) return t.toFixed(1).replace('.', ',') + ' с';
+    return Math.floor(t / 60) + ' мин ' + String(Math.floor(t % 60)).padStart(2, '0') + ' с';
   }
 
   window.Editor = Editor;
