@@ -26,8 +26,8 @@
 <body>
 <h1>Макет: графика-2</h1>
 <p class="note">По ТЗ <b>design/TZ-grafika-2.md</b>. Только рисунки, в игре пока ничего не поменялось.
-  Поле нарисовано настоящим <code>Terrain.render</code>, новые элементы — из <code>design/grafika2.js</code>.
-  Сверху — сцена на каждую главу, ниже — каждый элемент на трёх палитрах. Жду правок, потом перенесу в <code>terrain.js</code>.</p>
+  Поле нарисовано настоящим <code>Terrain.render</code>, новые элементы уже в <code>terrain.js</code>.
+  Сверху — сцена на каждую главу, ниже — каждый элемент на трёх палитрах. </p>
 
 <h2>Сцены по главам</h2>
 <div class="scenes" id="scenes"></div>
@@ -38,10 +38,9 @@
 <script src="../src/js/sprites.js"></script>
 <script src="../src/js/ui.js"></script>
 <script src="../src/js/terrain.js"></script>
-<script src="grafika2.js"></script>
 <script>
 (function () {
-  const T = Terrain, G2 = Grafika2, S = T.S;
+  const T = Terrain, G2 = Terrain, S = T.S;
   const CH = ['Луг', 'Карьер', 'Ночная тюрьма'];
 
   function draw(cv, map, ground, ch, opt) {
