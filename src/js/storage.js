@@ -194,7 +194,7 @@
       if (res && res.pending) pending = res.pending;
       return res || { ok: false, error: 'нет ответа' };
     }
-    CHAPTERS.push({ name, prefix: full.prefix });
+    CHAPTERS.push(Number.isInteger(op.menu) ? { name, prefix: full.prefix, menu: op.menu } : { name, prefix: full.prefix });
     const label = 'глава ' + name;
     if (!pending.includes(label)) pending.push(label);
     localStorage.setItem('gamegg.pending', JSON.stringify(pending));

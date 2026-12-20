@@ -58,8 +58,7 @@
     held.length = 0;
     queued = null;
     if (name === 'menu') {
-      const ch = menuChapterOverride ?? Progress.reachedChapter();
-      menu.show(ch);
+      menu.show(menuChapterOverride ?? menuScene(Progress.reachedChapter()));
     } else {
       menu.hide();
     }
@@ -67,6 +66,15 @@
       if (name === 'editor') editor.show();
       else editor.hide();
     }
+  }
+
+  function menuScene(k) {
+    const real = CHAPTERS.filter((c) => !c.dev);
+    for (let i = Math.min(k, real.length - 1); i >= 0; i--) {
+      if (Number.isInteger(real[i].menu)) return real[i].menu;
+      if (i <= 2) return i;
+    }
+    return 0;
   }
 
   function onMenuAction(id) {
@@ -378,8 +386,7 @@
     }
 
     if (screen === 'menu') {
-      // Ctrl+1/2/3 — посмотреть меню другой главы (для проверки).
-      if (e.ctrlKey && ['Digit1', 'Digit2', 'Digit3'].includes(code)) {
+      if (e.ctrlKey && /^Digit[1-9]$/.test(code) && Number(code.slice(-1)) <= Menu.SCENES.length) {
         menuChapterOverride = Number(code.slice(-1)) - 1;
         menu.show(menuChapterOverride);
       } else if (code === 'Enter' || code === 'Space') {

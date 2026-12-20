@@ -81,6 +81,30 @@ html, body {
 .menuButtons.ch1 .menuBtn:nth-child(4) { animation-delay: -.75s; }
 .menuButtons.ch1 .menuBtn:nth-child(5) { animation-delay: -1s; }
 .menuButtons.ch1 .menuBtn:hover { animation-play-state: paused; }
+.menuButtons.ch3 .menuBtn:nth-child(odd) { transform: rotate(-1.5deg); }
+.menuButtons.ch3 .menuBtn:nth-child(even) { transform: rotate(1.2deg); }
+.menuButtons.ch3 .menuBtn:hover { transform: rotate(0deg) scale(1.04); }
+.menuButtons.ch4 .menuBtn { animation: wind 4.2s ease-in-out infinite; transform-origin: 50% -16px; overflow: visible; }
+.menuButtons.ch4 .menuBtn::after {
+  content: ''; position: absolute; left: 30px; right: 30px; top: -16px; height: 18px;
+  border-left: 4px dashed #8a8e98; border-right: 4px dashed #8a8e98;
+  filter: drop-shadow(1px 0 0 #1a1a1e) drop-shadow(-1px 0 0 #1a1a1e); pointer-events: none;
+}
+.menuButtons.ch4 .menuBtn:nth-child(1)::after { top: -36px; height: 38px; }
+.menuButtons.ch4 .menuBtn:nth-child(2) { animation-delay: -.4s; }
+.menuButtons.ch4 .menuBtn:nth-child(3) { animation-delay: -.8s; }
+.menuButtons.ch4 .menuBtn:nth-child(4) { animation-delay: -1.2s; }
+.menuButtons.ch4 .menuBtn:nth-child(5) { animation-delay: -1.6s; }
+.menuButtons.ch4 .menuBtn:hover { animation-play-state: paused; }
+.menuButtons.ch5 .menuBtn { overflow: visible; }
+.menuButtons.ch5 .menuBtn:nth-child(odd) { transform: rotate(1.5deg); }
+.menuButtons.ch5 .menuBtn:nth-child(even) { transform: rotate(-1.5deg); }
+.menuButtons.ch5 .menuBtn:hover { transform: rotate(0deg) scale(1.04); }
+.menuButtons.ch5 .menuBtn::before {
+  content: ''; position: absolute; left: 10px; right: 14px; top: -5px; height: 11px;
+  background: #f4f8ff; border-radius: 8px 10px 5px 6px / 7px 8px 4px 5px;
+  box-shadow: 0 1px 0 #6a86b0, inset 0 -2px 0 #c4d4ee; pointer-events: none;
+}
 @keyframes wind {
   0%, 100% { transform: rotate(-3deg) translateX(-3px); }
   35% { transform: rotate(2.5deg) translateX(3px); }
@@ -866,6 +890,8 @@ body.edBusy #editorScreen .edBtn, body.edBusy #edExit { pointer-events: none; op
 .edChBox { width: 360px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
 .edChBox h3 { font-size: 15px !important; }
 .edChBox textarea { resize: none; font-weight: normal; }
+#edChMenuPrev { width: 320px; height: 240px; align-self: center; border: 2px solid #1e140c; border-radius: 4px; }
+#edChMenuPrev[hidden] { display: none; }
 .edChNote { font: normal 12px "Trebuchet MS", Verdana, sans-serif; color: #f0dcb0; }
 .edChBtns { display: flex; justify-content: flex-end; gap: 6px; margin-top: 4px; }
 .edBar .edField.q { min-width: 180px; } .edBar .hint { overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }

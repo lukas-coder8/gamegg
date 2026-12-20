@@ -500,6 +500,7 @@
       this.fillChapters();
       $('edChAdd').onclick = () => this.openChapterDlg();
       $('edChMech').onchange = () => { $('edChMechText').hidden = !$('edChMech').checked; };
+      $('edChMenu').onchange = () => this.chMenuPreview();
       $('edChCancel').onclick = () => { $('edChDlg').hidden = true; };
       $('edChOk').onclick = () => this.createChapter();
       for (const [v, t] of SECTION_NAMES) $('edSection').add(new Option(t, v));
@@ -1058,7 +1059,14 @@
 
     openChapterDlg() {
       $('edChName').value = '';
-      $('edChMenu').checked = false;
+      const used = new Set(CHAPTERS.filter((c) => !c.dev).map((c, i) => (Number.isInteger(c.menu) ? c.menu : i <= 2 ? i : -1)));
+      const sel = $('edChMenu');
+      sel.innerHTML = '';
+      Menu.SCENES.forEach((n, i) => sel.add(new Option(used.has(i) ? `${n} (уже есть)` : n, String(i))));
+      sel.add(new Option('Нужна новая (пока как у прошлой главы)', 'new'));
+      const free = Menu.SCENES.findIndex((_, i) => !used.has(i));
+      sel.value = free >= 0 ? String(free) : 'new';
+      this.chMenuPreview();
       $('edChMech').checked = false;
       $('edChMechText').value = '';
       $('edChMechText').hidden = true;
@@ -1066,11 +1074,17 @@
       $('edChName').focus();
     }
 
+    chMenuPreview() {
+      const v = $('edChMenu').value, c = $('edChMenuPrev');
+      c.hidden = v === 'new';
+      if (v !== 'new') Menu.preview(c, Number(v));
+    }
+
     async createChapter() {
       const name = $('edChName').value.trim();
       if (!name) return this.toast('Напиши название главы');
       const mech = $('edChMech').checked ? $('edChMechText').value.trim() || 'да' : '';
-      const ok = await this.send(() => LevelStore.addChapter({ name, newMenu: $('edChMenu').checked, mechanics: mech }), `Глава «${name}» добавлена`, true);
+      const ok = await this.send(() => LevelStore.addChapter({ name, newMenu: $('edChMenu').value === 'new', menu: $('edChMenu').value === 'new' ? undefined : Number($('edChMenu').value), mechanics: mech }), `Глава «${name}» добавлена`, true);
       if (!ok) return;
       $('edChDlg').hidden = true;
       this.fillChapters();

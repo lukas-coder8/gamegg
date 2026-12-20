@@ -165,10 +165,11 @@
         <div class="edWood edChBox">
           <h3>Новая глава</h3>
           <label>Название <input id="edChName" class="edField" maxlength="40" spellcheck="false"></label>
-          <label><input type="checkbox" id="edChMenu"> Новый вид меню и поля</label>
+          <label>Заставка меню <select id="edChMenu" class="edField"></select></label>
+          <canvas id="edChMenuPrev" width="320" height="240"></canvas>
           <label><input type="checkbox" id="edChMech"> Нужны новые механики</label>
           <textarea id="edChMechText" class="edField" rows="3" maxlength="300" placeholder="Кратко: какие механики" hidden></textarea>
-          <div class="edChNote">Пока у главы нет своего вида, меню и поле — как у предыдущей главы. Отмеченное попадёт в Future.md.</div>
+          <div class="edChNote">Поле и тьма — как у последней главы с видом. «Нужна новая» и механики попадут в Future.md.</div>
           <div class="edChBtns"><button class="edBtn" id="edChCancel" type="button">Отмена</button><button class="edBtn green" id="edChOk" type="button">Создать</button></div>
         </div>
       </div>

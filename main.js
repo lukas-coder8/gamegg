@@ -237,7 +237,8 @@ async function addChapter(op) {
   const file = LevelsFile.read(FILES.levels);
   if (file.chapters.some((c) => c.name === name)) return { ok: false, error: 'такая глава уже есть' };
   if (file.chapters.some((c) => c.prefix === prefix)) return { ok: false, error: 'такая приставка id уже есть' };
-  file.chapters.push({ name, prefix });
+  const menu = Number.isInteger(op.menu) && op.menu >= 0 && op.menu < 50 ? op.menu : null;
+  file.chapters.push(menu == null ? { name, prefix } : { name, prefix, menu });
   try {
     LevelsFile.write(FILES.levels, file.levels, file.chapters);
     futureNote({ name, newMenu: !!op.newMenu, mechanics: op.mechanics ? String(op.mechanics).trim().slice(0, 300) || 'да' : '' });

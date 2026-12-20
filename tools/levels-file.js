@@ -30,6 +30,7 @@ function parse(text) {
     const o = { name: c.name };
     if (c.prefix) o.prefix = c.prefix;
     if (c.dev) o.dev = true;
+    if (Number.isInteger(c.menu) && c.menu >= 0) o.menu = c.menu;
     return o;
   });
   const format = Number(box.window.LEVELS_FORMAT) || 1;
@@ -79,6 +80,7 @@ function format(levels, chapters) {
     let line = `  { name: ${q(c.name)}, from: ${from}`;
     if (c.prefix) line += `, prefix: ${q(c.prefix)}`;
     if (c.dev) line += `, dev: true`;
+    if (Number.isInteger(c.menu) && c.menu >= 0) line += `, menu: ${c.menu}`;
     return line + ' },';
   });
   const lvs = sorted.map((lv) => `  {\n${fields(lv, '    ', '      ', '    ', false).join(',\n')},\n  },`);
