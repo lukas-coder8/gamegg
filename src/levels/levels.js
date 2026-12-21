@@ -2,33 +2,14 @@ window.LEVELS_FORMAT = 3;
 
 window.CHAPTERS = [
   { name: "Сборник", from: 0, prefix: "sb", dev: true },
-  { name: "Луг", from: 5, prefix: "lug" },
-  { name: "Карьер", from: 26, prefix: "kar" },
-  { name: "Ночная тюрьма", from: 31, prefix: "tur" },
-  { name: "Вулкан", from: 32, prefix: "vul", menu: 4 },
-  { name: "Мастерская", from: 47, prefix: "gla", menu: 6 },
+  { name: "Луг", from: 4, prefix: "lug" },
+  { name: "Карьер", from: 25, prefix: "kar" },
+  { name: "Ночная тюрьма", from: 30, prefix: "tur" },
+  { name: "Вулкан", from: 31, prefix: "vul", menu: 4 },
+  { name: "Мастерская", from: 46, prefix: "gla", menu: 6 },
 ];
 
 window.LEVELS = [
-  {
-    id: "sb-01",
-    name: "Первый бабах",
-    chapter: "Сборник",
-    map: [
-      "###############",
-      "#.............#",
-      "#.1..d...d..2.#",
-      "#.............#",
-      "#.............#",
-      "#......@......#",
-      "#.............#",
-      "#.............#",
-      "#.............#",
-      "#.........d...#",
-      "#.T.........3.#",
-      "###############",
-    ],
-  },
   {
     id: "sb-03",
     name: "Каморки",
