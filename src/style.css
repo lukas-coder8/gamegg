@@ -902,8 +902,10 @@ body.edBusy #editorScreen .edBtn, body.edBusy #edExit { pointer-events: none; op
 .edChBox { width: 360px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
 .edChBox h3 { font-size: 15px !important; }
 .edCsBox { width: 480px; }
-.edCsRow { display: flex; gap: 4px; align-items: center; margin-bottom: 4px; }
-.edCsRow input { flex: 1; min-width: 0; }
+.edCsRow { display: grid; grid-template-columns: 1fr 150px 76px; gap: 4px; align-items: center; margin-bottom: 4px; }
+.edCsRow input { min-width: 0; }
+.edCsHead { font-size: 12px; opacity: .85; }
+.edCsRow > span { display: flex; gap: 4px; }
 .edChBox textarea { resize: none; font-weight: normal; }
 #edChMenuPrev { width: 320px; height: 240px; align-self: center; border: 2px solid #1e140c; border-radius: 4px; }
 #edChMenuPrev[hidden] { display: none; }

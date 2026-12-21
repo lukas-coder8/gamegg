@@ -1082,9 +1082,9 @@
 
     renderChapters() {
       const box = $('edCsList');
-      box.innerHTML = '';
+      box.innerHTML = '<div class="edCsRow edCsHead"><span>Название главы</span><span>Вид поля</span><span>Порядок</span></div>';
       const real = this.chEdit.filter((c) => !c.dev);
-      this.chEdit.forEach((c) => {
+      real.forEach((c, k) => {
         const row = document.createElement('div');
         row.className = 'edCsRow';
         const name = document.createElement('input');
@@ -1093,31 +1093,28 @@
         name.spellcheck = false;
         name.value = c.name;
         name.oninput = () => { c.name = name.value; };
-        row.appendChild(name);
-        if (!c.dev) {
-          const look = document.createElement('select');
-          look.className = 'edField';
-          for (const b of Game.BIOMES) look.add(new Option(b, b));
-          look.value = c.look;
-          look.onchange = () => { c.look = look.value; };
-          row.appendChild(look);
-          const k = real.indexOf(c);
-          for (const [t, d] of [['↑', -1], ['↓', 1]]) {
-            const b = document.createElement('button');
-            b.type = 'button';
-            b.className = 'edBtn';
-            b.textContent = t;
-            b.disabled = !real[k + d];
-            b.onclick = () => {
-              const other = real[k + d];
-              const i = this.chEdit.indexOf(c), j = this.chEdit.indexOf(other);
-              this.chEdit[i] = other;
-              this.chEdit[j] = c;
-              this.renderChapters();
-            };
-            row.appendChild(b);
-          }
+        const look = document.createElement('select');
+        look.className = 'edField';
+        for (const b of Game.BIOMES) look.add(new Option(b, b));
+        look.value = c.look;
+        look.onchange = () => { c.look = look.value; };
+        const order = document.createElement('span');
+        for (const [t, d] of [['↑', -1], ['↓', 1]]) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'edBtn';
+          b.textContent = t;
+          b.disabled = !real[k + d];
+          b.onclick = () => {
+            const other = real[k + d];
+            const i = this.chEdit.indexOf(c), j = this.chEdit.indexOf(other);
+            this.chEdit[i] = other;
+            this.chEdit[j] = c;
+            this.renderChapters();
+          };
+          order.appendChild(b);
         }
+        row.append(name, look, order);
         box.appendChild(row);
       });
     }
