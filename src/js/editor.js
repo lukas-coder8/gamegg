@@ -606,7 +606,6 @@
       if (section !== 'main') lv.section = section;
       if (section === 'tutorial' && $('edSandbox').checked) lv.sandbox = true;
       if (this.goals.length && !(this.goals.length === 1 && this.goals[0] === 'rescue')) lv.goals = this.goals.slice();
-      if (section === 'bonus') lv.need = Math.max(0, Number($('edNeed').value) || 0);
       if (this.quests) lv.quests = this.quests;
       if ($('edLook').value) lv.look = $('edLook').value;
       if (this.solution) lv.solution = this.solution;
@@ -663,16 +662,7 @@
       $('edSectionRow').hidden = dev;
       $('edSandboxRow').hidden = dev || section !== 'tutorial';
       if (dev || section !== 'tutorial') $('edSandbox').checked = false;
-      $('edNeedRow').hidden = dev || section !== 'bonus';
-      if (!$('edNeedRow').hidden) {
-        const ch = $('edChapter').value;
-        let total = 0;
-        for (const lv of LevelStore.levels()) {
-          if (lv.chapter !== ch || lv.sandbox || (lv.section || 'main') !== 'main') continue;
-          try { total += Game.createState(lv).gemsTotal || 0; } catch (e) {}
-        }
-        $('edNeedHint').textContent = ` из ${total} в главе «${ch}» (основная часть)`;
-      }
+      $('edNeedRow').hidden = true;
       this.renderGoals();
       this.dirty = true;
     }

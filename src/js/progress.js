@@ -97,8 +97,21 @@
     return list[list.length - 1] === i;
   }
 
+  const gemsCache = new Map();
+  function gemsIn(i) {
+    const lv = lvl(i);
+    if (!gemsCache.has(lv)) {
+      let n = 0;
+      try { n = Game.createState(lv).gemsTotal || 0; } catch (e) {}
+      gemsCache.set(lv, n);
+    }
+    return gemsCache.get(lv);
+  }
+
   function bonusNeed(i) {
-    return (lvl(i) && lvl(i).need) || 0;
+    let sum = 0;
+    for (const j of places(chapterOf(i), 'main')) if (!isSandbox(j)) sum += gemsIn(j);
+    return sum;
   }
 
   // Что нужно бонусу и что уже есть: для экрана выбора.
@@ -114,7 +127,12 @@
     if (DEV_ALL_OPEN) return true;
     const ch = chapterOf(i);
     if (isDevChapter(ch)) return false;
-    if (sectionOf(i) === 'bonus') return bonusState(i).open;
+    if (sectionOf(i) === 'bonus') {
+      if (!bonusState(i).open) return false;
+      const list = places(ch, 'bonus');
+      const at = list.indexOf(i);
+      return at <= 0 || isDone(i) || isDone(list[at - 1]);
+    }
     const seq = campaign();
     const at = seq.indexOf(i);
     return at === 0 || isDone(i) || (at > 0 && isDone(seq[at - 1]));
@@ -128,7 +146,11 @@
       const at = list.indexOf(i);
       return at >= 0 && at + 1 < list.length ? list[at + 1] : null;
     }
-    if (sectionOf(i) === 'bonus') return null;
+    if (sectionOf(i) === 'bonus') {
+      const list = places(ch, 'bonus');
+      const at = list.indexOf(i);
+      return at >= 0 && at + 1 < list.length ? list[at + 1] : null;
+    }
     const seq = campaign();
     const at = seq.indexOf(i);
     return at >= 0 && at + 1 < seq.length ? seq[at + 1] : null;

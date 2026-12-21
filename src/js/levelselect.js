@@ -147,7 +147,7 @@
     bonusShelf(list) {
       const sh = this.shelf('lsBonus', '--iconChest', 'Бонус');
       const st = Progress.bonusState(list[0]);
-      const need = Math.max(...list.map((j) => LEVELS[j].need || 0));
+      const need = st.need;
       const open = st.key && st.gems >= need;
       const wrap = document.createElement('div');
       wrap.className = 'lsBonusWrap ' + (open ? 'open' : 'shut');
