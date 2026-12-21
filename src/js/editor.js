@@ -1206,11 +1206,20 @@
       await this.persist('Отметка «проходим» снята');
     }
 
-    checkSolution() {
+    async checkSolution() {
       if (!this.solution) return;
       const r = Replay.run(this.level(), this.solution);
-      this.toast(r.won ? '✓ Запись воспроизводится и ведёт к победе'
-        : `✗ Запись не ведёт к победе: ${r.error || (r.lost ? 'герой проиграл' : 'уровень не пройден')}`, 6000);
+      if (!r.won) {
+        this.toast(`✗ Запись не ведёт к победе: ${r.error || (r.lost ? 'герой проиграл' : 'уровень не пройден')}`, 6000);
+        return;
+      }
+      if (this.verifiedNow()) {
+        this.toast('✓ Запись воспроизводится и ведёт к победе', 6000);
+        return;
+      }
+      const m = await this.markVerified(this.solution);
+      this.toast('✓ Запись ведёт к победе. ' + m.text, 6000);
+      this.showVerify();
     }
 
     checkAll() {
