@@ -1214,6 +1214,15 @@
       const wasMarked = this.vstatus === 'verified' && !this.verifiedNow();
       const lv = this.level();
       $('edName').value = lv.name;
+      if (this.mode && this.mode.kind === 'level' && !wasMarked) {
+        const done = await this.send(() => LevelStore.record(lv), `Уровень «${lv.name}» обновлён в игре`, true);
+        if (done) {
+          this.markSaved();
+          this.setMode('level', lv.id);
+          this.showDrafts();
+        }
+        return;
+      }
       const ok = await this.send(() => LevelStore.saveDraft(lv), `Черновик «${lv.name}» сохранён`, true);
       if (ok) {
         this.dropMarkNote(wasMarked);
