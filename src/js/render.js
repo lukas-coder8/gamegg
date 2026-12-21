@@ -376,7 +376,16 @@
         }
         drawShadow(g, px + T / 2, py + T - 5, o.type === 'hero' ? 15 : 18);
         if (o.type === 'crate') g.drawImage(sp.crate, px, py);
-        else if (o.type === 'dynamite') this.drawDynamite(g, px, py, o);
+        else if (o.type === 'dynamite') {
+          const onLog = Game.tileAt(state, Math.round(p.x), Math.round(p.y)) === 'bridge';
+          if (onLog) {
+            g.fillStyle = 'rgba(40,20,5,0.35)';
+            g.beginPath();
+            g.ellipse(px + T / 2, py + T * 0.66, T * 0.32, T * 0.07, 0, 0, Math.PI * 2);
+            g.fill();
+          }
+          this.drawDynamite(g, px, onLog ? py - Math.round(T * 0.17) : py, o);
+        }
         else if (o.type === 'detonator') this.drawDetonator(g, px, py, o);
         else if (o.type === 'cage') this.drawCage(g, px, py, o);
         else if (o.type === 'hero') {
