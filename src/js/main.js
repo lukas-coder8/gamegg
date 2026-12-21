@@ -253,7 +253,8 @@
     if (finished) return;
     const won = Game.isWon(state);
     const stuck = Game.isStuck(state);
-    if (!won && !state.lost && !stuck) return;
+    const blocked = !won && !state.lost && !stuck && Game.noMoves(state);
+    if (!won && !state.lost && !stuck && !blocked) return;
     // Ждём, пока закончатся взрывы и прыжки, и ещё чуть-чуть.
     if (renderer.isBusy() || Game.hasLitDynamite(state)) return;
     endTimer += dt;
@@ -274,6 +275,12 @@
         caught: 'Фитиля поймал прожектор! Прячься за стенами и ящиками.',
       }[state.lostBy] || 'Фитиль попал в беду.';
       showOverlay('Ещё раз!', why + '\nR — начать заново.', [
+        ['Отменить ход', doUndo],
+        ['Заново', restart],
+      ]);
+    } else if (blocked) {
+      Sfx.lose();
+      showOverlay('Тупик!', 'Фитилю некуда шагнуть.\nОтмени ход или начни заново.', [
         ['Отменить ход', doUndo],
         ['Заново', restart],
       ]);

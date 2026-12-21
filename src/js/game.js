@@ -791,6 +791,22 @@
   }
 
   // Динамит кончился, а друзья ещё сидят — уровень уже не пройти.
+  function noMoves(s) {
+    if (s.lost || isWon(s) || hasLitDynamite(s)) return false;
+    const key = s.moves + '|' + s.history.length + '|' + s.hero.x + ',' + s.hero.y;
+    if (s._noMovesKey === key) return s._noMoves;
+    s._noMovesKey = key;
+    s._noMoves = calcNoMoves(s);
+    return s._noMoves;
+  }
+
+  function calcNoMoves(s) {
+    const copy = () => { const { history, ...rest } = s; return Object.assign(JSON.parse(JSON.stringify(rest)), { history: [] }); };
+    for (const d of Object.keys(DIRS)) if (tryMove(copy(), d).moved) return false;
+    const r = act(copy());
+    return !r.detonated && !r.remote;
+  }
+
   function isStuck(s) {
     return !s.lost && !isWon(s) && s.goals.includes('rescue') && s.friendsFreed < s.friendsTotal && boomsLeft(s) === 0;
   }
@@ -1014,6 +1030,7 @@
     hasLitDynamite,
     dynamiteLeft,
     isStuck,
+    noMoves,
     undo,
     isWon,
     goalDone,
