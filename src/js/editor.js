@@ -598,7 +598,7 @@
       const dev = this.isDevChapter();
       const section = dev ? 'main' : $('edSection').value;
       const lv = { name: $('edName').value.trim() || 'Без названия', chapter: $('edChapter').value, map: this.rows() };
-      if (this.groundRows().some((r) => /[^.]/.test(r))) lv.ground = this.groundRows();
+      if (!Game.isClassic(this.rows())) lv.ground = this.groundRows();
       if (this.levelId) lv.id = this.levelId;
       if (section !== 'main') lv.section = section;
       if (section === 'tutorial' && $('edSandbox').checked) lv.sandbox = true;

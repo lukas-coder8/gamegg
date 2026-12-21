@@ -1,6 +1,6 @@
 // Главный процесс Electron: создаёт окно игры, выбирает режим (игрок или разработчик),
 // обновляет уровни с GitHub при запуске, а в режиме разработчика читает и пишет уровни и отправляет их на GitHub.
-const { app, BrowserWindow, Menu, ipcMain, net } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, net, screen } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
@@ -61,9 +61,10 @@ function setupMode() {
 }
 
 function createWindow() {
+  const area = screen.getPrimaryDisplay().workAreaSize;
   const win = new BrowserWindow({
-    width: 960,
-    height: 720,
+    width: Math.min(1600, area.width - 40),
+    height: Math.min(1200, area.height - 60),
     useContentSize: true,
     minWidth: 640,
     minHeight: 480,
