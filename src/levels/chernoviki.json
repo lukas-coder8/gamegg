@@ -1,5 +1,29 @@
 [
   {
+    "id": "lug-52",
+    "name": "Уровень 13",
+    "chapter": "Луг",
+    "status": "verified",
+    "solution": "RRLDDDDDRRRRRRRRRRRUUURR!",
+    "map": [
+      "HH.a..HHHHHHHHHHHHHH",
+      "H*...**..**..**.*.*H",
+      "HuW..WW..WW..WW..KTH",
+      "Ho*..**..**..**.*.*H",
+      "HHH..HH..HH..HH..H.H",
+      "H..................H",
+      "H..................H",
+      "H.fff.....V...fff..H",
+      "H.f2jd.......dj2f..H",
+      "H.fff.........fff..H",
+      "H.........L........H",
+      "H$$$.c.............H",
+      "H$o$..Q............H",
+      "H$$$...............H",
+      "HHHH...HHH........HH"
+    ]
+  },
+  {
     "name": "Проба: лава",
     "chapter": "Карьер",
     "status": "verified",
@@ -2378,9 +2402,7 @@
     "id": "kar-45",
     "name": "Жила",
     "chapter": "Карьер",
-    "goals": [
-      "collect"
-    ],
+    "goals": ["collect"],
     "solution": "RRRURRRRRLUUDDLLLLLUUURRLLDLLLRUURUURLcDD*UULLRRDDLLLLRRRDRRRRRRDRRUUUcDD*UULL",
     "ground": [
       "====================",
