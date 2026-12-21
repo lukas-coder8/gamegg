@@ -48,6 +48,7 @@
     '#': 'stone',
     '%': 'brick',
     _: 'rubble',
+    '`': 'stoneRubble',
     ',': 'grass',
     H: 'hedge',
     Y: 'bush',
@@ -108,7 +109,7 @@
 
   // По каким клеткам можно ходить и катить предметы.
   const WALKABLE = {
-    floor: true, grass: true, bridge: true, basalt: true, broken: true, wbroken: true, plate: true, rubble: true, dry: true, rails: true, lantern: true, plateB: true, plateY: true, plateY2: true, plateY3: true, breach: true, hatch: true, rope: true,
+    floor: true, grass: true, bridge: true, basalt: true, broken: true, wbroken: true, plate: true, rubble: true, stoneRubble: true, dry: true, rails: true, lantern: true, plateB: true, plateY: true, plateY2: true, plateY3: true, breach: true, hatch: true, rope: true,
     arrowU: true, arrowR: true, arrowD: true, arrowL: true,
   };
   // Стрелки: куда везут.
@@ -144,7 +145,7 @@
   };
 
   const GROUND_LEGACY = ',123456789fGX';
-  const GROUNDS = '.,:=-';
+  const GROUNDS = '.,:=-z+';
   function splitGround(map, ground) {
     const rows = map.map(String);
     const w = Math.max(...rows.map((r) => r.length));
@@ -698,6 +699,8 @@
         ev.bridges.push({ x: o.x, y: o.y, lava: true });
       } else if (o.type === 'log' && (tileAt(s, o.x, o.y) === 'sand' || tileAt(s, o.x, o.y) === 'lava')) {
         ev.sank.push({ x: o.x, y: o.y, type: o.type, sand: true });
+      } else if (tileAt(s, o.x, o.y) === 'pool') {
+        ev.sank.push({ x: o.x, y: o.y, type: o.type, pool: true });
       } else if (o.type === 'log' && CURRENTS[tileAt(s, o.x, o.y)]) {
         o.sinking = false;
         o.floating = true;
@@ -814,7 +817,15 @@
 
   function calcNoMoves(s) {
     const copy = () => { const { history, ...rest } = s; return Object.assign(JSON.parse(JSON.stringify(rest)), { history: [] }); };
-    for (const d of Object.keys(DIRS)) if (tryMove(copy(), d).moved) return false;
+    const snap = (t) => JSON.stringify([t.hero.x, t.hero.y, t.objects.map((o) => [o.id, o.x, o.y, o.sinking, o.floating]), t.tiles, t.items.length]);
+    const before = snap(s);
+    for (const d of Object.keys(DIRS)) {
+      const c = copy();
+      if (!tryMove(c, d).moved) continue;
+      if (c.lost) return false;
+      resolve(c);
+      if (c.lost || snap(c) !== before) return false;
+    }
     const r = act(copy());
     return !r.detonated && !r.remote;
   }
@@ -899,9 +910,9 @@
         s.tilesVersion++;
         (ev.walls = ev.walls || []).push({ x, y, stage: tile === 'pwall' ? 1 : 2 });
       } else if (tile === 'brick' || tile === 'stone') {
-        s.tiles[y][x] = s.classic ? 'floor' : 'rubble';
+        s.tiles[y][x] = s.classic ? 'floor' : tile === 'stone' ? 'stoneRubble' : 'rubble';
         s.tilesVersion++;
-        ev.bricks.push({ x, y });
+        ev.bricks.push({ x, y, stone: tile === 'stone' });
       } else if (tile === 'scree') {
         falls.push([x, y + 1]);
       } else if (tile === 'dam') {

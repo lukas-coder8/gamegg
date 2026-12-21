@@ -192,7 +192,7 @@ function* solveClassic(def, limit) {
 
 // ---------- Уровни нового вида: перебор шагов движком игры ----------
 
-const STAND = { floor: 1, grass: 1, bridge: 1, broken: 1, wbroken: 1, plate: 1, rubble: 1, dry: 1, rails: 1, lantern: 1, plateB: 1, plateY: 1, plateY2: 1, plateY3: 1, breach: 1, hatch: 1, rope: 1,
+const STAND = { floor: 1, grass: 1, bridge: 1, broken: 1, wbroken: 1, plate: 1, rubble: 1, stoneRubble: 1, dry: 1, rails: 1, lantern: 1, plateB: 1, plateY: 1, plateY2: 1, plateY3: 1, breach: 1, hatch: 1, rope: 1,
   arrowU: 1, arrowR: 1, arrowD: 1, arrowL: 1, water: 1, pool: 1, curU: 1, curR: 1, curD: 1, curL: 1, basalt: 1, lava: 1 };
 const MOVES = [['up', 'U'], ['down', 'D'], ['left', 'L'], ['right', 'R']];
 

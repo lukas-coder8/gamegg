@@ -33,6 +33,7 @@
     // Мгновенно поставить всех на их места (после загрузки или отмены хода).
     snap(state) {
       this.pos.clear();
+      this.path = new Map();
       this.pos.set('hero', { x: state.hero.x, y: state.hero.y });
       for (const o of state.objects) this.pos.set(o.id, { x: o.x, y: o.y });
       this.effects = [];
@@ -107,7 +108,7 @@
         this.debris(r.x, r.y, 8, ['#8a7a6a', '#5a4a3a', '#c8b8a0']);
         this.shake = Math.max(this.shake, 0.3);
       }
-      for (const b of ev.bricks) this.debris(b.x, b.y, 6, ['#c4572a', '#8e3a18', '#e08850']);
+      for (const b of ev.bricks) this.debris(b.x, b.y, 6, b.stone ? ['#8a8e96', '#5c6068', '#b4b8c0'] : ['#c4572a', '#8e3a18', '#e08850']);
       for (const b of ev.gates || []) this.debris(b.x, b.y, 8, ['#4a4c54', '#b8bcc6', '#e0b020']);
       for (const c of ev.destroyed) this.debris(c.x, c.y, 8, ['#a86e34', '#6b3f15', '#7d7f84']);
       for (const f of ev.freed) {
@@ -132,6 +133,10 @@
     }
 
     // Предмет упал в воду: круги и брызги.
+    whirl(x, y, type) {
+      this.effects.push({ kind: 'whirl', x, y, type, t: 0, life: 1.1 });
+    }
+
     splash(x, y) {
       this.effects.push({ kind: 'splash', x, y, t: 0, life: 0.7 });
       this.debris(x, y, 6, ['#b8e0ff', '#6ab0f0', '#ffffff']);
@@ -191,6 +196,7 @@
       this.time += dt;
       const step = MOVE_SPEED * dt;
       const targets = [['hero', state.hero], ...state.objects.map((o) => [o.id, o])];
+      if (this.path) for (const id of [...this.path.keys()]) if (!state.objects.some((o) => o.id === id)) this.path.delete(id);
       let heroMoving = false;
       for (const [id, t] of targets) {
         let p = this.pos.get(id);
@@ -198,8 +204,22 @@
           p = { x: t.x, y: t.y };
           this.pos.set(id, p);
         }
-        p.x = approach(p.x, t.x, step);
-        p.y = approach(p.y, t.y, step);
+        const q = this.path && this.path.get(id);
+        let left = step;
+        let go = t;
+        while (q && q.length) {
+          go = q[0];
+          const d = Math.abs(go.x - p.x) + Math.abs(go.y - p.y);
+          if (d > left) break;
+          p.x = go.x;
+          p.y = go.y;
+          left -= d;
+          q.shift();
+          go = t;
+        }
+        if (q && !q.length) this.path.delete(id);
+        p.x = approach(p.x, go.x, left);
+        p.y = approach(p.y, go.y, left);
         if (id === 'hero' && (p.x !== t.x || p.y !== t.y)) heroMoving = true;
       }
       this.walkPhase = heroMoving ? this.walkPhase + dt * 13 : 0;
@@ -221,6 +241,19 @@
     }
 
     // Все ли стоят на своих клетках — тогда можно делать следующий ход.
+    waypoint(state) {
+      if (!this.path) this.path = new Map();
+      for (const o of state.objects) {
+        const p = this.pos.get(o.id);
+        if (!p) continue;
+        const q = this.path.get(o.id) || [];
+        const last = q.length ? q[q.length - 1] : p;
+        if (last.x === o.x && last.y === o.y) continue;
+        q.push({ x: o.x, y: o.y });
+        this.path.set(o.id, q);
+      }
+    }
+
     heroIdle(state) {
       if (this.introK() < 1) return false;
       const h = this.pos.get('hero');
@@ -231,6 +264,7 @@
       if (this.introK() < 1) return false;
       const h = this.pos.get('hero');
       if (!h || h.x !== state.hero.x || h.y !== state.hero.y) return false;
+      if (this.path && this.path.size) return false;
       return state.objects.every((o) => {
         const p = this.pos.get(o.id);
         return !p || (p.x === o.x && p.y === o.y);
@@ -781,6 +815,35 @@
         } else if (e.kind === 'rock') {
           const k = Math.min(1, p * 1.6);
           inCell36(g, cx - T / 2, cy - T / 2 - (1 - k) * T * 1.4, (gg) => Terrain.drawStone(gg, 0, 0, 7));
+        } else if (e.kind === 'whirl') {
+          g.save();
+          g.translate(cx, cy + 3);
+          for (let k = 0; k < 3; k++) {
+            g.strokeStyle = `rgba(200,230,255,${0.7 * (1 - p)})`;
+            g.lineWidth = 2;
+            g.beginPath();
+            for (let a = 0; a < Math.PI * 3; a += 0.2) {
+              const r = T * 0.42 * (1 - a / (Math.PI * 3));
+              const ang = a + k * (Math.PI * 2 / 3) + e.t * 9;
+              const x = Math.cos(ang) * r, y = Math.sin(ang) * r * 0.5;
+              if (a === 0) g.moveTo(x, y); else g.lineTo(x, y);
+            }
+            g.stroke();
+          }
+          const k = Math.max(0, 1 - p * 1.15);
+          if (k > 0) {
+            g.rotate(e.t * 8);
+            g.scale(k, k);
+            g.globalAlpha = Math.min(1, k * 1.5);
+            const draw = e.type === 'log' ? (gg) => Terrain.drawLog(gg, 0, 0, true)
+              : e.type === 'crate' ? (gg) => Terrain.drawCrate(gg, 0, 0)
+              : e.type === 'barrel' ? (gg) => Terrain.drawBarrel(gg, 0, 0)
+              : e.type === 'chunk' ? (gg) => Terrain.drawChunk(gg, 0, 0, 1)
+              : null;
+            if (draw) inCell36(g, -T / 2, -T / 2, draw);
+            else { g.fillStyle = '#c0392b'; g.fillRect(-3, -9, 6, 18); }
+          }
+          g.restore();
         } else if (e.kind === 'splash') {
           // расходящиеся круги на воде
           g.strokeStyle = `rgba(220,240,255,${1 - p})`;

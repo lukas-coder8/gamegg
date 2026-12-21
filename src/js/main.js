@@ -564,9 +564,11 @@
   }
 
   function finishConveyor() {
+    renderer.waypoint(state);
     for (let i = 0; i < 200; i++) {
       settleWater();
       if (!runConveyor()) break;
+      renderer.waypoint(state);
     }
     settleWater();
     checkPlates();
@@ -601,6 +603,7 @@
         continue;
       }
       if (p.sand) renderer.debris(p.x, p.y, 6, ['#ddae66', '#a87436', '#c9934a']);
+      else if (p.pool) renderer.whirl(p.x, p.y, p.type);
       else renderer.splash(p.x, p.y);
       const under = Game.tileAt(state, p.x, p.y);
       if (under === 'lava') Sfx.sizzle();
