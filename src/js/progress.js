@@ -80,14 +80,15 @@
   function chapterGems(ch) {
     let sum = 0;
     for (const i of levelsOfChapter(ch)) {
-      if (isSandbox(i) || !['tutorial', 'main'].includes(sectionOf(i))) continue;
+      if (isSandbox(i) || sectionOf(i) !== 'main') continue;
       sum += data.gems[keyOf(i)] || 0;
     }
     return sum;
   }
 
   function hasKey(ch) {
-    return !!(CHAPTERS[ch] && data.keys[CHAPTERS[ch].name]);
+    const c = CHAPTERS[ch];
+    return !!(c && (data.keys[c.prefix || c.name] || data.keys[c.name]));
   }
 
   function isFinal(i) {
@@ -152,8 +153,9 @@
     if (data.best[k] == null || moves < data.best[k]) data.best[k] = moves;
     if (medal && (data.medals[k] || 0) < medal) data.medals[k] = medal;
     if ((gems || 0) > (data.gems[k] || 0)) data.gems[k] = gems;
-    if (isFinal(i) && !data.keys[lvl(i).chapter]) {
-      data.keys[lvl(i).chapter] = true;
+    const chi = chapterOf(i);
+    if (isFinal(i) && !hasKey(chi)) {
+      data.keys[CHAPTERS[chi].prefix || CHAPTERS[chi].name] = true;
       out.key = true;
     }
     save();

@@ -24,5 +24,6 @@ if (mode.dev) {
     pending: () => ipcRenderer.invoke('levels:pending'),
     send: () => ipcRenderer.invoke('levels:send'),
     chapter: (op) => ipcRenderer.invoke('levels:chapter', op),
+    chapters: (list) => ipcRenderer.invoke('levels:chapters', list),
   });
 }

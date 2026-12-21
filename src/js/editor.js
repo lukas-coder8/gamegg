@@ -506,6 +506,9 @@
       $('edName').oninput = () => this.status();
       this.fillChapters();
       $('edChAdd').onclick = () => this.openChapterDlg();
+      $('edChEdit').onclick = () => this.openChaptersDlg();
+      $('edCsCancel').onclick = () => { $('edCsDlg').hidden = true; };
+      $('edCsOk').onclick = () => this.saveChapters();
       $('edChMech').onchange = () => { $('edChMechText').hidden = !$('edChMech').checked; };
       $('edChMenu').onchange = () => this.chMenuPreview();
       $('edChCancel').onclick = () => { $('edChDlg').hidden = true; };
@@ -591,7 +594,7 @@
     }
 
     lookName() {
-      return this.isDevChapter() ? $('edLook').value : $('edChapter').value;
+      return $('edLook').value || $('edChapter').value;
     }
 
     level() {
@@ -605,14 +608,14 @@
       if (this.goals.length && !(this.goals.length === 1 && this.goals[0] === 'rescue')) lv.goals = this.goals.slice();
       if (section === 'bonus') lv.need = Math.max(0, Number($('edNeed').value) || 0);
       if (this.quests) lv.quests = this.quests;
-      if (dev && $('edLook').value) lv.look = $('edLook').value;
+      if ($('edLook').value) lv.look = $('edLook').value;
       if (this.solution) lv.solution = this.solution;
       if (this.verifiedNow()) lv.status = 'verified';
       return lv;
     }
 
     sigNow() {
-      return JSON.stringify([this.rows(), this.groundRows(), this.goals.length ? this.goals : ['rescue'], this.isDevChapter() ? $('edLook').value : '']);
+      return JSON.stringify([this.rows(), this.groundRows(), this.goals.length ? this.goals : ['rescue'], $('edLook').value]);
     }
 
     verifiedNow() {
@@ -650,7 +653,7 @@
       $('edSection').value = lv.section || 'main';
       $('edSandbox').checked = !!lv.sandbox;
       $('edNeed').value = typeof lv.need === 'number' ? lv.need : 0;
-      $('edLook').value = lv.look || $('edLook').options[0].value;
+      $('edLook').value = Game.BIOMES.includes(lv.look) ? lv.look : '';
       this.metaChanged();
     }
 
@@ -665,12 +668,11 @@
         const ch = $('edChapter').value;
         let total = 0;
         for (const lv of LevelStore.levels()) {
-          if (lv.chapter !== ch || lv.sandbox || lv.section === 'bonus') continue;
+          if (lv.chapter !== ch || lv.sandbox || (lv.section || 'main') !== 'main') continue;
           try { total += Game.createState(lv).gemsTotal || 0; } catch (e) {}
         }
-        $('edNeedHint').textContent = ` из ${total} в главе «${ch}» (обучение и основная часть)`;
+        $('edNeedHint').textContent = ` из ${total} в главе «${ch}» (основная часть)`;
       }
-      $('edLookRow').hidden = !dev;
       this.renderGoals();
       this.dirty = true;
     }
@@ -1059,7 +1061,8 @@
       $('edChapter').innerHTML = '';
       $('edLook').innerHTML = '';
       for (const c of CHAPTERS) $('edChapter').add(new Option(c.dev ? c.name + ' (разработчик)' : c.name, c.name));
-      for (const c of CHAPTERS.filter((x) => !x.dev)) $('edLook').add(new Option(c.name, c.name));
+      $('edLook').add(new Option('Как у главы', ''));
+      for (const b of Game.BIOMES) $('edLook').add(new Option(b, b));
       if (cur) $('edChapter').value = cur;
       if (look) $('edLook').value = look;
     }
@@ -1079,6 +1082,71 @@
       $('edChMechText').hidden = true;
       $('edChDlg').hidden = false;
       $('edChName').focus();
+    }
+
+    openChaptersDlg() {
+      this.chEdit = CHAPTERS.map((c, i) => ({ key: c.prefix || c.name, name: c.name, dev: !!c.dev, look: c.look || Game.BIOMES[Game.biomeIndex(c.name)] }));
+      this.renderChapters();
+      $('edCsDlg').hidden = false;
+    }
+
+    renderChapters() {
+      const box = $('edCsList');
+      box.innerHTML = '';
+      const real = this.chEdit.filter((c) => !c.dev);
+      this.chEdit.forEach((c) => {
+        const row = document.createElement('div');
+        row.className = 'edCsRow';
+        const name = document.createElement('input');
+        name.className = 'edField';
+        name.maxLength = 40;
+        name.spellcheck = false;
+        name.value = c.name;
+        name.oninput = () => { c.name = name.value; };
+        row.appendChild(name);
+        if (!c.dev) {
+          const look = document.createElement('select');
+          look.className = 'edField';
+          for (const b of Game.BIOMES) look.add(new Option(b, b));
+          look.value = c.look;
+          look.onchange = () => { c.look = look.value; };
+          row.appendChild(look);
+          const k = real.indexOf(c);
+          for (const [t, d] of [['↑', -1], ['↓', 1]]) {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'edBtn';
+            b.textContent = t;
+            b.disabled = !real[k + d];
+            b.onclick = () => {
+              const other = real[k + d];
+              const i = this.chEdit.indexOf(c), j = this.chEdit.indexOf(other);
+              this.chEdit[i] = other;
+              this.chEdit[j] = c;
+              this.renderChapters();
+            };
+            row.appendChild(b);
+          }
+        }
+        box.appendChild(row);
+      });
+    }
+
+    async saveChapters() {
+      const list = this.chEdit.map((c) => ({ key: c.key, name: c.name.trim(), look: c.dev ? undefined : c.look }));
+      if (list.some((c) => !c.name)) return this.toast('У главы пустое название');
+      const curName = $('edChapter').value;
+      const was = CHAPTERS.find((c) => c.name === curName);
+      const wasKey = was && (was.prefix || was.name);
+      const ok = await this.send(() => LevelStore.editChapters(list), 'Главы сохранены', true);
+      if (!ok) return;
+      $('edCsDlg').hidden = true;
+      this.fillChapters();
+      const now = CHAPTERS.find((c) => (c.prefix || c.name) === wasKey);
+      if (now) $('edChapter').value = now.name;
+      this.metaChanged();
+      this.status();
+      this.showDrafts();
     }
 
     chMenuPreview() {

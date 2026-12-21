@@ -201,7 +201,21 @@
     return { ok: true, local: true, browser: true };
   }
 
+  async function editChapters(list) {
+    if (!(bridge && bridge.chapters)) return { ok: false, error: 'только в приложении' };
+    const res = await bridge.chapters(list);
+    if (res && res.ok && res.chapters) {
+      CHAPTERS.length = 0;
+      for (const c of res.chapters) CHAPTERS.push(c);
+      if (res.list) setLevels(res.list);
+      if (res.drafts) drafts = clean(res.drafts);
+    }
+    if (res && res.pending) pending = res.pending;
+    return res || { ok: false, error: 'нет ответа' };
+  }
+
   window.LevelStore = {
+    editChapters,
     addChapter,
     nextId,
     prefixOf,

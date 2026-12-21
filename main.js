@@ -218,6 +218,43 @@ async function addChapter(op) {
   return { ok: true, local: true, chapters: file.chapters, list: readList('levels'), pending: await pendingLevels() };
 }
 
+const BIOMES = ['Луг', 'Карьер', 'Ночная тюрьма', 'Вулкан'];
+
+async function editChapters(list) {
+  if (!Array.isArray(list)) return { ok: false, error: 'неверный запрос' };
+  const file = LevelsFile.read(FILES.levels);
+  const byPrefix = new Map(file.chapters.map((c) => [c.prefix || c.name, c]));
+  if (list.length !== file.chapters.length) return { ok: false, error: 'список глав не совпадает' };
+  const names = new Set();
+  const out = [];
+  const renames = new Map();
+  for (const it of list) {
+    const c = byPrefix.get(it && it.key);
+    if (!c) return { ok: false, error: 'неизвестная глава' };
+    const name = String(it.name || '').trim();
+    if (!name || name.length > 40) return { ok: false, error: 'пустое или длинное название' };
+    if (names.has(name)) return { ok: false, error: 'два одинаковых названия: ' + name };
+    names.add(name);
+    if (name !== c.name) renames.set(c.name, name);
+    const n = { ...c, name };
+    if (!c.dev && BIOMES.includes(it.look)) n.look = it.look; else delete n.look;
+    out.push(n);
+  }
+  const dev = out.filter((c) => c.dev);
+  const rest = out.filter((c) => !c.dev);
+  const chapters = [...dev, ...rest];
+  const fix = (lv) => (renames.has(lv.chapter) ? { ...lv, chapter: renames.get(lv.chapter) } : lv);
+  const levels = file.levels.map(fix);
+  const drafts = readList('chernoviki').map(fix);
+  try {
+    LevelsFile.write(FILES.levels, levels, chapters);
+    if (renames.size) writeList('chernoviki', drafts);
+  } catch (e) {
+    return { ok: false, error: 'не удалось записать файл: ' + e.message };
+  }
+  return { ok: true, local: true, chapters, list: readList('levels'), drafts: readList('chernoviki'), pending: await pendingLevels() };
+}
+
 async function pendingLevels() {
   const head = await git(['show', 'HEAD:' + LEVELS_REL], 10000);
   let old = [];
@@ -239,7 +276,12 @@ async function pendingLevels() {
   try {
     if (head.ok) oldCh = LevelsFile.parse(head.out).chapters.map((c) => c.name);
   } catch (e) {}
-  for (const c of LevelsFile.read(FILES.levels).chapters) if (!oldCh.includes(c.name)) names.push('глава ' + c.name);
+  const curCh = LevelsFile.read(FILES.levels).chapters;
+  for (const c of curCh) if (!oldCh.includes(c.name)) names.push('глава ' + c.name);
+  try {
+    const oldFull = head.ok ? LevelsFile.parse(head.out).chapters : [];
+    if (oldFull.length && JSON.stringify(oldFull) !== JSON.stringify(curCh) && !names.some((n) => n.startsWith('глава '))) names.push('главы');
+  } catch (e) {}
   const dh = await git(['show', 'HEAD:' + DRAFTS_REL], 10000);
   let dOld = [];
   try { if (dh.ok) dOld = JSON.parse(dh.out); } catch (e) {}
@@ -436,6 +478,7 @@ ipcMain.handle('levels:change', devOnly((_e, op) => queued(() => changeLevels(op
 ipcMain.handle('levels:pending', devOnly(() => queued(pendingLevels)));
 ipcMain.handle('levels:send', devOnly(() => queued(sendLevels)));
 ipcMain.handle('levels:chapter', devOnly((_e, op) => queued(() => addChapter(op))));
+ipcMain.handle('levels:chapters', devOnly((_e, list) => queued(() => editChapters(list))));
 
 app.whenReady().then(() => {
   setupMode();

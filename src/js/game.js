@@ -157,6 +157,18 @@
     return { map: m, ground: g };
   }
 
+  const BIOMES = ['Луг', 'Карьер', 'Ночная тюрьма', 'Вулкан'];
+  function biomeIndex(look) {
+    if (typeof look === 'number') return Math.max(0, Math.min(3, look));
+    const b = BIOMES.indexOf(look);
+    if (b >= 0) return b;
+    const list = ((globalThis.window && globalThis.window.CHAPTERS) || globalThis.CHAPTERS || []).filter((c) => !c.dev);
+    const c = list.find((x) => x.name === look);
+    if (c && BIOMES.includes(c.look)) return BIOMES.indexOf(c.look);
+    const i = list.indexOf(c);
+    return i < 0 ? 0 : Math.min(3, i);
+  }
+
   function createState(def) {
     const split = splitGround(def.map, def.ground);
     const rows = split.map;
@@ -278,7 +290,7 @@
       l.color = best.color;
     }
     const look = def.look || def.chapter;
-    const chapterNo = (window.CHAPTERS || []).filter((c) => !c.dev).findIndex((c) => c.name === look);
+    const chapterNo = biomeIndex(look);
 
     // Нет героя — ставим его у входа или на первую свободную клетку
     // (так можно сыграть даже недоделанный уровень из редактора).
@@ -1030,6 +1042,8 @@
     hasLitDynamite,
     dynamiteLeft,
     isStuck,
+    BIOMES,
+    biomeIndex,
     noMoves,
     undo,
     isWon,

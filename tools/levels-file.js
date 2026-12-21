@@ -2,7 +2,7 @@ const fs = require('fs');
 const vm = require('vm');
 
 const SECTIONS = ['tutorial', 'main', 'bonus'];
-const FORMAT = 2;
+const FORMAT = 3;
 const sectionOf = (lv) => (SECTIONS.includes(lv.section) ? lv.section : 'main');
 
 function normalize(lv) {
@@ -31,6 +31,7 @@ function parse(text) {
     if (c.prefix) o.prefix = c.prefix;
     if (c.dev) o.dev = true;
     if (Number.isInteger(c.menu) && c.menu >= 0) o.menu = c.menu;
+    if (typeof c.look === 'string' && c.look) o.look = c.look;
     return o;
   });
   const format = Number(box.window.LEVELS_FORMAT) || 1;
@@ -81,6 +82,7 @@ function format(levels, chapters) {
     if (c.prefix) line += `, prefix: ${q(c.prefix)}`;
     if (c.dev) line += `, dev: true`;
     if (Number.isInteger(c.menu) && c.menu >= 0) line += `, menu: ${c.menu}`;
+    if (c.look) line += `, look: ${q(c.look)}`;
     return line + ' },';
   });
   const lvs = sorted.map((lv) => `  {\n${fields(lv, '    ', '      ', '    ', false).join(',\n')},\n  },`);

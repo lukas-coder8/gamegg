@@ -84,6 +84,7 @@
   ];
   let PAL = PALETTES[0];
   function chapterIndex(name) {
+    if (window.Game && window.Game.biomeIndex) return window.Game.biomeIndex(name);
     if (typeof name === 'number') return Math.max(0, Math.min(3, name));
     const list = (window.CHAPTERS || []).filter((c) => !c.dev);
     const i = list.findIndex((c) => c.name === name);

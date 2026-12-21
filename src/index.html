@@ -83,7 +83,7 @@
         <div id="edInfo" class="edWood">
           <div class="edInfoRow">
             <label class="nm">Название <input id="edName" class="edField" maxlength="40" spellcheck="false"></label>
-            <label class="ch">Глава <span class="edChRow"><select id="edChapter" class="edField"></select><button class="edBtn" id="edChAdd" type="button" title="Новая глава">+</button></span></label>
+            <label class="ch">Глава <span class="edChRow"><select id="edChapter" class="edField"></select><button class="edBtn" id="edChAdd" type="button" title="Новая глава">+</button><button class="edBtn" id="edChEdit" type="button" title="Главы: названия, порядок, вид поля">✎</button></span></label>
             <label class="sc" id="edSectionRow">Раздел <select id="edSection" class="edField"></select></label>
             <label class="n" title="Ширина">Шир. <input id="edW" class="edField" type="number" min="8" max="40"></label>
             <label class="n" title="Высота">Выс. <input id="edH" class="edField" type="number" min="6" max="30"></label>
@@ -169,8 +169,16 @@
           <canvas id="edChMenuPrev" width="320" height="240"></canvas>
           <label><input type="checkbox" id="edChMech"> Нужны новые механики</label>
           <textarea id="edChMechText" class="edField" rows="3" maxlength="300" placeholder="Кратко: какие механики" hidden></textarea>
-          <div class="edChNote">Поле и тьма — как у последней главы с видом. «Нужна новая» и механики попадут в Future.md.</div>
+          <div class="edChNote">Вид поля потом меняется кнопкой ✎. «Нужна новая» и механики попадут в Future.md.</div>
           <div class="edChBtns"><button class="edBtn" id="edChCancel" type="button">Отмена</button><button class="edBtn green" id="edChOk" type="button">Создать</button></div>
+        </div>
+      </div>
+      <div id="edCsDlg" class="edDlg" hidden>
+        <div class="edWood edChBox edCsBox">
+          <h3>Главы</h3>
+          <div id="edCsList"></div>
+          <div class="edChNote">Название, вид поля и порядок. Приставка id уровней не меняется.</div>
+          <div class="edChBtns"><button class="edBtn" id="edCsCancel" type="button">Отмена</button><button class="edBtn green" id="edCsOk" type="button">Сохранить</button></div>
         </div>
       </div>
       <div id="edPlaceDlg" class="edDlg" hidden>
