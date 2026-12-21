@@ -51,7 +51,7 @@
     g.fill();
   }
 
-  const PATH = '.@dL$oTEYA*cP^>v<#%_RmbO0iFZQUVwenxgaystjlCp([)]&+';
+  const PATH = '.@dL$oTEYA*cP^>v<#%_`RmbO0iFZQUVwenxgaystjlCp([)]&+';
   const ARROW_DIR = { '^': 'up', '>': 'right', v: 'down', '<': 'left' };
   const GRASS = ',123456789fGX';
   const CUR_DIR = { I: 'up', J: 'right', M: 'down', N: 'left' };
@@ -231,6 +231,7 @@
       else if (c === 'l') drawLavaAny(g, px, py, 0, at, x, y);
       else if (c === '#') drawStone(g, px, py, sd);
       else if (c === '_') drawRubble(g, px, py, sd);
+      else if (c === '`') drawPebbles(g, px, py, sd);
       else if (c === 'R' || c === 'm') drawRails(g, px, py, at, x, y);
       else if (c === 'w' || c === 'e' || c === 'n') {
         const pw = (ch) => ch === 'w' || ch === 'e';
@@ -342,6 +343,17 @@
     }
     g.fillStyle = 'rgba(60,40,20,0.35)';
     for (let i = 0; i < 12; i++) g.fillRect(x + r() * S, y + r() * S, 1, 1);
+  }
+  function drawPebbles(g, x, y, seed) {
+    const c = PAL.stone;
+    const r = rnd(seed + 9);
+    for (let i = 0; i < 6; i++) {
+      const bx = x + 7 + r() * 22, by = y + 10 + r() * 18, rx = 3 + r() * 3, ry = 2 + r() * 2;
+      blob(g, bx + 1, by + 2, rx, ry * 0.6, 'rgba(0,0,0,0.25)');
+      blob(g, bx, by, rx + 1, ry + 1, OUT);
+      blob(g, bx, by, rx, ry, c[0]);
+      blob(g, bx - rx * 0.3, by - ry * 0.4, rx * 0.45, ry * 0.4, c[1]);
+    }
   }
   function drawStone(g, x, y, seed, pal) {
     const c = (pal || PAL).stone;

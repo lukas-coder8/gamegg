@@ -48,6 +48,7 @@
     '#': 'stone',
     '%': 'brick',
     _: 'rubble',
+    '`': 'stoneRubble',
     ',': 'grass',
     H: 'hedge',
     Y: 'bush',
@@ -108,7 +109,7 @@
 
   // По каким клеткам можно ходить и катить предметы.
   const WALKABLE = {
-    floor: true, grass: true, bridge: true, basalt: true, broken: true, wbroken: true, plate: true, rubble: true, dry: true, rails: true, lantern: true, plateB: true, plateY: true, plateY2: true, plateY3: true, breach: true, hatch: true, rope: true,
+    floor: true, grass: true, bridge: true, basalt: true, broken: true, wbroken: true, plate: true, rubble: true, stoneRubble: true, dry: true, rails: true, lantern: true, plateB: true, plateY: true, plateY2: true, plateY3: true, breach: true, hatch: true, rope: true,
     arrowU: true, arrowR: true, arrowD: true, arrowL: true,
   };
   // Стрелки: куда везут.
@@ -909,9 +910,9 @@
         s.tilesVersion++;
         (ev.walls = ev.walls || []).push({ x, y, stage: tile === 'pwall' ? 1 : 2 });
       } else if (tile === 'brick' || tile === 'stone') {
-        s.tiles[y][x] = s.classic ? 'floor' : 'rubble';
+        s.tiles[y][x] = s.classic ? 'floor' : tile === 'stone' ? 'stoneRubble' : 'rubble';
         s.tilesVersion++;
-        ev.bricks.push({ x, y });
+        ev.bricks.push({ x, y, stone: tile === 'stone' });
       } else if (tile === 'scree') {
         falls.push([x, y + 1]);
       } else if (tile === 'dam') {

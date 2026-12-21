@@ -108,7 +108,7 @@
         this.debris(r.x, r.y, 8, ['#8a7a6a', '#5a4a3a', '#c8b8a0']);
         this.shake = Math.max(this.shake, 0.3);
       }
-      for (const b of ev.bricks) this.debris(b.x, b.y, 6, ['#c4572a', '#8e3a18', '#e08850']);
+      for (const b of ev.bricks) this.debris(b.x, b.y, 6, b.stone ? ['#8a8e96', '#5c6068', '#b4b8c0'] : ['#c4572a', '#8e3a18', '#e08850']);
       for (const b of ev.gates || []) this.debris(b.x, b.y, 8, ['#4a4c54', '#b8bcc6', '#e0b020']);
       for (const c of ev.destroyed) this.debris(c.x, c.y, 8, ['#a86e34', '#6b3f15', '#7d7f84']);
       for (const f of ev.freed) {
