@@ -51,7 +51,7 @@
     g.fill();
   }
 
-  const PATH = '.@dL$oTEYA*cP^>v<#%_`RmbO0iFZQUVwenxgaystjlCp([)]&+';
+  const PATH = '.@dL|$oTEYA*cP^>v<#%_`RmbO0iFZQUVwenxgaystjlCp([)]&+';
   const ARROW_DIR = { '^': 'up', '>': 'right', v: 'down', '<': 'left' };
   const GRASS = ',123456789fGX';
   const CUR_DIR = { I: 'up', J: 'right', M: 'down', N: 'left' };
@@ -254,6 +254,7 @@
       else if (c === 'G' || c === 'X') drawGate(g, px, py, at, x, y, c === 'X');
       else if (c === 'B') drawLog(g, px, py, true);
       else if (c === 'L') drawLog(g, px, py, false);
+      else if (c === '|') drawRaft(g, px, py, false);
       else if (c === '$') drawCoin(g, px, py);
       else if (c === 'o') drawGem(g, px, py, hash(x, y));
       else if (c === 'E') drawEntrance(g, px, py);
@@ -1427,6 +1428,25 @@
   }
 
   // Бревно. В воде — мостик поперёк потока.
+  function drawRaft(g, px, py, inWater) {
+    const y0 = py + (inWater ? 9 : 7), x0 = px + 3, w = S - 6, h = 22;
+    if (!inWater) shadow(g, px + S / 2 + 2, py + S - 5, 16);
+    else { g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(x0 - 2, y0 + h - 1, w + 4, 3); }
+    const cols = ['#a8763c', '#93622c', '#b4824a', '#8a5a26'];
+    for (let i = 0; i < 4; i++) {
+      const bx = x0 + i * (w / 4);
+      g.fillStyle = OUT; g.fillRect(bx, y0, w / 4, h);
+      g.fillStyle = cols[i]; g.fillRect(bx + 1, y0 + 1, w / 4 - 2, h - 2);
+      g.fillStyle = 'rgba(255,240,200,0.25)'; g.fillRect(bx + 2, y0 + 2, 2, h - 4);
+    }
+    g.fillStyle = '#5e3814';
+    g.fillRect(x0 - 1, y0 + 4, w + 2, 3);
+    g.fillRect(x0 - 1, y0 + h - 7, w + 2, 3);
+    g.strokeStyle = OUT; g.lineWidth = 1;
+    g.strokeRect(x0 - 0.5, y0 + 3.5, w + 1, 4);
+    g.strokeRect(x0 - 0.5, y0 + h - 7.5, w + 1, 4);
+  }
+
   function drawLog(g, px, py, inWater, hollow) {
     const y0 = py + (inWater ? 10 : 9);
     const hgt = inWater ? 17 : 18;
@@ -2197,7 +2217,7 @@
   function fenceKind(ch) { return FENCE_KINDS[chapterIndex(ch)]; }
 
   window.Terrain = { S, OUT, sp, render, PALETTES, palette, chapterIndex, drawBrick, drawStone, drawRubble, rnd, drawHatch, drawRope, drawPrisonWall, drawStick, drawRemote, drawDoor, MARK, drawLantern, drawLamppost, drawSpot, drawSand, drawRails, drawScree, drawBoulder, drawBasalt, drawChunk, drawCart, drawBarrel, drawLily, drawReeds, drawPool, drawCurrent, currentFrom, drawDam, drawDry, seeded, hash, canvas, addNoise, tint, blob, shadow,
-    drawIronCage, drawGate, drawFence, drawCritter, drawLog, drawCoin, drawGem, drawBush,
+    drawIronCage, drawGate, drawFence, drawCritter, drawLog, drawRaft, drawCoin, drawGem, drawBush,
     drawDetonator, drawEntrance, drawBranch, drawPlate, drawArrow, drawCrate,
     drawBrokenBranch, drawBrokenBrick, drawWireAny, drawLavaAny, wireLinks, currentLinks: wireLinks, drawLava, drawElectric, drawLavaDeath, drawShockDeath, drawFenceKind, fenceKind, fenceLinks, drawWoodGate };
 })();

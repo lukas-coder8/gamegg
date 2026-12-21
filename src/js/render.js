@@ -331,13 +331,20 @@
       for (const e of this.effects) {
         if (e.kind === 'freed') items.push({ o: e, p: e });
       }
-      items.sort((a, b) => a.p.y - b.p.y);
+      items.sort((a, b) => (a.p.y - b.p.y) || ((b.o.type === 'raft') - (a.o.type === 'raft')));
 
       for (const { o, p } of items) {
         const px = Math.round(ox + p.x * T);
-        const py = Math.round(oy + p.y * T);
+        const rideBob = o.ride != null ? Math.round(T * 0.12 - Math.sin(this.time * 3 + o.ride) * 1.5) : 0;
+        const py = Math.round(oy + p.y * T) - rideBob;
         if (o.kind === 'freed') {
           this.drawFreed(g, px, py, o);
+          continue;
+        }
+        if (o.type === 'raft') {
+          const wet = Game.tileAt(state, Math.round(p.x), Math.round(p.y)) !== 'floor' && !!Game.WATERY[Game.tileAt(state, Math.round(p.x), Math.round(p.y))];
+          const bob = wet ? Math.sin(this.time * 3 + o.id) * 1.5 : 0;
+          inCell36(g, px, py + bob, (gg) => Terrain.drawRaft(gg, 0, 0, wet));
           continue;
         }
         if (o.type === 'log') {
@@ -377,7 +384,7 @@
         drawShadow(g, px + T / 2, py + T - 5, o.type === 'hero' ? 15 : 18);
         if (o.type === 'crate') g.drawImage(sp.crate, px, py);
         else if (o.type === 'dynamite') {
-          const onLog = Game.tileAt(state, Math.round(p.x), Math.round(p.y)) === 'bridge';
+          const onLog = o.ride == null && Game.tileAt(state, Math.round(p.x), Math.round(p.y)) === 'bridge';
           if (onLog) {
             g.fillStyle = 'rgba(40,20,5,0.35)';
             g.beginPath();
@@ -844,7 +851,8 @@
             g.rotate(e.t * 8);
             g.scale(k, k);
             g.globalAlpha = Math.min(1, k * 1.5);
-            const draw = e.type === 'log' ? (gg) => Terrain.drawLog(gg, 0, 0, true)
+            const draw = e.type === 'raft' ? (gg) => Terrain.drawRaft(gg, 0, 0, true)
+              : e.type === 'log' ? (gg) => Terrain.drawLog(gg, 0, 0, true)
               : e.type === 'crate' ? (gg) => Terrain.drawCrate(gg, 0, 0)
               : e.type === 'barrel' ? (gg) => Terrain.drawBarrel(gg, 0, 0)
               : e.type === 'chunk' ? (gg) => Terrain.drawChunk(gg, 0, 0, 1)

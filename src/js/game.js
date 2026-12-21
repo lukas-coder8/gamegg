@@ -28,6 +28,7 @@
   //   'A'  железная клетка с другом (1 клетка поля)
   //   '1'..'9'  друг в нише или загончике; свободен, когда сломана решётка его загона
   //   'L'  бревно — толкается; в воде становится мостиком
+  //   '|'  плот — толкается с берега, плывёт по течению, везёт один предмет
   //   'c'  ящик — толкается; в воде тонет; единственный, кто прожимает плиту
   //   'K'  сук в воде — по нему проходит только герой и только раз: сошёл — сук ломается
   //   'k'  обломки сука в воде — стена навсегда
@@ -124,7 +125,8 @@
   };
 
   // Что герой может двигать.
-  const PUSHABLE = { crate: true, dynamite: true, log: true, cart: true, barrel: true, chunk: true };
+  const PUSHABLE = { crate: true, dynamite: true, log: true, cart: true, barrel: true, chunk: true, raft: true };
+  const RIDES = { crate: true, dynamite: true, log: true, barrel: true, chunk: true };
   const FUSED = { dynamite: true, barrel: true, single: true };
   const REMOTE_DELAY = 0.55;
   const LANTERN_MOVES = 14;
@@ -202,6 +204,7 @@
           else if (ch === 'c') objects.push({ id: nextId++, type: 'crate', x, y });
           else if (ch === 'd') objects.push({ id: nextId++, type: 'dynamite', x, y });
           else if (ch === 'L' && !classic) objects.push({ id: nextId++, type: 'log', x, y });
+          else if (ch === '|' && !classic) objects.push({ id: nextId++, type: 'raft', x, y });
           else if (ch === 'b' && !classic) objects.push({ id: nextId++, type: 'barrel', x, y });
           else if (ch === '&' && !classic) objects.push({ id: nextId++, type: 'chunk', x, y });
           else if (ch === 'm' && !classic) {
@@ -427,7 +430,22 @@
   }
 
   function objectAt(s, x, y) {
-    return s.objects.find((o) => o.x === x && o.y === y) || null;
+    let raft = null;
+    for (const o of s.objects) {
+      if (o.x !== x || o.y !== y) continue;
+      if (o.type === 'raft') raft = raft || o;
+      else return o;
+    }
+    return raft;
+  }
+
+  function freeRaft(s, x, y) {
+    const r = objectAt(s, x, y);
+    return r && r.type === 'raft' && !r.sinking ? r : null;
+  }
+
+  function moveRiders(s, raft) {
+    for (const o of s.objects) if (o.ride === raft.id) { o.x = raft.x; o.y = raft.y; }
   }
 
   // Карта символами по текущему состоянию клеток — для рисования поля новых уровней.
@@ -473,7 +491,8 @@
 
   // Куда можно закатить предмет: на пол, а шашку и бревно — ещё и в воду.
   function canPushInto(s, obj, x, y) {
-    if (objectAt(s, x, y)) return false;
+    const occ = objectAt(s, x, y);
+    if (occ) return occ.type === 'raft' && !occ.sinking && RIDES[obj.type] && WATERY[tileAt(s, x, y)] === true && tileAt(s, x, y) !== 'pool';
     if (obj.type === 'cart') return tileAt(s, x, y) === 'rails';
     if (isWalkableTile(s, x, y)) return true;
     return !!SINKS[tileAt(s, x, y)];
@@ -510,9 +529,23 @@
 
   // Предмет закатился на клетку; в воде бревно станет мостиком, остальное утонет (в settle).
   function pushInto(s, obj, x, y) {
-    obj.x = x;
-    obj.y = y;
+    const raft = obj.type !== 'raft' ? freeRaft(s, x, y) : null;
+    if (obj.type === 'raft') {
+      const from = { x: obj.x, y: obj.y };
+      obj.x = x;
+      obj.y = y;
+      for (const o of s.objects) if (o.ride === obj.id && o.x === from.x && o.y === from.y) { o.x = x; o.y = y; }
+    } else {
+      obj.x = x;
+      obj.y = y;
+    }
     obj.floating = false;
+    delete obj.ride;
+    if (raft) {
+      obj.ride = raft.id;
+      obj.sinking = false;
+      return;
+    }
     if (SINKS[tileAt(s, x, y)]) obj.sinking = true;
   }
 
@@ -610,7 +643,7 @@
     const riders = [];
     if (ARROWS[tileAt(s, s.hero.x, s.hero.y)]) riders.push('hero');
     for (const o of s.objects) {
-      if (o.sinking) continue;
+      if (o.sinking || o.ride != null) continue;
       if (ARROWS[tileAt(s, o.x, o.y)] || (o.floating && CURRENTS[tileAt(s, o.x, o.y)])) riders.push(o);
     }
     const way = (at) => ARROWS[tileAt(s, at.x, at.y)] || CURRENTS[tileAt(s, at.x, at.y)];
@@ -639,6 +672,7 @@
           if (objectAt(s, nx, ny) || !WATERY[tileAt(s, nx, ny)]) return true;
           r.x = nx;
           r.y = ny;
+          if (r.type === 'raft') moveRiders(s, r);
           if (!CURRENTS[tileAt(s, nx, ny)]) {
             r.floating = false;
             r.sinking = true;
@@ -692,6 +726,19 @@
   // Предмет докатился до воды: бревно стало мостиком, шашка утонула.
   function settle(s) {
     const ev = { bridges: [], sank: [] };
+    for (const o of s.objects) {
+      if (o.ride != null && !s.objects.some((r) => r.id === o.ride && r.type === 'raft')) {
+        delete o.ride;
+        if (SINKS[tileAt(s, o.x, o.y)]) o.sinking = true;
+      }
+    }
+    for (const o of s.objects) {
+      if (!o.sinking || o.type !== 'raft') continue;
+      if (WATERY[tileAt(s, o.x, o.y)] && tileAt(s, o.x, o.y) !== 'pool') {
+        o.sinking = false;
+        o.floating = !!CURRENTS[tileAt(s, o.x, o.y)];
+      } else for (const r of s.objects) if (r.ride === o.id) { delete r.ride; r.sinking = true; }
+    }
     for (const o of s.objects) {
       if (!o.sinking) continue;
       if (o.type === 'chunk' && tileAt(s, o.x, o.y) === 'lava') {
@@ -929,6 +976,11 @@
         }
       }
 
+      for (const r of s.objects.filter((o) => o.type === 'raft' && o.x === x && o.y === y)) {
+        s.objects = s.objects.filter((o) => o !== r);
+        ev.destroyed.push(r);
+        for (const o of s.objects) if (o.ride === r.id) { delete o.ride; if (SINKS[tileAt(s, o.x, o.y)]) o.sinking = true; }
+      }
       const obj = objectAt(s, x, y);
       if (obj) {
         if (obj.type === 'crate') {
