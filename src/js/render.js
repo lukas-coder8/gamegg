@@ -133,6 +133,10 @@
     }
 
     // Предмет упал в воду: круги и брызги.
+    whirl(x, y, type) {
+      this.effects.push({ kind: 'whirl', x, y, type, t: 0, life: 1.1 });
+    }
+
     splash(x, y) {
       this.effects.push({ kind: 'splash', x, y, t: 0, life: 0.7 });
       this.debris(x, y, 6, ['#b8e0ff', '#6ab0f0', '#ffffff']);
@@ -811,6 +815,35 @@
         } else if (e.kind === 'rock') {
           const k = Math.min(1, p * 1.6);
           inCell36(g, cx - T / 2, cy - T / 2 - (1 - k) * T * 1.4, (gg) => Terrain.drawStone(gg, 0, 0, 7));
+        } else if (e.kind === 'whirl') {
+          g.save();
+          g.translate(cx, cy + 3);
+          for (let k = 0; k < 3; k++) {
+            g.strokeStyle = `rgba(200,230,255,${0.7 * (1 - p)})`;
+            g.lineWidth = 2;
+            g.beginPath();
+            for (let a = 0; a < Math.PI * 3; a += 0.2) {
+              const r = T * 0.42 * (1 - a / (Math.PI * 3));
+              const ang = a + k * (Math.PI * 2 / 3) + e.t * 9;
+              const x = Math.cos(ang) * r, y = Math.sin(ang) * r * 0.5;
+              if (a === 0) g.moveTo(x, y); else g.lineTo(x, y);
+            }
+            g.stroke();
+          }
+          const k = Math.max(0, 1 - p * 1.15);
+          if (k > 0) {
+            g.rotate(e.t * 8);
+            g.scale(k, k);
+            g.globalAlpha = Math.min(1, k * 1.5);
+            const draw = e.type === 'log' ? (gg) => Terrain.drawLog(gg, 0, 0, true)
+              : e.type === 'crate' ? (gg) => Terrain.drawCrate(gg, 0, 0)
+              : e.type === 'barrel' ? (gg) => Terrain.drawBarrel(gg, 0, 0)
+              : e.type === 'chunk' ? (gg) => Terrain.drawChunk(gg, 0, 0, 1)
+              : null;
+            if (draw) inCell36(g, -T / 2, -T / 2, draw);
+            else { g.fillStyle = '#c0392b'; g.fillRect(-3, -9, 6, 18); }
+          }
+          g.restore();
         } else if (e.kind === 'splash') {
           // расходящиеся круги на воде
           g.strokeStyle = `rgba(220,240,255,${1 - p})`;

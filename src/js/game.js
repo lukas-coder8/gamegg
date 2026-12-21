@@ -698,6 +698,8 @@
         ev.bridges.push({ x: o.x, y: o.y, lava: true });
       } else if (o.type === 'log' && (tileAt(s, o.x, o.y) === 'sand' || tileAt(s, o.x, o.y) === 'lava')) {
         ev.sank.push({ x: o.x, y: o.y, type: o.type, sand: true });
+      } else if (tileAt(s, o.x, o.y) === 'pool') {
+        ev.sank.push({ x: o.x, y: o.y, type: o.type, pool: true });
       } else if (o.type === 'log' && CURRENTS[tileAt(s, o.x, o.y)]) {
         o.sinking = false;
         o.floating = true;
