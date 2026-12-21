@@ -33,6 +33,7 @@
     // Мгновенно поставить всех на их места (после загрузки или отмены хода).
     snap(state) {
       this.pos.clear();
+      this.path = new Map();
       this.pos.set('hero', { x: state.hero.x, y: state.hero.y });
       for (const o of state.objects) this.pos.set(o.id, { x: o.x, y: o.y });
       this.effects = [];
@@ -191,6 +192,7 @@
       this.time += dt;
       const step = MOVE_SPEED * dt;
       const targets = [['hero', state.hero], ...state.objects.map((o) => [o.id, o])];
+      if (this.path) for (const id of [...this.path.keys()]) if (!state.objects.some((o) => o.id === id)) this.path.delete(id);
       let heroMoving = false;
       for (const [id, t] of targets) {
         let p = this.pos.get(id);
@@ -198,8 +200,22 @@
           p = { x: t.x, y: t.y };
           this.pos.set(id, p);
         }
-        p.x = approach(p.x, t.x, step);
-        p.y = approach(p.y, t.y, step);
+        const q = this.path && this.path.get(id);
+        let left = step;
+        let go = t;
+        while (q && q.length) {
+          go = q[0];
+          const d = Math.abs(go.x - p.x) + Math.abs(go.y - p.y);
+          if (d > left) break;
+          p.x = go.x;
+          p.y = go.y;
+          left -= d;
+          q.shift();
+          go = t;
+        }
+        if (q && !q.length) this.path.delete(id);
+        p.x = approach(p.x, go.x, left);
+        p.y = approach(p.y, go.y, left);
         if (id === 'hero' && (p.x !== t.x || p.y !== t.y)) heroMoving = true;
       }
       this.walkPhase = heroMoving ? this.walkPhase + dt * 13 : 0;
@@ -221,6 +237,19 @@
     }
 
     // Все ли стоят на своих клетках — тогда можно делать следующий ход.
+    waypoint(state) {
+      if (!this.path) this.path = new Map();
+      for (const o of state.objects) {
+        const p = this.pos.get(o.id);
+        if (!p) continue;
+        const q = this.path.get(o.id) || [];
+        const last = q.length ? q[q.length - 1] : p;
+        if (last.x === o.x && last.y === o.y) continue;
+        q.push({ x: o.x, y: o.y });
+        this.path.set(o.id, q);
+      }
+    }
+
     heroIdle(state) {
       if (this.introK() < 1) return false;
       const h = this.pos.get('hero');
@@ -231,6 +260,7 @@
       if (this.introK() < 1) return false;
       const h = this.pos.get('hero');
       if (!h || h.x !== state.hero.x || h.y !== state.hero.y) return false;
+      if (this.path && this.path.size) return false;
       return state.objects.every((o) => {
         const p = this.pos.get(o.id);
         return !p || (p.x === o.x && p.y === o.y);

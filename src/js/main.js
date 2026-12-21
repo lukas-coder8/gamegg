@@ -564,9 +564,11 @@
   }
 
   function finishConveyor() {
+    renderer.waypoint(state);
     for (let i = 0; i < 200; i++) {
       settleWater();
       if (!runConveyor()) break;
+      renderer.waypoint(state);
     }
     settleWater();
     checkPlates();
