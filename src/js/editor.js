@@ -1332,6 +1332,7 @@
         this.toast('Записывать в игру можно только проверенные уровни: пройди его (▶ Сыграть) или «🧠 Решить автоматически».', 7000);
         return;
       }
+      const draft0 = LevelStore.drafts().find((d) => d.id === this.levelId);
       this.ensureId();
       const replacing = LevelStore.levels().find((r) => r.id === this.levelId);
       if (replacing) {
@@ -1339,6 +1340,8 @@
         const lv = this.level();
         $('edName').value = lv.name;
         if (!(await this.send(() => LevelStore.record(lv), `Уровень «${lv.name}» записан в игру`, true))) return;
+        const d = draft0 || LevelStore.drafts().find((x) => x.id === lv.id);
+        if (d) await this.send(() => LevelStore.deleteDraft(d.id, d.name), `Уровень «${lv.name}» записан в игру`, true);
         this.markSaved();
         this.setMode('level', lv.id);
         this.showDrafts();
@@ -1347,7 +1350,7 @@
       const place = await this.openPlace();
       if (!place) return;
       const oldId = this.levelId;
-      const draft = LevelStore.drafts().find((d) => d.id === oldId);
+      const draft = draft0 || LevelStore.drafts().find((d) => d.id === oldId);
       $('edChapter').value = place.chapter;
       const devCh = this.isDevChapter();
       if (!devCh) $('edSection').value = place.section;
