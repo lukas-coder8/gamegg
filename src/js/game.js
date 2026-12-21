@@ -144,7 +144,7 @@
   };
 
   const GROUND_LEGACY = ',123456789fGX';
-  const GROUNDS = '.,:=-';
+  const GROUNDS = '.,:=-z+';
   function splitGround(map, ground) {
     const rows = map.map(String);
     const w = Math.max(...rows.map((r) => r.length));

@@ -134,7 +134,10 @@
     }
 
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      if (at(x, y) === 'z') drawDry(g, x * S, y * S, hash(x, y) % 9973 + 1);
+      const gz = opts.ground ? (opts.ground[y] || '')[x] : '';
+      const fl = PATH.includes(at(x, y)) || GRASS.includes(at(x, y)) || at(x, y) === 'H';
+      if (at(x, y) === 'z' || (gz === 'z' && fl)) drawDry(g, x * S, y * S, hash(x, y) % 9973 + 1);
+      else if (gz === '+' && fl) drawBasalt(g, x * S, y * S, hash(x, y) % 7 + 1);
       else if (at(x, y) === 'S') drawSand(g, x * S, y * S, hash(x, y) % 9973 + 1, 0);
     }
 
