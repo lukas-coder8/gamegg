@@ -1427,24 +1427,57 @@
     g.restore();
   }
 
-  // Бревно. В воде — мостик поперёк потока.
+  const RAFT_LOGS = [
+    { top: 2, len: 23, c: ['#6e4218', '#a86f34', '#d09a58'] },
+    { top: 0, len: 25, c: ['#7a4c1e', '#ba8142', '#e0ac68'] },
+    { top: 1, len: 25, c: ['#683c14', '#9e662c', '#c68e4c'] },
+    { top: 3, len: 22, c: ['#744618', '#b07638', '#d8a25e'] },
+  ];
+  function drawRaftRope(g, x, y, w) {
+    g.fillStyle = OUT; g.fillRect(x - 1, y - 1, w + 2, 6);
+    g.fillStyle = '#c9a75c'; g.fillRect(x, y, w, 4);
+    g.fillStyle = '#f2dc9a'; g.fillRect(x, y, w, 1);
+    g.fillStyle = '#7e5c24';
+    for (let i = 1; i < w - 1; i += 4) { g.fillRect(x + i, y + 2, 2, 1); g.fillRect(x + i + 1, y + 1, 1, 1); g.fillRect(x + i - 1, y + 3, 1, 1); }
+  }
   function drawRaft(g, px, py, inWater) {
-    const y0 = py + (inWater ? 9 : 7), x0 = px + 3, w = S - 6, h = 22;
-    if (!inWater) shadow(g, px + S / 2 + 2, py + S - 5, 16);
-    else { g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(x0 - 2, y0 + h - 1, w + 4, 3); }
-    const cols = ['#a8763c', '#93622c', '#b4824a', '#8a5a26'];
-    for (let i = 0; i < 4; i++) {
-      const bx = x0 + i * (w / 4);
-      g.fillStyle = OUT; g.fillRect(bx, y0, w / 4, h);
-      g.fillStyle = cols[i]; g.fillRect(bx + 1, y0 + 1, w / 4 - 2, h - 2);
-      g.fillStyle = 'rgba(255,240,200,0.25)'; g.fillRect(bx + 2, y0 + 2, 2, h - 4);
+    const x0 = px + 1, y0 = py + (inWater ? 5 : 3), lw = 8.5;
+    if (inWater) {
+      blob(g, px + S / 2, y0 + 25, 18, 5, 'rgba(0,25,60,0.4)');
+      g.strokeStyle = 'rgba(225,242,255,0.75)'; g.lineWidth = 1.5;
+      g.beginPath(); g.ellipse(px + S / 2, y0 + 24, 17.5, 5.5, 0, 0.15, Math.PI - 0.15); g.stroke();
+    } else blob(g, px + S / 2 + 1, y0 + 28, 17, 4, 'rgba(0,0,0,0.35)');
+    RAFT_LOGS.forEach((L, i) => {
+      const x = x0 + i * lw, y = y0 + L.top, r = rnd(i * 37 + 11);
+      g.fillStyle = OUT;
+      g.fillRect(x, y + 1, lw, L.len - 1); g.fillRect(x + 1, y, lw - 2, L.len);
+      blob(g, x + lw / 2, y + L.len, lw / 2, 4, OUT);
+      g.fillStyle = L.c[0]; g.fillRect(x + 1, y + 1, lw - 2, L.len - 1);
+      g.fillStyle = L.c[1]; g.fillRect(x + 1, y + 1, lw - 4, L.len - 1);
+      g.fillStyle = L.c[2]; g.fillRect(x + 2, y + 1, 2, L.len - 2);
+      for (let k = 0; k < 7; k++) {
+        g.fillStyle = k % 2 ? 'rgba(50,25,8,0.45)' : 'rgba(255,225,165,0.4)';
+        g.fillRect(x + 1.5 + r() * (lw - 4), y + 2 + r() * (L.len - 8), 1, 2 + r() * 4);
+      }
+      blob(g, x + lw / 2, y + L.len, lw / 2 - 1, 3, '#e6c084');
+      g.strokeStyle = '#99682e'; g.lineWidth = 0.8;
+      g.beginPath(); g.ellipse(x + lw / 2, y + L.len, 1.8, 1.4, 0, 0, Math.PI * 2); g.stroke();
+    });
+    blob(g, x0 + lw * 1.5, y0 + 12.5, 1.8, 2.2, '#5a3210');
+    blob(g, x0 + lw * 1.5, y0 + 12.5, 0.8, 1.1, '#9a6a30');
+    drawRaftRope(g, x0, y0 + 6, lw * 4);
+    drawRaftRope(g, x0, y0 + 16, lw * 4);
+    for (const y of [y0 + 8, y0 + 18]) {
+      blob(g, x0 + lw * 3, y, 3.6, 3.2, OUT);
+      blob(g, x0 + lw * 3, y, 2.6, 2.2, '#dcbc70');
+      g.fillStyle = '#fff0bc'; g.fillRect(x0 + lw * 3 - 1.5, y - 1.5, 2, 1);
     }
-    g.fillStyle = '#5e3814';
-    g.fillRect(x0 - 1, y0 + 4, w + 2, 3);
-    g.fillRect(x0 - 1, y0 + h - 7, w + 2, 3);
-    g.strokeStyle = OUT; g.lineWidth = 1;
-    g.strokeRect(x0 - 0.5, y0 + 3.5, w + 1, 4);
-    g.strokeRect(x0 - 0.5, y0 + h - 7.5, w + 1, 4);
+    if (inWater) {
+      g.fillStyle = 'rgba(70,140,200,0.45)';
+      RAFT_LOGS.forEach((L, i) => g.fillRect(x0 + i * lw + 1, y0 + L.top + L.len + 1, lw - 2, 2));
+      g.fillStyle = 'rgba(240,250,255,0.85)';
+      g.fillRect(x0 + 1, y0 + 28, 6, 1); g.fillRect(x0 + 13, y0 + 30, 8, 1); g.fillRect(x0 + 26, y0 + 28, 6, 1);
+    }
   }
 
   function drawLog(g, px, py, inWater, hollow) {
