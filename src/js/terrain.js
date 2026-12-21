@@ -269,7 +269,7 @@
       else if (c === ')') drawPlate(g, px, py, 0, 0, 'diamond');
       else if (c === ']') drawPlate(g, px, py, 0, 0, 'tri');
       else if (c === 'C' || c === '(' || c === '[') drawWireAny(g, px, py, at, x, y, true, 0);
-      else if (c === 'U' || c === 'V') drawDoor(g, px, py, 0, c === 'U' ? 'red' : 'blue', at, x, y);
+      else if ((c === 'U' || c === 'V') && !opts.doorsApart) drawDoor(g, px, py, 0, c === 'U' ? 'red' : 'blue', at, x, y);
       else if (ARROW_DIR[c]) drawArrow(g, px, py, ARROW_DIR[c], 0);
     }
     // персонажи и шашки — сверху, чтобы перекрывали соседей
@@ -986,8 +986,10 @@
   // load: 0 — пусто, 1 — шашка или герой (красная), 2 — бревно (жёлтая), 3 — прожата ящиком (зелёная)
   const MARK = { red: '#e8402a', blue: '#3a7ae0', yellow: '#f2c81e', bolt: '#f2c81e', diamond: '#b06ad8', tri: '#40c8e0' };
   function drawDoor(g, px, py, open, color, at, gx, gy) {
-    const wall = (c) => c && !PATH.includes(c) && !GRASS.includes(c) && c !== 'W';
-    const vert = at ? wall(at(gx, gy - 1)) || wall(at(gx, gy + 1)) : false;
+    const wall = (c) => c && ('fGXjt'.includes(c) || (!PATH.includes(c) && !GRASS.includes(c) && c !== 'W'));
+    const wv = at ? (wall(at(gx, gy - 1)) ? 1 : 0) + (wall(at(gx, gy + 1)) ? 1 : 0) : 0;
+    const wh = at ? (wall(at(gx - 1, gy)) ? 1 : 0) + (wall(at(gx + 1, gy)) ? 1 : 0) : 0;
+    const vert = wv > wh || (wv === wh && wv > 0 && wv < 2);
     g.save();
     if (vert) { g.translate(px + 36, py); g.rotate(Math.PI / 2); px = 0; py = 0; }
     g.fillStyle = OUT; g.fillRect(px, py + 2, 5, 32); g.fillRect(px + 31, py + 2, 5, 32);

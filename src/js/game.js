@@ -119,7 +119,7 @@
   const DRAINS = { ...WATERY, bridge: true, branch: true, snapped: true };
   // Клетки, которые рисуются поверх воды или пола отдельно (с анимацией) — в карте поля их нет.
   const DRAWN_APART = {
-    branch: 'W', snapped: 'W', pool: 'W', plate: '.', lantern: '.', lamppost: '.', spot: '.', hatch: '.', hatchShut: '.', rope: '.', plateB: '.', plateY: '.', plateY2: '.', plateY3: '.', wire: '.', wire2: '.', wire3: '.', lava: '.', doorR: '.', doorB: '.', curU: 'W', curR: 'W', curD: 'W', curL: 'W', arrowU: '.', arrowR: '.', arrowD: '.', arrowL: '.',
+    branch: 'W', snapped: 'W', pool: 'W', plate: '.', lantern: '.', lamppost: '.', spot: '.', hatch: '.', hatchShut: '.', rope: '.', plateB: '.', plateY: '.', plateY2: '.', plateY3: '.', wire: '.', wire2: '.', wire3: '.', lava: '.', doorR: 'U', doorB: 'V', curU: 'W', curR: 'W', curD: 'W', curL: 'W', arrowU: '.', arrowR: '.', arrowD: '.', arrowL: '.',
   };
 
   // Что герой может двигать.

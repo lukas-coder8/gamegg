@@ -66,7 +66,7 @@
       c.getContext('2d').clearRect(0, 0, c.width, c.height);
       const skip = {};
       for (let i = 1; i <= 9; i++) skip[String(i)] = () => {}; // друзей рисуем отдельно
-      Terrain.render(c, Game.terrainMap(state), { draw: skip, chapter: state.chapter, ground: state.ground });
+      Terrain.render(c, Game.terrainMap(state), { draw: skip, chapter: state.chapter, ground: state.ground, doorsApart: true });
       this.terrain = c;
       this.terrainKey = key;
       this.terrainState = state;
