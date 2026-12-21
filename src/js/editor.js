@@ -1339,7 +1339,7 @@
     async sendBatch() {
       const n = LevelStore.pending().length;
       if (!n) return;
-      if (!(await this.hooks.ask('Отправить на GitHub?', `Записанных уровней: ${n}. Будет один коммит.`, 'Отправить', 'Отмена'))) return;
+      if (!(await this.hooks.ask('Отправить на GitHub?', `Изменений: ${n}. Будет один коммит.`, 'Отправить', 'Отмена'))) return;
       await this.send(() => LevelStore.send(), 'Уровни отправлены');
     }
 

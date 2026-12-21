@@ -102,7 +102,10 @@ function readList(which) {
   try {
     if (which === 'levels') return LevelsFile.read(FILES.levels).levels;
     const list = JSON.parse(fs.readFileSync(FILES[which], 'utf8'));
-    return Array.isArray(list) ? list : [];
+    if (!Array.isArray(list)) return [];
+    const file = LevelsFile.read(FILES.levels);
+    if (LevelsFile.fillIds(list, file.levels, file.chapters)) writeList(which, list);
+    return list;
   } catch (e) {
     return []; // файла ещё нет или он испорчен
   }
@@ -178,6 +181,7 @@ async function changeLevels(op) {
   if (op.action === 'delete' && typeof op.id !== 'string') return { ok: false, error: 'неверный запрос' };
 
   const list = readList(op.file);
+  if (op.action === 'delete' && !list.some((lv) => lv.id === op.id)) return { ok: false, error: 'в файле нет такого уровня, список обновлён', list, pending: await pendingLevels() };
   applyChange(list, op);
   try {
     writeList(op.file, list);
@@ -256,43 +260,17 @@ async function editChapters(list) {
 }
 
 async function pendingLevels() {
+  const cur = LevelsFile.read(FILES.levels);
+  let old = { levels: [], chapters: [] };
+  let oldDrafts = [];
   const head = await git(['show', 'HEAD:' + LEVELS_REL], 10000);
-  let old = [];
-  try {
-    if (head.ok) old = LevelsFile.parse(head.out).levels;
-  } catch (e) {}
-  const key = (lv) => JSON.stringify(LevelsFile.normalize({ ...lv, id: '' }));
-  const cur = readList('levels');
-  const names = cur
-    .filter((lv) => {
-      const o = old.find((x) => (lv.id && x.id ? x.id === lv.id : x.name === lv.name));
-      return !o || key(o) !== key(lv);
-    })
-    .map((lv) => lv.name);
-  const oldIds = old.map((lv) => lv.id).filter((id) => id && cur.some((lv) => lv.id === id));
-  const curIds = cur.map((lv) => lv.id).filter((id) => id && old.some((lv) => lv.id === id));
-  if (oldIds.join() !== curIds.join()) names.push('порядок уровней');
-  let oldCh = [];
-  try {
-    if (head.ok) oldCh = LevelsFile.parse(head.out).chapters.map((c) => c.name);
-  } catch (e) {}
-  const curCh = LevelsFile.read(FILES.levels).chapters;
-  for (const c of curCh) if (!oldCh.includes(c.name)) names.push('глава ' + c.name);
-  try {
-    const oldFull = head.ok ? LevelsFile.parse(head.out).chapters : [];
-    if (oldFull.length && JSON.stringify(oldFull) !== JSON.stringify(curCh) && !names.some((n) => n.startsWith('глава '))) names.push('главы');
-  } catch (e) {}
+  try { if (head.ok) old = LevelsFile.parse(head.out); } catch (e) {}
   const dh = await git(['show', 'HEAD:' + DRAFTS_REL], 10000);
-  let dOld = [];
-  try { if (dh.ok) dOld = JSON.parse(dh.out); } catch (e) {}
-  const dKey = (d) => JSON.stringify(d);
-  const dCur = readList('chernoviki');
-  if (dCur.length !== dOld.length) names.push('черновики');
-  else {
-    const changed = dCur.filter((d) => { const o = dOld.find((x) => x.id === d.id); return !o || dKey(o) !== dKey(d); });
-    if (changed.length) names.push('черновики');
-  }
-  return names;
+  try { if (dh.ok) oldDrafts = JSON.parse(dh.out); } catch (e) {}
+  return LevelsFile.changes(
+    { levels: old.levels, chapters: old.chapters, drafts: oldDrafts },
+    { levels: cur.levels, chapters: cur.chapters, drafts: readList('chernoviki') }
+  );
 }
 
 async function sendLevels() {
@@ -303,10 +281,12 @@ async function sendLevels() {
   if (fs.existsSync(path.join(ROOT, FUTURE_REL))) files.push(FUTURE_REL);
   await git(['add', '--', ...files], 10000);
   if (!(await git(['diff', '--cached', '--quiet', '--', ...files], 10000)).ok) {
-    const msg = names.length === 0 ? 'Редактор: порядок уровней'
-      : names.length === 1 && names[0] === 'черновики' ? 'Редактор: черновики'
-      : names.length === 1 ? `Редактор: записан уровень „${names[0]}“`
-      : `Редактор: записаны уровни (${names.length}): ${names.map((n) => '„' + n + '“').join(', ')}`;
+    const other = names.some((n) => /^(удалён|черновик|порядок|глав)/.test(n));
+    const list = names.map((n) => '„' + n + '“').join(', ');
+    const msg = !names.length ? 'Редактор: черновики'
+      : other ? `Редактор: изменения (${names.length}): ${list}`
+      : names.length === 1 ? `Редактор: записан уровень ${list}`
+      : `Редактор: записаны уровни (${names.length}): ${list}`;
     const commit = await git(['commit', '-m', msg, '--', ...files], 15000);
     if (!commit.ok) return { ok: false, error: 'не удалось сделать коммит: ' + commit.err.trim(), pending: names };
   }
