@@ -1,29 +1,5 @@
 [
   {
-    "id": "lug-52",
-    "name": "Уровень 13 проба пера",
-    "chapter": "Луг",
-    "status": "verified",
-    "solution": "RRLDDDDDRRRRRRRRRRRUUURR!",
-    "map": [
-      "HH.a..HHHHHHHHHHHHHH",
-      "H*...**..**..**.*.*H",
-      "HuW..WW..WW..WW..KTH",
-      "Ho*..**..**..**.*.*H",
-      "HHH..HH..HH..HH..H.H",
-      "H..................H",
-      "H..................H",
-      "H.fff.....V...fff..H",
-      "H.f2jd.......dj2f..H",
-      "H.fff.........fff..H",
-      "H.........L........H",
-      "H$$$.c.............H",
-      "H$o$..Q............H",
-      "H$$$...............H",
-      "HHHH...HHH........HH"
-    ]
-  },
-  {
     "name": "Проба: лава",
     "chapter": "Карьер",
     "status": "verified",
@@ -212,71 +188,6 @@
       "wi....F..w",
       "wT.d..A..w",
       "wwwwwwwwww"
-    ]
-  },
-  {
-    "id": "lug-04",
-    "name": "Ворота",
-    "chapter": "Луг",
-    "section": "tutorial",
-    "sandbox": true,
-    "goals": ["collect"],
-    "map": [
-      "HHHHHHHHHHHHHH",
-      "HYY*YYY*Y*YY*H",
-      "Y*H....f$f.H*Y",
-      "*YH....fUf.HY*",
-      "Y*H...L....H*Y",
-      "*YH.P..c...HY*",
-      "Y*H...d....H*Y",
-      "*YH........HY*",
-      "H*YYY*.*YY*YYH",
-      "HHHHHHEHHHHHHH"
-    ]
-  },
-  {
-    "id": "lug-05",
-    "name": "Первая вылазка",
-    "chapter": "Луг",
-    "section": "tutorial",
-    "map": [
-      "HHHHHHHHHHHHHHHHHHHH",
-      "HYY*YYY*Y*YY*YYY*Y*H",
-      "HY*YYY*Y*YY*YYY*Y*YH",
-      "Y*Hf1f.**WW*..f2fH*Y",
-      "*YHfGf...WW...fGfHY*",
-      "Y*H...d.cWW.P.f,fH*Y",
-      "*YH.dd...WW...YUYHY*",
-      "Y*H...L>>WW......H*Y",
-      "*YH.LWWW.WW......HY*",
-      "Y*H..KoK.WW....A.H*Y",
-      "*YH..WWWdWW......HY*",
-      "Y*HT.....WWYY...$H*Y",
-      "H*YYY*.*YY*YYY*Y*YYH",
-      "HYYY*Y.YY*YYY*Y*YY*H",
-      "HHHHHHEHHHHHHHHHHHHH"
-    ]
-  },
-  {
-    "id": "lug-06",
-    "name": "Подвоз",
-    "chapter": "Луг",
-    "map": [
-      "HHHHHHHHHHHHHHHHHHHH",
-      "H*Y*Y**Y*Y*Y*Y*Y*YYH",
-      "H**YYY**YYY**YY***YH",
-      "HYYYY****YYYY****YYH",
-      "HY*YHHHHHHHHHHHHY*YH",
-      "H*YYH.f1f..f2f.HYY*H",
-      "H***H.fGf..fGf.H***H",
-      "H*Y*H..........H*Y*H",
-      "HY**H..d..d.d..HY**H",
-      "HYY*HT.........HYYYH",
-      "H*YYH....YYYYYoHY*YH",
-      "H**YH.d..>>>>>AH*YYH",
-      "H*YYHHH.HHHHHHHH**YH",
-      "HY*Y*YY.Y*Y*Y*Y*Y**H",
-      "HHHHHHHEHHHHHHHHHHHH"
     ]
   },
   {
