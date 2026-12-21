@@ -816,7 +816,15 @@
 
   function calcNoMoves(s) {
     const copy = () => { const { history, ...rest } = s; return Object.assign(JSON.parse(JSON.stringify(rest)), { history: [] }); };
-    for (const d of Object.keys(DIRS)) if (tryMove(copy(), d).moved) return false;
+    const snap = (t) => JSON.stringify([t.hero.x, t.hero.y, t.objects.map((o) => [o.id, o.x, o.y, o.sinking, o.floating]), t.tiles, t.items.length]);
+    const before = snap(s);
+    for (const d of Object.keys(DIRS)) {
+      const c = copy();
+      if (!tryMove(c, d).moved) continue;
+      if (c.lost) return false;
+      resolve(c);
+      if (c.lost || snap(c) !== before) return false;
+    }
     const r = act(copy());
     return !r.detonated && !r.remote;
   }
