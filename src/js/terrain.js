@@ -1361,8 +1361,7 @@
   // Решётка: железные прутья в раме, замок. После взрыва — погнутые прутья.
   function drawGate(g, px, py, at, x, y, broken) {
     // решётка поперёк прохода к другу: друг сверху или снизу — прутья лежат горизонтально
-    const isFriend = (ch) => ch >= '1' && ch <= '9';
-    const horiz = isFriend(at(x, y - 1)) || isFriend(at(x, y + 1));
+    const horiz = gateHoriz(at, x, y);
     g.save();
     if (!horiz) {
       g.translate(px + S / 2, py + S / 2);
@@ -1811,6 +1810,10 @@
 
   function gateHoriz(at, x, y) {
     const isFriend = (ch) => ch >= '1' && ch <= '9';
+    const bar = (c) => !!c && ('fGXjtUVH'.includes(c) || (!PATH.includes(c) && !GRASS.includes(c) && c !== 'W' && c !== ' '));
+    const lr = (bar(at(x - 1, y)) ? 1 : 0) + (bar(at(x + 1, y)) ? 1 : 0);
+    const ud = (bar(at(x, y - 1)) ? 1 : 0) + (bar(at(x, y + 1)) ? 1 : 0);
+    if (lr !== ud) return lr > ud;
     return isFriend(at(x, y - 1)) || isFriend(at(x, y + 1));
   }
 
