@@ -35,6 +35,7 @@
   //        (что она открывает — решим позже; сейчас есть только состояние «прожата / нет»)
   //   '^' '>' 'v' '<'  стрелки-конвейер — кто встал (герой или предмет), того везёт по стрелке
   //   '$'  монетка, 'o' кристалл — собираются для 100 %
+  //   '{'  монетка на кувшинке, '}' кристалл на кувшинке
   //   'E'  вход — табличка на краю карты
   //   взрыв — крестом: клетка шашки и четыре соседние
   // Общие для всех:
@@ -197,6 +198,10 @@
           else if (ch === 'T') objects.push({ id: nextId++, type: 'detonator', x, y, pressed: false });
           else if (ch === '$' && !classic) items.push({ id: nextId++, type: 'coin', x, y });
           else if (ch === 'o' && !classic) items.push({ id: nextId++, type: 'gem', x, y });
+          else if ((ch === '{' || ch === '}') && !classic) {
+            tile = 'lily';
+            items.push({ id: nextId++, type: ch === '{' ? 'coin' : 'gem', x, y });
+          }
           else if (ch === 'x' && !classic) items.push({ id: nextId++, type: 'stick', x, y });
           else if (ch === 'q' && !classic) {
             tile = 'water';

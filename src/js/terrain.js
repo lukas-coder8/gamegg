@@ -97,7 +97,7 @@
     const h = map.length;
     const w = map[0].length;
     const at = (x, y) => (y < 0 || y >= h || x < 0 || x >= w ? 'H' : map[y][x]);
-    const isW = (c) => 'WBKkuhIJMNDrq'.includes(c);
+    const isW = (c) => 'WBKkuhIJMNDrq{}'.includes(c);
     const r = seeded(w * 31 + h);
     PAL = palette(opts.chapter || 0);
     const P = PAL;
@@ -242,7 +242,7 @@
       const c = at(x, y), px = x * S, py = y * S;
       if (c === 'Y') drawBush(g, px, py, hash(x, y));
       // клумбы рисуются отдельно, общим пятном (см. drawFlowerBeds)
-      else if (c === 'f') drawFence(g, px, py, at, x, y, fenceKind(opts.chapter || 0));
+      else if (c === 'f') drawFence(g, px, py, at, x, y, fenceToDoor(at, x, y) ? 'metal' : fenceKind(opts.chapter || 0));
       else if (c === 'j' || c === 't') drawWoodGate(g, px, py, at, x, y, c === 't');
       else if (c === 'y') drawBrokenBranch(g, px, py, hash(x, y));
       else if (c === '&') drawChunk(g, px, py, hash(x, y));
@@ -253,7 +253,11 @@
       else if (c === 'o') drawGem(g, px, py, hash(x, y));
       else if (c === 'E') drawEntrance(g, px, py);
       else if (c === 'K') drawBranch(g, px, py, true);
-      else if (c === 'u') drawLily(g, px, py, hash(x, y));
+      else if (c === 'u' || c === '{' || c === '}') {
+        drawLily(g, px, py, hash(x, y));
+        if (c === '{') drawCoin(g, px, py);
+        else if (c === '}') drawGem(g, px, py, hash(x, y));
+      }
       else if (c === 'r') drawReeds(g, px, py, hash(x, y));
       else if (c === 'h') drawPool(g, px, py, 0);
       else if (c === 'D') drawDam(g, px, py, at, x, y);
@@ -1635,8 +1639,23 @@
     planks: { post: ['#6e5a44', '#94785a', '#b8a080'], rail: ['#8a7458', '#ab9474'] },
   };
 
+  function fenceToDoor(at, x, y) {
+    const seen = new Set([x + ',' + y]);
+    const todo = [[x, y]];
+    while (todo.length) {
+      const [cx, cy] = todo.pop();
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = cx + dx, ny = cy + dy, c = at(nx, ny);
+        if (c === 'U' || c === 'V') return true;
+        const k = nx + ',' + ny;
+        if (c === 'f' && !seen.has(k)) { seen.add(k); todo.push([nx, ny]); }
+      }
+    }
+    return false;
+  }
+
   function fenceLinks(at, x, y) {
-    const f = (c) => c === 'f' || c === 'G' || c === 'X' || c === 'j' || c === 't';
+    const f = (c) => c === 'f' || c === 'G' || c === 'X' || c === 'j' || c === 't' || c === 'U' || c === 'V';
     return { l: f(at(x - 1, y)), r: f(at(x + 1, y)), u: f(at(x, y - 1)), d: f(at(x, y + 1)) };
   }
 
