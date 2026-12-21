@@ -902,7 +902,7 @@ body.edBusy #editorScreen .edBtn, body.edBusy #edExit { pointer-events: none; op
 .edChBox { width: 360px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
 .edChBox h3 { font-size: 15px !important; }
 .edCsBox { width: 480px; }
-.edCsRow { display: grid; grid-template-columns: 1fr 150px 76px; gap: 4px; align-items: center; margin-bottom: 4px; }
+.edCsRow { display: grid; grid-template-columns: 1fr 76px; gap: 4px; align-items: center; margin-bottom: 4px; }
 .edCsRow input { min-width: 0; }
 .edCsHead { font-size: 12px; opacity: .85; }
 .edCsRow > span { display: flex; gap: 4px; }

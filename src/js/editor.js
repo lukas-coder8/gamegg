@@ -656,7 +656,13 @@
       this.metaChanged();
     }
 
+    lookDefault() {
+      const o = $('edLook').options[0];
+      if (o && o.value === '') o.textContent = `Как у главы (${Game.BIOMES[Game.biomeIndex($('edChapter').value)]})`;
+    }
+
     metaChanged() {
+      this.lookDefault();
       const dev = this.isDevChapter();
       const section = $('edSection').value;
       $('edSectionRow').hidden = dev;
@@ -1052,6 +1058,7 @@
       $('edLook').innerHTML = '';
       for (const c of CHAPTERS) $('edChapter').add(new Option(c.dev ? c.name + ' (разработчик)' : c.name, c.name));
       $('edLook').add(new Option('Как у главы', ''));
+      this.lookDefault();
       for (const b of Game.BIOMES) $('edLook').add(new Option(b, b));
       if (cur) $('edChapter').value = cur;
       if (look) $('edLook').value = look;
@@ -1075,14 +1082,14 @@
     }
 
     openChaptersDlg() {
-      this.chEdit = CHAPTERS.map((c, i) => ({ key: c.prefix || c.name, name: c.name, dev: !!c.dev, look: c.look || Game.BIOMES[Game.biomeIndex(c.name)] }));
+      this.chEdit = CHAPTERS.map((c, i) => ({ key: c.prefix || c.name, name: c.name, dev: !!c.dev, look: c.look }));
       this.renderChapters();
       $('edCsDlg').hidden = false;
     }
 
     renderChapters() {
       const box = $('edCsList');
-      box.innerHTML = '<div class="edCsRow edCsHead"><span>Название главы</span><span>Вид поля</span><span>Порядок</span></div>';
+      box.innerHTML = '<div class="edCsRow edCsHead"><span>Название главы</span><span>Порядок</span></div>';
       const real = this.chEdit.filter((c) => !c.dev);
       real.forEach((c, k) => {
         const row = document.createElement('div');
@@ -1093,11 +1100,6 @@
         name.spellcheck = false;
         name.value = c.name;
         name.oninput = () => { c.name = name.value; };
-        const look = document.createElement('select');
-        look.className = 'edField';
-        for (const b of Game.BIOMES) look.add(new Option(b, b));
-        look.value = c.look;
-        look.onchange = () => { c.look = look.value; };
         const order = document.createElement('span');
         for (const [t, d] of [['↑', -1], ['↓', 1]]) {
           const b = document.createElement('button');
@@ -1114,13 +1116,13 @@
           };
           order.appendChild(b);
         }
-        row.append(name, look, order);
+        row.append(name, order);
         box.appendChild(row);
       });
     }
 
     async saveChapters() {
-      const list = this.chEdit.map((c) => ({ key: c.key, name: c.name.trim(), look: c.dev ? undefined : c.look }));
+      const list = this.chEdit.map((c) => ({ key: c.key, name: c.name.trim(), look: c.look }));
       if (list.some((c) => !c.name)) return this.toast('У главы пустое название');
       const curName = $('edChapter').value;
       const was = CHAPTERS.find((c) => c.name === curName);
