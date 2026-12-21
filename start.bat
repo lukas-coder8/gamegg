@@ -68,13 +68,13 @@ if errorlevel 1 (
 echo Нашлось обновление, скачиваю...
 git pull --ff-only --quiet
 if not errorlevel 1 goto pulled
-git diff --quiet -- src/levels/levels.js
+git diff --quiet -- src/levels/levels.js src/levels/chernoviki.json
 if not errorlevel 1 (
     echo Не удалось обновиться ^(возможно, есть локальные изменения^). Запускаю как есть.
     goto deps
 )
 echo Есть неотправленные уровни, сохраняю их и объединяю с обновлением...
-git commit --quiet -m "Редактор: неотправленные уровни (при запуске)" -- src/levels/levels.js
+git commit --quiet -m "Редактор: неотправленные уровни (при запуске)" -- src/levels/levels.js src/levels/chernoviki.json
 git pull --no-rebase --no-edit --quiet
 if errorlevel 1 (
     git merge --abort 2>nul

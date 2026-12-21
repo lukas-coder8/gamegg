@@ -1136,7 +1136,7 @@
 
     async deleteDraft(id, name) {
       if (!(await this.hooks.ask('Удалить черновик?', `«${name}» пропадёт из черновиков.`, 'Удалить', 'Отмена'))) return;
-      const ok = await this.send(() => LevelStore.deleteDraft(id, name), `Черновик «${name}» удалён`);
+      const ok = await this.send(() => LevelStore.deleteDraft(id, name), `Черновик «${name}» удалён`, true);
       if (ok && this.mode.kind === 'draft' && this.mode.id === id) {
         this.levelId = null;
         this.setMode('new');
@@ -1157,7 +1157,7 @@
       const wasMarked = this.vstatus === 'verified' && !this.verifiedNow();
       const lv = this.level();
       $('edName').value = lv.name;
-      const ok = await this.send(() => LevelStore.saveDraft(lv), `Черновик «${lv.name}» сохранён`);
+      const ok = await this.send(() => LevelStore.saveDraft(lv), `Черновик «${lv.name}» сохранён`, true);
       if (ok) {
         this.dropMarkNote(wasMarked);
         this.markSaved();
@@ -1173,7 +1173,7 @@
       const asLevel = this.mode && this.mode.kind === 'level';
       const ok = asLevel
         ? await this.send(() => LevelStore.record(lv), doneText, true)
-        : await this.send(() => LevelStore.saveDraft(lv), doneText);
+        : await this.send(() => LevelStore.saveDraft(lv), doneText, true);
       if (ok) {
         this.markSaved();
         this.setMode(asLevel ? 'level' : 'draft', lv.id);
@@ -1295,7 +1295,7 @@
         this.levelId = oldId;
         return;
       }
-      if (draft) await this.send(() => LevelStore.deleteDraft(draft.id, draft.name), `Уровень «${lv.name}» размещён в игре`);
+      if (draft) await this.send(() => LevelStore.deleteDraft(draft.id, draft.name), `Уровень «${lv.name}» размещён в игре`, true);
       const ids = LevelStore.levels().map((x) => x.id).filter((id) => id !== lv.id);
       const group = this.groupOf(lv);
       const inGroup = LevelStore.levels().filter((x) => x.id !== lv.id && this.groupOf(x) === group).map((x) => x.id);

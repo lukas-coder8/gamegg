@@ -10,6 +10,7 @@ const LevelsFile = require('./tools/levels-file.js');
 const REPO = 'lukas-coder8/gamegg';
 const LEVELS_REL = 'src/levels/levels.js';
 const FUTURE_REL = 'Future.md';
+const DRAFTS_REL = 'src/levels/chernoviki.json';
 const KEY_FILE = 'dev-key.json';
 const KEY_HASH = '2743ca913f9fe429f91374d011b70284a947993fffe0cbb748113b06a125a5a2';
 
@@ -141,13 +142,6 @@ function applyChange(list, op) {
   else list.push(lv);
 }
 
-function commitMessage(op) {
-  const name = op.action === 'delete' ? op.name || op.id : op.level.name;
-  if (op.file === 'levels') return `Редактор: записан уровень „${name}“`;
-  if (op.action === 'delete') return `Редактор: удалён черновик „${name}“`;
-  return `Редактор: черновик „${name}“`;
-}
-
 // ---------- git ----------
 
 function git(args, timeout = 30000) {
@@ -182,19 +176,6 @@ async function changeLevels(op) {
   if (op.action === 'put' && !isLevel(op.level)) return { ok: false, error: 'неверный уровень' };
   if (op.action === 'delete' && typeof op.id !== 'string') return { ok: false, error: 'неверный запрос' };
 
-  const rel = path.relative(ROOT, FILES[op.file]).split(path.sep).join('/');
-  const inRepo = (await git(['rev-parse', '--is-inside-work-tree'], 10000)).ok;
-
-  let pulled = false;
-  if (inRepo && op.file !== 'levels') {
-    const pull = await git(['pull', '--no-rebase', '--no-edit', '--quiet'], 30000);
-    pulled = pull.ok;
-    if (!pull.ok) {
-      // если слияние застряло на конфликте — откатываем его, работаем с тем, что есть
-      if ((await git(['rev-parse', '-q', '--verify', 'MERGE_HEAD'], 5000)).ok) await git(['merge', '--abort'], 10000);
-    }
-  }
-
   const list = readList(op.file);
   applyChange(list, op);
   try {
@@ -202,19 +183,7 @@ async function changeLevels(op) {
   } catch (e) {
     return { ok: false, error: 'не удалось записать файл: ' + e.message, list: readList(op.file) };
   }
-  if (op.file === 'levels') return { ok: true, local: true, list, pending: await pendingLevels() };
-  if (!inRepo) return { ok: true, pushed: false, list, error: 'папка игры — не git-репозиторий' };
-
-  await git(['add', '--', rel], 10000);
-  // коммитим только этот файл, даже если в репозитории есть другие изменения
-  const changed = !(await git(['diff', '--cached', '--quiet', '--', rel], 10000)).ok;
-  if (changed) {
-    const commit = await git(['commit', '-m', commitMessage(op), '--', rel], 15000);
-    if (!commit.ok) return { ok: true, pushed: false, list, error: 'не удалось сделать коммит: ' + commit.err.trim() };
-  }
-  // отправляем и этот коммит, и все прежние неотправленные
-  const push = await pushOrigin();
-  return { ok: true, pushed: push.ok, pulled, list, error: push.ok ? null : push.err.trim() };
+  return { ok: true, local: true, list, pending: await pendingLevels() };
 }
 
 function futureNote(ch) {
@@ -270,6 +239,16 @@ async function pendingLevels() {
     if (head.ok) oldCh = LevelsFile.parse(head.out).chapters.map((c) => c.name);
   } catch (e) {}
   for (const c of LevelsFile.read(FILES.levels).chapters) if (!oldCh.includes(c.name)) names.push('глава ' + c.name);
+  const dh = await git(['show', 'HEAD:' + DRAFTS_REL], 10000);
+  let dOld = [];
+  try { if (dh.ok) dOld = JSON.parse(dh.out); } catch (e) {}
+  const dKey = (d) => JSON.stringify(d);
+  const dCur = readList('chernoviki');
+  if (dCur.length !== dOld.length) names.push('черновики');
+  else {
+    const changed = dCur.filter((d) => { const o = dOld.find((x) => x.id === d.id); return !o || dKey(o) !== dKey(d); });
+    if (changed.length) names.push('черновики');
+  }
   return names;
 }
 
@@ -277,10 +256,12 @@ async function sendLevels() {
   if (!(await git(['rev-parse', '--is-inside-work-tree'], 10000)).ok) return { ok: false, error: 'папка игры — не git-репозиторий' };
   const names = await pendingLevels();
   const files = [LEVELS_REL];
+  if (fs.existsSync(path.join(ROOT, DRAFTS_REL))) files.push(DRAFTS_REL);
   if (fs.existsSync(path.join(ROOT, FUTURE_REL))) files.push(FUTURE_REL);
   await git(['add', '--', ...files], 10000);
   if (!(await git(['diff', '--cached', '--quiet', '--', ...files], 10000)).ok) {
     const msg = names.length === 0 ? 'Редактор: порядок уровней'
+      : names.length === 1 && names[0] === 'черновики' ? 'Редактор: черновики'
       : names.length === 1 ? `Редактор: записан уровень „${names[0]}“`
       : `Редактор: записаны уровни (${names.length}): ${names.map((n) => '„' + n + '“').join(', ')}`;
     const commit = await git(['commit', '-m', msg, '--', ...files], 15000);
