@@ -1,0 +1,150 @@
+#include <bits/stdc++.h>
+using namespace std;
+typedef unsigned char u8; typedef uint64_t u64;
+int W,H; const int DX[4]={0,0,-1,1},DY[4]={-1,1,0,0}; const char DC[]="UDLR"; int DD[4];
+struct Obj{ char t; short c; u8 hits; u8 ride; bool operator<(const Obj&o)const{return tie(t,c,hits,ride)<tie(o.t,o.c,o.hits,o.ride);} };
+struct St{ short hero; u8 sticks; vector<Obj> o; vector<pair<short,char>> chg; vector<short> singles; u8 left; bool sand; };
+struct Lv{ vector<char> t; vector<u8> railed; vector<Obj> o; int hero; int T; int nf; map<int,vector<int>> gate; vector<int> friends; };
+static bool R(char c){return c=='R';}
+Lv parse(const vector<string>&m){
+  H=m.size();W=m[0].size();DD[0]=-W;DD[1]=W;DD[2]=-1;DD[3]=1;
+  Lv L;L.t.assign(W*H,'.');L.railed.assign(W*H,0);L.T=-1;L.hero=-1;L.nf=0;
+  auto at=[&](int x,int y){return x<0||y<0||x>=W||y>=H?'/':m[y][x];};
+  auto ru=[&](int x,int y){ string on="cdb%#Z"; if(on.find(at(x,y))==string::npos)return false;
+    auto end=[&](int dx,int dy){int a=x+dx,b=y+dy;while(on.find(at(a,b))!=string::npos){a+=dx;b+=dy;}return at(a,b)=='R'||at(a,b)=='m';};
+    return (end(-1,0)&&end(1,0))||(end(0,-1)&&end(0,1));};
+  for(int y=0;y<H;y++)for(int x=0;x<W;x++){int c=y*W+x;char ch=m[y][x];char t=ch;
+    if(ch=='@'){L.hero=c;t='.';}
+    else if(strchr("cdbZx",ch)){L.o.push_back({ch,(short)c,0,0});t='.';if(ch!='x'&&ru(x,y))t='R';}
+    else if(ch=='m'){L.o.push_back({'m',(short)c,0,0});t='R';}
+    else if(ch=='T'){L.T=c;}
+    else if(ch=='A'){L.friends.push_back(c);}
+    else if(ch>='1'&&ch<='9'){L.friends.push_back(c);t='1';}
+    else if(strchr("/HY*fysE",ch))t='/';
+    if((ch=='%'||ch=='#')&&ru(x,y))L.railed[c]=1;
+    if(ch=='$'||ch=='o'||ch=='`'||ch==',')t='.';
+    L.t[c]=t;}
+  L.nf=L.friends.size();
+  for(int i=0;i<L.nf;i++){int c=L.friends[i];if(L.t[c]!='1')continue;set<int>s{c};vector<int>q{c};
+    for(size_t k=0;k<q.size();k++)for(int d=0;d<4;d++){int n=q[k]+DD[d];if(L.t[n]=='1'&&!s.count(n)){s.insert(n);q.push_back(n);}if(L.t[n]=='G')L.gate[n].push_back(i);}}
+  for(auto&g:L.gate){sort(g.second.begin(),g.second.end());g.second.erase(unique(g.second.begin(),g.second.end()),g.second.end());}
+  return L;}
+struct Sim{ const Lv&L; vector<char> t; vector<Obj> o; int hero; bool lost=false; unsigned freed; int sticks; vector<short> singles; 
+  Sim(const Lv&l,const St&s):L(l),t(l.t),o(s.o),hero(s.hero),freed(s.left),sticks(s.sticks),singles(s.singles){for(auto&p:s.chg)t[p.first]=p.second;}
+  int objAt(int c)const{for(size_t i=0;i<o.size();i++)if(o[i].c==c&&o[i].t!='x')return i;for(short s:singles)if(s==c)return 1000;return -1;}
+  bool pressed(char p)const{for(auto&q:o)if((q.t=='c'||q.t=='Z')&&t[q.c]==p)return true;return false;}
+  bool dopen(int c)const{return pressed(t[c]=='U'?'P':'Q')||objAt(c)>=0||hero==c;}
+  bool walk(int c)const{char k=t[c];if(k=='U'||k=='V')return dopen(c);return k=='.'||k=='R'||k=='P'||k=='Q'||k=='_'||k=='X';}
+  bool stand(int c)const{return walk(c)||t[c]=='S';}
+  bool canPush(char ty,int c)const{if(objAt(c)>=0)return false;if(ty=='m')return t[c]=='R';return walk(c)||t[c]=='S';}
+  struct Boom{double tm;char t;short c;int ord;}; vector<Boom> fz;
+  void roll(int i,int d,int start,int stop,double now){ int run=start; int id=i;
+    for(int k=0;k<100;k++){Obj&ct=o[id]; if(stop>=0&&ct.c==stop)break;int n=ct.c+DD[d];char q=t[n];
+      if(q=='%'||q=='q'||(q=='#'&&L.railed[n])){if(run>=2){ if(q=='%')t[n]='q';else t[n]=L.railed[n]?'R':'_'; if(++ct.hits>=4){o.erase(o.begin()+id);} }break;}
+      if(hero==n&&q=='R'){lost=true;break;}
+      int j=objAt(n);
+      if(j>=0&&j<1000&&run>=2){ if(o[j].t=='Z'){int m=n+DD[d];if(hero!=m&&canPush('Z',m)){ if(t[m]=='S')o.erase(o.begin()+j); else o[j].c=m;}break;}
+        if(o[j].t=='b'){o[j].ride=1;fz.push_back({now+0.25+run/8.5,'b',(short)n,0});ct.ride=9;break;} }
+      if(q!='R')break;
+      if(j>=0&&j<1000&&o[j].t=='c'){o.erase(o.begin()+j);if(j<id)id--;run=-1;}
+      else if(j>=0)break;
+      Obj&c2=o[id];
+      for(auto&s:singles)if(s==c2.c&&c2.ride==1)s=n;
+      c2.c=n;run++; }
+  }
+  void freeGate(int g){auto it=L.gate.find(g);if(it!=L.gate.end())for(int f:it->second)freed|=1u<<f;}
+  void doBooms(){ int guard=0; while(!fz.empty()&&guard++<60){ size_t b=0;for(size_t i=1;i<fz.size();i++)if(fz[i].tm<fz[b].tm-1e-9)b=i; Boom B=fz[b];fz.erase(fz.begin()+b);
+      vector<int> cells;
+      if(B.t=='b'){int j=-1;for(size_t i=0;i<o.size();i++)if(o[i].t=='b'&&o[i].c==B.c)j=i;if(j<0)continue;o.erase(o.begin()+j);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++)cells.push_back(B.c+y*W+x);}
+      else {
+        if(B.t=='d'){int j=-1;for(size_t i=0;i<o.size();i++)if(o[i].t=='d'&&o[i].c==B.c)j=i;if(j<0)continue;o.erase(o.begin()+j);}
+        else { int hx=hero%W-B.c%W,hy=hero/W-B.c/W; if(hx*hx+hy*hy<4)lost=true; 
+          auto it=find(singles.begin(),singles.end(),B.c); if(it==singles.end()){continue;} singles.erase(it); for(auto&q:o)if(q.t=='m'&&q.c==B.c&&q.ride==1)q.ride=0; }
+        cells={B.c,B.c+1,B.c-1,B.c+W,B.c-W}; }
+      vector<int> falls;
+      for(int c:cells){char q=t[c];
+        if(q=='%'||q=='q'||q=='#')t[c]=L.railed[c]?'R':'_';
+        else if(q=='O')falls.push_back(c+W);
+        else if(q=='G'){t[c]='X';freeGate(c);}
+        if(q=='A'||q=='1'){for(int i=0;i<L.nf;i++)if(L.friends[i]==c)freed|=1u<<i; if(q=='A')t[c]='.';}
+        for(size_t i=0;i<o.size();i++)if(o[i].c==c){ char ty=o[i].t;
+            if(ty=='c'){o.erase(o.begin()+i);break;}
+            if(ty=='d'||ty=='b'){double nt=B.tm+0.25;bool f=false;for(auto&z:fz)if(z.t==ty&&z.c==c){f=true;if(z.tm>nt)z.tm=nt;}if(!f)fz.push_back({nt,ty,(short)c,0});break;}
+            if(ty=='m'){ if(o[i].ride==9||c==B.c){o.erase(o.begin()+i);} else { int dx=c%W-B.c%W,dy=c/W-B.c/W; if((dx==0)!=(dy==0)){int d=dy<0?0:dy>0?1:dx<0?2:3;roll(i,d,0,-1,B.tm);} } break;} 
+          }
+        for(short s:singles)if(s==c){bool f=false;for(auto&z:fz)if(z.t=='x'&&z.c==c)f=true;if(!f)fz.push_back({B.tm+0.25,'x',(short)c,0});}
+        if(hero==c)lost=true; }
+      for(int c:falls){ if(!(walk(c)||t[c]=='S'))continue; for(size_t i=0;i<o.size();i++)if(o[i].c==c){o.erase(o.begin()+i);break;} t[c]='0'; if(hero==c)lost=true; }
+      if(lost)return; }
+    for(auto&q:o)if(q.t=='m'&&q.ride==9)q.ride=0; }
+  St out(){St s;s.hero=hero;s.sticks=sticks;s.o=o;sort(s.o.begin(),s.o.end());s.singles=singles;s.left=freed;s.sand=false;for(int i=0;i<W*H;i++)if(t[i]!=L.t[i])s.chg.push_back({(short)i,t[i]});return s;}
+};
+struct Node{St s;int par;string act;int cost;int from;};
+struct Res{bool ok=false;bool over=false;int states=0;string plan;int pushes=0,lines=0;double dead=0;map<char,int> acts;};
+u64 hs(const St&s,int rep){u64 h=1469598103934665603ULL;auto a=[&](u64 v){h^=v+0x9e3779b97f4a7c15ULL+(h<<6)+(h>>2);h*=1099511628211ULL;h^=h>>29;};a(rep);a(s.sticks);a(s.left);for(auto&o:s.o)a(o.t*1000003ULL+o.c*64+o.hits*8+o.ride);a(77);for(auto&p:s.chg)a(p.first*256+p.second);a(78);for(short x:s.singles)a(x+1);return h;}
+Res solve(const Lv&L,int cap,bool wantDead=false,string ban=""){
+  Res r; St s0;s0.hero=L.hero;s0.sticks=0;s0.o=L.o;sort(s0.o.begin(),s0.o.end());s0.left=0;s0.sand=false;
+  vector<Node> N;unordered_set<u64> seen;unsigned all=(1u<<L.nf)-1;
+  vector<int> prev(W*H),q;vector<u8> vis(W*H);
+  vector<u8> ok(W*H);
+  auto reach=[&](const Sim&S,int h){fill(vis.begin(),vis.end(),0);bool pr=S.pressed('P'),pb=S.pressed('Q');for(int i=0;i<W*H;i++){char k=S.t[i];ok[i]=(k=='.'||k=='R'||k=='P'||k=='Q'||k=='_'||k=='X'||(k=='U'&&pr)||(k=='V'&&pb))?1:k=='S'?2:0;}for(auto&o:S.o)if(o.t!='x')ok[o.c]=0;for(short z:S.singles)ok[z]=0;q.clear();q.push_back(h);vis[h]=1;prev[h]=-1;int mn=h;
+    for(size_t i=0;i<q.size();i++){int c=q[i];for(int d=0;d<4;d++){int n=c+DD[d];if(vis[n]||!ok[n])continue;if(ok[n]==2&&S.t[c]=='S')continue;vis[n]=1;prev[n]=c*4+d;q.push_back(n);if(n<mn)mn=n;}}return mn;};
+  auto path=[&](int c){string p;while(prev[c]>=0){p+=DC[prev[c]&3];c=prev[c]>>2;}reverse(p.begin(),p.end());return p;};
+  map<char,vector<u8>> live;
+  for(char ty:string("dcb")){ vector<u8> v(W*H,0);vector<int> qq; auto fl=[&](int c){char k=L.t[c];return k=='.'||k=='R'||k=='P'||k=='Q'||k=='X'||k=='U'||k=='V'||k=='G'||k=='%'||k=='#'||k=='A';};
+    for(int c=W+1;c<W*H-W-1;c++){ if(!fl(c))continue; bool u=L.t[c]=='U'||L.t[c]=='V'; if(ty=='c')u|=L.t[c]=='P'||L.t[c]=='Q';
+      if(ty=='d')for(int d=0;d<4;d++){char k=L.t[c+DD[d]];if(k=='G'||k=='A'||k=='1'||k=='O')u=true;for(auto&o:L.o)if(o.t=='b')u|=false;}
+      if(ty=='b')for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){char k=L.t[c+y*W+x];if(k=='G'||k=='A'||k=='1'||k=='%'||k=='q'||k=='O')u=true;}
+      if(ty=='d'){for(int d=0;d<4;d++)if(L.t[c+DD[d]]=='%')u=true;for(auto&o:L.o)if(o.t=='m'&&0)u=true;}
+      if(u){v[c]=1;qq.push_back(c);} }
+    for(size_t i=0;i<qq.size();i++){int c=qq[i];for(int d=0;d<4;d++){int a=c-DD[d],b=a-DD[d];if(b<0||b>=W*H)continue;if(v[a]||!fl(a)||!(fl(b)||L.t[b]=='S'))continue;v[a]=1;qq.push_back(a);}}
+    live[ty]=v; }
+  const vector<u8>&ld=live['d'],&lc=live['c'],&lb=live['b'];
+  auto pick=[&](Sim&S){(void)S;};
+  {Sim S(L,s0);int m=reach(S,L.hero);seen.insert(hs(s0,m));N.push_back({s0,-1,"",0,0});}
+  int win=-1;string wtail;
+  for(size_t i=0;i<N.size();i++){
+    if((int)N.size()>cap){r.over=true;break;}
+    St s=N[i].s;Sim S(L,s);reach(S,s.hero);vector<int> cells=q;vector<int> pv=prev;auto vz=vis;
+    auto pth=[&](int c){string p;while(pv[c]>=0){p+=DC[pv[c]&3];c=pv[c]>>2;}reverse(p.begin(),p.end());return p;};
+    auto add=[&](Sim&Z,string act)->bool{ if(Z.lost)return false; 
+      St n=Z.out();
+      { int m=reach(Z,n.hero);u64 k=hs(n,m);
+        if(n.left==all){win=N.size();N.push_back({n,(int)i,act,0,0});return true;}
+        if(!seen.insert(k).second)return false;
+        N.push_back({n,(int)i,act,0,0});}
+      return false;};
+    bool done=false;
+    { for(size_t k=0;k<S.o.size()&&!done;k++)if(S.o[k].t=='x'&&vz[S.o[k].c]){Sim Z=S;int c=Z.o[k].c;Z.o.erase(Z.o.begin()+k);Z.sticks++;Z.hero=c;done=add(Z,pth(c));} }
+    for(int c:cells){ if(done)break; for(int d=0;d<4;d++){int n=c+DD[d];int j=S.objAt(n);
+        if(j>=0&&j<1000){char ty=S.o[j].t;if(ty=='Z'||ban.find(ty)!=string::npos)continue;{int b0=n+DD[d];if((ty=='d'&&!ld[b0]&&S.t[b0]!='S')||(ty=='c'&&!lc[b0]&&S.t[b0]!='S')||(ty=='b'&&!lb[b0]&&S.t[b0]!='S'))continue;}if(!S.stand(n))continue;if(S.t[n]=='S'&&S.t[c]=='S')continue;int b=n+DD[d];if(!S.canPush(ty,b))continue;
+          Sim Z=S;Z.hero=n;bool hadx=false;(void)hadx;
+          if(ty=='m'){ if(Z.o[j].ride==1)for(auto&x:Z.singles)if(x==n)x=b; Z.o[j].c=b;Z.roll(j,d,1,-1,0);if(!Z.fz.empty())Z.doBooms();}
+          else if(Z.t[b]=='S')Z.o.erase(Z.o.begin()+j);else Z.o[j].c=b;
+          if(add(Z,pth(c)+DC[d])){done=true;break;} }
+        if(L.t[n]=='C'&&ban.find('r')==string::npos){ 
+          Sim Z=S;Z.hero=c;bool f=false;
+          for(int a=0;a<4&&!f;a++){int e=n+DD[a];if(!(Z.t[e]=='R'||L.railed[e]))continue;for(int g=0;g<4&&!f;g++)for(int k=1,x=e+DD[g];k<60&&(Z.t[x]=='R'||L.railed[x]);k++,x+=DD[g]){int ji=-1;for(size_t u=0;u<Z.o.size();u++)if(Z.o[u].t=='m'&&Z.o[u].c==x)ji=u;if(ji>=0){Z.roll(ji,g^1,0,e,0);if(!Z.fz.empty())Z.doBooms();f=true;break;}}}
+          if(f&&add(Z,pth(c)+"r")){done=true;break;} } }
+      if(done)break;
+      if(L.T>=0){int md=abs(c%W-L.T%W)+abs(c/W-L.T/W);if(md==1){bool h=false;for(auto&o:S.o)if(o.t=='d')h=true;if(h){Sim Z=S;Z.hero=c;for(auto&o:Z.o)if(o.t=='d')Z.fz.push_back({0.45,'d',o.c,0});Z.doBooms();if(add(Z,pth(c)+"!")){done=true;break;}}}}
+      if(s.sticks>0&&S.t[c]!='S'&&S.walk(c)&&ban.find('x')==string::npos){
+        int cn=-1;for(int d=0;d<4;d++){int j=S.objAt(c+DD[d]);if(j>=0&&j<1000&&S.o[j].t=='m'&&S.o[j].ride==0)cn=j;}
+        bool sn=false;for(int d=0;d<4;d++)for(short z:S.singles)if(z==c+DD[d])sn=true;
+        if(cn>=0&&!sn){Sim Z=S;Z.hero=c;Z.sticks--;Z.singles.push_back(Z.o[cn].c);Z.o[cn].ride=1;if(add(Z,pth(c)+"c")){done=true;break;}}
+        else if(cn<0&&!sn){bool use=false;for(int d=0;d<4;d++){int n=c+DD[d];char k=S.t[n];if(strchr("%q#GA1O",k)&&k!='.')use=true;int j=S.objAt(n);if(j>=0&&j<1000)use=true;}
+          if(use){Sim Z=S;Z.hero=c;Z.sticks--;Z.singles.push_back(c);if(add(Z,pth(c)+"c")){done=true;break;}}} }
+    }
+    if(done)break;
+    if(!s.singles.empty()){ short x=s.singles.back(); vector<int> tr; for(int c:cells){int hx=c%W-x%W,hy=c/W-x/W;if(hx*hx+hy*hy>=4)tr.push_back(c);} 
+      int tries=0; for(int c:tr){ if(tries>=40)break; tries++; Sim Z=S;Z.hero=c;Z.fz.push_back({0.55,'x',x,0});Z.doBooms();if(Z.lost)continue;if(add(Z,pth(c)+"*")){done=true;}break; }
+      if(done)break; }
+  }
+  r.states=N.size();
+  if(win>=0){r.ok=true;vector<string>a;int c=win;while(N[c].par>=0){a.push_back(N[c].act);c=N[c].par;}reverse(a.begin(),a.end());r.pushes=a.size();string last="";
+    for(auto&x:a){r.plan+=x;char e=x.empty()?'x':x.back();r.acts[e]++; bool cont=x.size()==1&&!last.empty()&&last.back()==e&&strchr("UDLR",e);if(!cont)r.lines++;last=x;}}
+  return r;}
+#ifndef LIB
+int main(int ac,char**av){ int cap=ac>1?atoi(av[1]):2000000;string ban=ac>2?av[2]:"";vector<string>m;string l;while(getline(cin,l))if(!l.empty())m.push_back(l);Lv L=parse(m);auto r=solve(L,cap,false,ban);
+  printf("%s states=%d pushes=%d lines=%d len=%zu\n%s\n",r.ok?"OK":r.over?"OVER":"NONE",r.states,r.pushes,r.lines,r.plan.size(),r.plan.c_str());}
+#endif

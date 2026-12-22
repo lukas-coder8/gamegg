@@ -1,0 +1,4 @@
+global.window=globalThis;const R=require('path').join(__dirname,'../../src/js/');['game','replay'].forEach(f=>require(R+f+'.js'));require('../../src/levels/levels.js');
+const N={U:'up',D:'down',L:'left',R:'right'};
+module.exports=(l,plan)=>{const s=Game.createState(l);let p=0,ln=0,last='';for(const c of plan.replace(/~\d+/g,'')){if(N[c]){const r=Game.tryMove(s,N[c]);if(r.pushed){p++;const k=r.pushed.id+c;if(k!==last)ln++;last=k}else last=last&&''}else{if(c==='c')Game.place(s);else if(c==='r')Game.lever(s);else if(c==='*')Game.remote(s);ln++;last=''}for(let i=0;i<60;i++){Game.tick(s,.05);Game.resolve(s)}}return {pushes:p,lines:ln,moves:plan.length}};
+if(require.main===module)for(const l of LEVELS.filter(x=>/^kar-(5|08)|gla|lug/.test(x.id)&&x.solution))console.log(l.id,l.name,JSON.stringify(module.exports(l,l.solution)));
