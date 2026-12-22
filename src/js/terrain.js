@@ -51,7 +51,7 @@
     g.fill();
   }
 
-  const PATH = 'S.@dL|$oTEYA*cP^>v<#%_`RmbO0iFZQUVwenxgaystjlCp([)]&+';
+  const PATH = 'ЖЧГФЮS.@dL|$oTEYA*cP^>v<#%_`RmbO0iFZQUVwenxgaystjlCp([)]&+';
   const ARROW_DIR = { '^': 'up', '>': 'right', v: 'down', '<': 'left' };
   const GRASS = ',123456789fGX';
   const CUR_DIR = { I: 'up', J: 'right', M: 'down', N: 'left' };
@@ -267,6 +267,11 @@
       else if (c === 'L') drawLog(g, px + hedgeNudge(at, x, y), py, false);
       else if (c === '|') drawRaft(g, px, py, false);
       else if (c === '$') drawCoin(g, px, py);
+      else if (c === 'Г') drawNugget(g, px, py);
+      else if (c === 'Ф') drawFossil(g, px, py);
+      else if (c === 'Ю') drawRelic(g, px, py);
+      else if (c === 'Ж') drawMetal(g, px, py);
+      else if (c === 'Ч') drawLever(g, px, py);
       else if (c === 'o') drawGem(g, px, py, hash(x, y));
       else if (c === 'E') drawEntrance(g, px, py);
       else if (c === 'K') drawBranch(g, px, py, true);
@@ -407,7 +412,7 @@
     g.save();
     if (c) { g.translate(px + c.x, py + c.y); g.scale(k, k); g.translate(-S / 2, -S / 2); } else g.translate(px, py);
     flatItem = !!c || !!flat;
-    if (type === 'coin') drawCoin(g, 0, 0); else drawGem(g, 0, 0);
+    if (ITEM_DRAW[type]) ITEM_DRAW[type](g, 0, 0); else if (type === 'coin') drawCoin(g, 0, 0); else drawGem(g, 0, 0);
     flatItem = false;
     g.restore();
   }
@@ -700,11 +705,12 @@
     const r = rnd(seed);
     for (let i = 0; i < 10; i++) g.fillRect(x + 2 + r() * 32, y + 26 + r() * 9, 2, 1);
   }
-  function drawCart(g, px, py, tilt = 0) {
+  function drawCart(g, px, py, tilt = 0, hits = 0, load = null) {
     shadow(g, px + S / 2, py + S - 4, 15);
     g.save();
     g.translate(px + 18, py + 20);
-    g.rotate(tilt);
+    g.rotate(tilt + (hits > 2 ? 0.07 : 0));
+    if (load) drawStick(g, -18, -31, load.lit, load.t);
     g.fillStyle = OUT;
     g.beginPath(); g.moveTo(-16, -11); g.lineTo(16, -11); g.lineTo(13, 8); g.lineTo(-13, 8); g.closePath(); g.fill();
     g.fillStyle = '#6a6e78';
@@ -712,10 +718,109 @@
     g.fillStyle = '#9aa0ac'; g.fillRect(-14, -9, 28, 3);
     g.fillStyle = '#4a4e58'; g.fillRect(-12, 1, 24, 2);
     for (const bx of [-9, 0, 9]) { blob(g, bx, -3, 1.4, 1.4, OUT); blob(g, bx, -3, 0.8, 0.8, '#d0d4dc'); }
-    g.fillStyle = '#8a5a2c'; g.fillRect(-11, -14, 7, 5); g.fillRect(-2, -15, 8, 6); g.fillRect(6, -13, 5, 4);
-    for (const wx of [-9, 9]) { blob(g, wx, 9, 4.5, 4.5, OUT); blob(g, wx, 9, 3.2, 3.2, '#3a3c44'); blob(g, wx, 9, 1.2, 1.2, '#b8bcc4'); }
+    if (!load) { g.fillStyle = '#8a5a2c'; g.fillRect(-11, -14, 7, 5); g.fillRect(-2, -15, 8, 6); g.fillRect(6, -13, 5, 4); }
+    const dents = [[-10, -6, 4, 5], [6, -7, 5, 6], [-3, -5, 4, 8]];
+    for (let i = 0; i < Math.min(hits, 3); i++) {
+      const [x, y, w, h] = dents[i];
+      g.strokeStyle = OUT; g.lineWidth = 1.8;
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x + w, y + h * 0.35); g.lineTo(x + 1, y + h * 0.65); g.lineTo(x + w, y + h); g.stroke();
+      blob(g, x + w / 2, y + h / 2, 3, 2.4, 'rgba(120,60,20,0.55)');
+    }
+    for (const wx of [-9, 9]) {
+      const drop = hits > 2 && wx > 0 ? 1.5 : 0;
+      blob(g, wx, 9 + drop, 4.5, 4.5, OUT); blob(g, wx, 9 + drop, 3.2, 3.2, '#3a3c44'); blob(g, wx, 9 + drop, 1.2, 1.2, '#b8bcc4');
+    }
     g.restore();
   }
+  function drawCracks(g, px, py, n) {
+    const lines = [
+      [[18, 4], [14, 11], [20, 16], [15, 24], [19, 32]],
+      [[20, 16], [28, 13], [33, 18]],
+      [[15, 24], [8, 21], [4, 26]],
+      [[14, 11], [7, 9], [3, 13]],
+    ].slice(0, n === 1 ? 2 : 4);
+    for (const [c, w, o] of [['rgba(255,240,210,0.35)', 1.4, 1.2], ['#1c1008', n > 1 ? 2.6 : 2, 0]]) {
+      g.strokeStyle = c; g.lineWidth = w; g.lineJoin = 'miter';
+      for (const l of lines) { g.beginPath(); l.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](px + x + o, py + y + o)); g.stroke(); }
+    }
+  }
+  function drawMetal(g, px, py) {
+    shadow(g, px + S / 2, py + S - 3, 16);
+    const x = px + 2, y = py + 1, w = 32, h = 32;
+    g.fillStyle = OUT; g.fillRect(x, y, w, h);
+    const grd = g.createLinearGradient(x, y, x + w, y + h);
+    grd.addColorStop(0, '#aab2be'); grd.addColorStop(0.45, '#7c8492'); grd.addColorStop(1, '#525966');
+    g.fillStyle = grd; g.fillRect(x + 1.5, y + 1.5, w - 3, h - 3);
+    g.fillStyle = '#3e444f'; g.fillRect(x + 7, y + 7, w - 14, h - 14);
+    g.fillStyle = '#6b7280'; g.fillRect(x + 8, y + 8, w - 16, h - 16);
+    g.save(); g.beginPath(); g.rect(x + 8, y + 8, w - 16, h - 16); g.clip();
+    g.strokeStyle = '#d8b030'; g.lineWidth = 3;
+    for (let i = -16; i < 34; i += 9) { g.beginPath(); g.moveTo(x + i, y + h - 6); g.lineTo(x + i + 20, y + 4); g.stroke(); }
+    g.fillStyle = 'rgba(20,16,10,0.35)'; g.fillRect(x + 8, y + 19, w - 16, 5);
+    g.restore();
+    g.fillStyle = 'rgba(255,255,255,0.45)'; g.fillRect(x + 2, y + 2, w - 4, 1.5); g.fillRect(x + 2, y + 2, 1.5, h - 4);
+    for (const [a, b] of [[4.5, 4.5], [27.5, 4.5], [4.5, 27.5], [27.5, 27.5]]) { blob(g, x + a, y + b, 2, 2, OUT); blob(g, x + a - 0.3, y + b - 0.3, 1.2, 1.2, '#dfe4ec'); }
+  }
+  function drawLever(g, px, py, k = 0) {
+    shadow(g, px + S / 2, py + S - 5, 13);
+    const x = px + 18, y = py + 25;
+    g.save();
+    g.translate(x, y - 4);
+    g.rotate(-0.6 + k * 1.2);
+    g.fillStyle = OUT; g.fillRect(-3, -21, 6, 22);
+    g.fillStyle = '#9aa0ac'; g.fillRect(-1.8, -20, 3.6, 20);
+    g.fillStyle = '#d8dce4'; g.fillRect(-1.8, -20, 1.2, 20);
+    blob(g, 0, -21, 5.4, 5.4, OUT); blob(g, 0, -21, 4.3, 4.3, '#e0a020'); blob(g, -1.3, -22.4, 1.5, 1.3, '#fff0b0');
+    g.restore();
+    g.fillStyle = OUT; g.fillRect(x - 12, y - 6, 24, 13);
+    g.fillStyle = '#6b4322'; g.fillRect(x - 11, y - 5, 22, 11);
+    g.fillStyle = '#93602f'; g.fillRect(x - 11, y - 5, 22, 3);
+    g.fillStyle = '#1c1008'; g.fillRect(x - 7, y - 4, 14, 3);
+    g.fillStyle = '#ffd040';
+    g.beginPath(); g.moveTo(x - 6, y + 2.5); g.lineTo(x - 1, y - 0.5); g.lineTo(x - 1, y + 5.5); g.fill();
+    g.fillRect(x - 1, y + 1.2, 7, 2.6);
+  }
+  function drawNugget(g, px, py) {
+    const x = px + 18, y = py + 19;
+    if (!flatItem) shadow(g, x, py + S - 8, 8);
+    const p = [[-9, 2], [-6, -5], [-1, -8], [5, -6], [9, -1], [7, 5], [1, 7], [-6, 6]];
+    const path = (k) => { g.beginPath(); p.forEach(([a, b], i) => g[i ? 'lineTo' : 'moveTo'](x + a * k, y + b * k)); g.closePath(); };
+    g.fillStyle = OUT; path(1.18); g.fill();
+    g.fillStyle = '#e0a01c'; path(1); g.fill();
+    g.fillStyle = '#ffd34a'; g.beginPath(); g.moveTo(x - 6, y - 4); g.lineTo(x - 1, y - 7); g.lineTo(x + 4, y - 5); g.lineTo(x, y - 1); g.lineTo(x - 5, y); g.fill();
+    g.fillStyle = '#a86c10'; g.beginPath(); g.moveTo(x + 1, y + 6); g.lineTo(x + 7, y + 4); g.lineTo(x + 8, y - 1); g.lineTo(x + 3, y + 2); g.fill();
+    g.fillStyle = '#fff6c8'; g.fillRect(x - 4, y - 5, 3, 1.5);
+  }
+  function drawFossil(g, px, py) {
+    const x = px + 18, y = py + 18;
+    if (!flatItem) shadow(g, x, py + S - 7, 10);
+    blob(g, x, y + 0.5, 12, 11, OUT); blob(g, x, y, 10.8, 9.8, '#b9a68a'); blob(g, x - 1.5, y - 2, 8, 6.5, '#d2c2a6');
+    for (const [c, w] of [['#4c3820', 3.4], ['#f2e6cc', 1.5]]) {
+      g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round';
+      g.beginPath();
+      for (let i = 0; i <= 40; i++) { const a = i * 0.36, r = 0.8 + i * 0.185; g[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * r, y + Math.sin(a) * r * 0.92); }
+      g.stroke();
+    }
+    g.lineCap = 'butt'; g.strokeStyle = '#4c3820'; g.lineWidth = 1;
+    for (let i = 0; i < 9; i++) { const a = i * 0.7; g.beginPath(); g.moveTo(x + Math.cos(a) * 6.6, y + Math.sin(a) * 6); g.lineTo(x + Math.cos(a) * 9, y + Math.sin(a) * 8.2); g.stroke(); }
+  }
+  function drawRelic(g, px, py) {
+    const x = px + 18, y = py + 18;
+    if (!flatItem) shadow(g, x, py + S - 6, 11);
+    const gl = g.createRadialGradient(x, y, 3, x, y, 18);
+    gl.addColorStop(0, 'rgba(110,255,220,0.55)'); gl.addColorStop(1, 'rgba(110,255,220,0)');
+    g.fillStyle = gl; g.fillRect(x - 18, y - 18, 36, 36);
+    const mask = (k) => { g.beginPath(); g.moveTo(x - 9 * k, y - 8 * k); g.lineTo(x - 5 * k, y - 12 * k); g.lineTo(x, y - 9.5 * k); g.lineTo(x + 5 * k, y - 12 * k); g.lineTo(x + 9 * k, y - 8 * k); g.lineTo(x + 8 * k, y + 5 * k); g.lineTo(x, y + 12 * k); g.lineTo(x - 8 * k, y + 5 * k); g.closePath(); };
+    g.fillStyle = OUT; mask(1.16); g.fill();
+    const grd = g.createLinearGradient(x - 9, 0, x + 9, 0);
+    grd.addColorStop(0, '#ffe27a'); grd.addColorStop(0.5, '#e8a81e'); grd.addColorStop(1, '#a86a0c');
+    g.fillStyle = grd; mask(1); g.fill();
+    g.fillStyle = OUT; g.fillRect(x - 6.5, y - 4, 5, 4); g.fillRect(x + 1.5, y - 4, 5, 4); g.fillRect(x - 4, y + 4, 8, 2.4);
+    g.fillStyle = '#48ffd0'; g.fillRect(x - 5.5, y - 3, 3, 2); g.fillRect(x + 2.5, y - 3, 3, 2);
+    blob(g, x, y - 7, 2.2, 2.2, OUT); blob(g, x, y - 7, 1.5, 1.5, '#e0403a');
+    g.fillStyle = 'rgba(90,50,0,0.6)'; g.fillRect(x - 0.7, y - 2, 1.4, 5);
+  }
+  const ITEM_DRAW = { nugget: drawNugget, fossil: drawFossil, relic: drawRelic };
   function drawBarrel(g, px, py, glow) {
     shadow(g, px + S / 2, py + S - 4, 12);
     const x = px + 18, y = py + 18;
@@ -2376,7 +2481,7 @@
   const FENCE_KINDS = ['wood', 'planks', 'metal', 'metal'];
   function fenceKind(ch) { return FENCE_KINDS[chapterIndex(ch)]; }
 
-  window.Terrain = { S, OUT, sp, render, PALETTES, palette, chapterIndex, drawBrick, drawStone, drawRubble, rnd, drawHatch, drawRope, drawPrisonWall, drawStick, drawRemote, drawDoor, MARK, drawLantern, drawLamppost, drawSpot, drawSand, drawRails, drawScree, drawBoulder, drawBasalt, drawChunk, drawCart, drawBarrel, drawLily, drawReeds, drawPool, drawCurrent, currentFrom, drawDam, drawDry, seeded, hash, canvas, addNoise, tint, blob, shadow,
+  window.Terrain = { drawCracks, drawMetal, drawLever, drawNugget, drawFossil, drawRelic, S, OUT, sp, render, PALETTES, palette, chapterIndex, drawBrick, drawStone, drawRubble, rnd, drawHatch, drawRope, drawPrisonWall, drawStick, drawRemote, drawDoor, MARK, drawLantern, drawLamppost, drawSpot, drawSand, drawRails, drawScree, drawBoulder, drawBasalt, drawChunk, drawCart, drawBarrel, drawLily, drawReeds, drawPool, drawCurrent, currentFrom, drawDam, drawDry, seeded, hash, canvas, addNoise, tint, blob, shadow,
     drawIronCage, drawGate, drawFence, drawCritter, drawLog, drawItem, hedgeNudge, drawRaft, drawCoin, drawGem, drawBush,
     drawDetonator, drawEntrance, drawBranch, drawPlate, drawArrow, drawCrate,
     drawBrokenBranch, drawBrokenBrick, drawWireAny, drawLavaAny, wireLinks, currentLinks: wireLinks, drawLava, drawElectric, drawLavaDeath, drawShockDeath, drawFenceKind, fenceKind, fenceLinks, drawWoodGate };

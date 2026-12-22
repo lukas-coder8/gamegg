@@ -91,6 +91,13 @@
     ['Вулкан', [
       ['&', 'Глыба', 'Толкается. Столкнул в лаву — застывает, по ней можно ходить. В воде и песке тонет, плиту не жмёт, взрыв её не берёт.'],
     ]],
+    ['Бонус', [
+      ['Ю', 'Реликвия', 'Одна на бонус. Забрал и поднялся по верёвке — уровень пройден. Кладётся поверх чего угодно, под предметом спрятана.', true],
+      ['Ф', 'Окаменелость', 'Сокровище бонуса, обычно три штуки. Все окаменелости или все самородки — серебро, всё — золото.', true],
+      ['Г', 'Самородок', 'Обычное сокровище бонуса.', true],
+      ['Ж', 'Железный ящик', 'Герой его не сдвинет и взрыв не берёт. Вагонетка с разгона сдвигает на клетку. Прожимает плиту.', true],
+      ['Ч', 'Рычаг', 'Стена у начала рельсов. Пробел рядом — вагонетка едет к рычагу.', true],
+    ]],
     ['Тюрьма', [
       ['i', 'Фонарик', 'Светит в темноте, через несколько ходов перегорает.'],
       ['F', 'Фонарь на столбе', 'Стена. Горит, пока прожата ближайшая плита (её цвета).'],
@@ -107,14 +114,14 @@
   const isFriend = (c) => c >= '1' && c <= '9';
   // «Тот же элемент»: любой друг считается одним элементом.
   const GROUND_BRUSH = '.,:=-z+';
-  const TOP_BRUSH = '$o';
+  const TOP_BRUSH = '$oГФЮ';
   const same = (a, b) => a === b || (isFriend(a) && isFriend(b));
   const IMPORTANT = (c) => c === '@' || c === 'T' || c === 'A' || isFriend(c);
 
   const $ = (id) => document.getElementById(id);
 
   const SECTION_NAMES = [['tutorial', 'Обучение'], ['main', 'Основная'], ['bonus', 'Бонус']];
-  const GOAL_NAMES = { rescue: 'Освободить друзей', collect: 'Собрать всё' };
+  const GOAL_NAMES = { rescue: 'Освободить друзей', collect: 'Собрать всё', exit: 'Реликвия и наверх' };
 
   class Editor {
     // hooks: { ask(title, text, yes, no) → Promise<bool>, play(level), exit() }
@@ -430,7 +437,7 @@
         Terrain.render(this.board, this.rows(), { draw, chapter: this.lookName(), ground: this.groundRows() });
         this.top.forEach((r, y) => r.forEach((c, x) => {
           if (c === '.') return;
-          const type = c === '$' ? 'coin' : 'gem', m = this.map[y][x];
+          const type = Game.TOP_TYPES[c], m = this.map[y][x];
           if (!Game.COVER_CHARS.includes(m)) return Terrain.drawItem(g, type, x * S, y * S, m === 'u' ? { lily: Terrain.hash(x, y) } : null);
           Terrain.blob(g, x * S + 27, y * S + 9, 9, 9, 'rgba(20,12,4,0.85)');
           g.save();
@@ -884,6 +891,12 @@
         else if (Game.COVER_CHARS.includes(this.map[y][x])) hid++;
       }));
       add(lost > 0, false, 'Монетка или кристалл там, где не взять', lost);
+      if (goals.includes('exit')) {
+        add(true, n('Ю') === 1, 'Реликвия — ровно одна', n('Ю'));
+        add(true, n('a') + n('E') > 0, 'Верёвка или табличка — выход', n('a') + n('E'));
+        add(n('Ф') > 0, null, 'Окаменелости', n('Ф'));
+        add(n('Г') > 0, null, 'Самородки', n('Г'));
+      }
       add(n('$') > 0, null, 'Монетки', n('$'));
       add(n('o') > 0, null, 'Кристаллы', n('o'));
       add(hid > 0, null, 'Из них спрятано', hid);

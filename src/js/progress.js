@@ -187,6 +187,7 @@
   function medalFor(s) {
     if (s.sandbox) return 0;
     const kinds = [];
+    if (s.goals && s.goals.includes('exit')) for (const t of ['nugget', 'fossil']) if (s.lootTotal[t]) kinds.push(s.loot[t] >= s.lootTotal[t]);
     if (s.coinsTotal) kinds.push(s.coins >= s.coinsTotal);
     if (s.gemsTotal) kinds.push(s.gems >= s.gemsTotal);
     if (kinds.every(Boolean)) return 3;

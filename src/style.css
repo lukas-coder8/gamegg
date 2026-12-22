@@ -350,6 +350,9 @@ html, body {
 .icon.steps { background: var(--iconSteps); }
 .icon.coin { background: var(--iconCoin) center / 100% 100%; }
 .icon.gem { background: var(--iconGem) center / 100% 100%; }
+.icon.relic { background: var(--iconRelic) center / 100% 100%; }
+.icon.fossil { background: var(--iconFossil) center / 100% 100%; }
+.icon.nugget { background: var(--iconNugget) center / 100% 100%; }
 .icon.stick { background: var(--iconStick) center / 100% 100%; }
 .counter[hidden] { display: none; }
 .counter.small { font-size: 20px; }
@@ -423,6 +426,7 @@ kbd {
   filter: brightness(1.1);
 }
 .overlayButtons .plankBtn[hidden] { display: none; }
+.overlayButtons:has(#overlayBtn3:not([hidden])) .plankBtn { min-width: 150px; font-size: 17px; padding: 0 6px; }
 @keyframes popIn {
   from { transform: scale(0.3) rotate(-6deg); opacity: 0; }
   to { transform: scale(1); opacity: 1; }

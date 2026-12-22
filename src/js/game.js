@@ -104,6 +104,7 @@
     '+': 'basalt',
     ')': 'plateY2',
     ']': 'plateY3',
+    'Ч': 'lever',
   };
   // Обратно: клетка → символ (для рисования поля новых уровней).
   const CHAR_BY_TILE = {};
@@ -122,7 +123,7 @@
   const DRAINS = { ...WATERY, bridge: true, branch: true, snapped: true };
   // Клетки, которые рисуются поверх воды или пола отдельно (с анимацией) — в карте поля их нет.
   const DRAWN_APART = {
-    branch: 'W', snapped: 'W', pool: 'W', plate: '.', lantern: '.', lamppost: '.', spot: '.', hatch: '.', hatchShut: '.', rope: '.', plateB: '.', plateY: '.', plateY2: '.', plateY3: '.', wire: '.', wire2: '.', wire3: '.', lava: '.', doorR: 'U', doorB: 'V', curU: 'W', curR: 'W', curD: 'W', curL: 'W', arrowU: '.', arrowR: '.', arrowD: '.', arrowL: '.',
+    lever: '.', branch: 'W', snapped: 'W', pool: 'W', plate: '.', lantern: '.', lamppost: '.', spot: '.', hatch: '.', hatchShut: '.', rope: '.', plateB: '.', plateY: '.', plateY2: '.', plateY3: '.', wire: '.', wire2: '.', wire3: '.', lava: '.', doorR: 'U', doorB: 'V', curU: 'W', curR: 'W', curD: 'W', curL: 'W', arrowU: '.', arrowR: '.', arrowD: '.', arrowL: '.',
   };
 
   // Что герой может двигать.
@@ -136,14 +137,20 @@
   const WIRE_KIND = { wire: 'bolt', wire2: 'diamond', wire3: 'tri' };
   const isWireKind = (c) => c === 'bolt' || c === 'diamond' || c === 'tri';
   const DOOR_COLOR = { doorR: 'red', doorB: 'blue' };
-  const OPAQUE_OBJ = { crate: true, barrel: true, cart: true, detonator: true, cage: true, log: true, chunk: true };
+  const TOP_TYPES = { $: 'coin', o: 'gem', 'Г': 'nugget', 'Ф': 'fossil', 'Ю': 'relic' };
+  const LOOT = ['nugget', 'fossil', 'relic'];
+  const CART_HITS = 4;
+  const CART_RUN = 2;
+  const CART_SPEED = 8.5;
+  const WALL_HP = { brick: 2, stone: 3 };
+  const OPAQUE_OBJ = { metal: true, crate: true, barrel: true, cart: true, detonator: true, cage: true, log: true, chunk: true };
 
   const DETONATE_DELAY = 0.45; // секунд от нажатия до взрыва (по проводам бежит искра)
   const CHAIN_TIME = 0.25; // через сколько взрывается динамит, задетый соседним взрывом
 
   const isDigit = (ch) => ch >= '1' && ch <= '9';
   const isClassic = (rows, top) => {
-    if (top && /[$o]/.test(top.join(''))) return false;
+    if (top && /[$oГФЮ]/.test(top.join(''))) return false;
     const all = rows.join('');
     return /[#%]/.test(all) && !/[^ .#%cd@T1-9]/.test(all);
   };
@@ -153,12 +160,13 @@
   function splitTop(map, top) {
     const t = map.map((r, y) => Array.from(String(r), (c, x) => {
       const k = ((top && top[y]) || '')[x];
-      if (k === '$' || k === 'o') return k;
+      if (TOP_TYPES[k]) return k;
+      if ('ГФЮ'.includes(c)) return c;
       return c === '$' || c === '{' ? '$' : c === 'o' || c === '}' ? 'o' : '.';
     }).join(''));
-    return { map: map.map((r) => String(r).replace(/[$o]/g, '.').replace(/[{}]/g, 'u')), top: t };
+    return { map: map.map((r) => String(r).replace(/[$oГФЮ]/g, '.').replace(/[{}]/g, 'u')), top: t };
   }
-  const COVER_CHARS = 'cdLbm&|qAT123456789#%H/Y*OwesyrDFZ0';
+  const COVER_CHARS = 'ЖcdLbm&|qAT123456789#%H/Y*OwesyrDFZ0';
   const COVER_TILES = new Set(Array.from(COVER_CHARS, (c) => TILE_BY_CHAR[c]).filter(Boolean));
   const coversItem = (tile) => COVER_TILES.has(tile);
   function joinTop(map, top) {
@@ -170,7 +178,7 @@
       return k;
     }).join(''));
     const t = rest.map((r) => r.join(''));
-    return { map: m, top: /[$o]/.test(t.join('')) ? t : null };
+    return { map: m, top: /[$oГФЮ]/.test(t.join('')) ? t : null };
   }
   function splitGround(map, ground, top) {
     const rows = map.map(String);
@@ -216,10 +224,11 @@
     const at = (x, y) => (rows[y] || '')[x] || ' ';
 
     const railsUnder = (x, y) => {
-      if (classic || !'cdLb&'.includes(at(x, y))) return false;
+      const on = classic ? '' : 'cdLb&Ж%#';
+      if (!on.includes(at(x, y))) return false;
       const end = (dx, dy) => {
         let a = x + dx, b = y + dy;
-        while ('cdLb&'.includes(at(a, b))) { a += dx; b += dy; }
+        while (on.includes(at(a, b))) { a += dx; b += dy; }
         return 'Rm'.includes(at(a, b));
       };
       return (end(-1, 0) && end(1, 0)) || (end(0, -1) && end(0, 1));
@@ -245,6 +254,8 @@
             tile = 'rails';
             objects.push({ id: nextId++, type: 'cart', x, y });
           }
+          else if (ch === 'Ж' && !classic) objects.push({ id: nextId++, type: 'metal', x, y });
+          else if (TOP_TYPES[ch] && !classic) items.push({ id: nextId++, type: TOP_TYPES[ch], x, y });
           else if (ch === 'T') objects.push({ id: nextId++, type: 'detonator', x, y, pressed: false });
           else if (ch === '$' && !classic) items.push({ id: nextId++, type: 'coin', x, y });
           else if (ch === 'o' && !classic) items.push({ id: nextId++, type: 'gem', x, y });
@@ -283,7 +294,7 @@
 
     if (def.top) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const c = (def.top[y] || '')[x];
-      if ((c === '$' || c === 'o') && !items.some((i) => i.x === x && i.y === y && i.type !== 'stick')) items.push({ id: nextId++, type: c === '$' ? 'coin' : 'gem', x, y });
+      if (TOP_TYPES[c] && !items.some((i) => i.x === x && i.y === y && i.type !== 'stick')) items.push({ id: nextId++, type: TOP_TYPES[c], x, y });
     }
 
     // Загон друга: клетки с друзьями и трава вокруг него, ограниченные стенами.
@@ -380,7 +391,15 @@
     }
     if (!hero) throw new Error(`В уровне "${def.name}" нет героя '@' и некуда его поставить`);
 
+    const railed = {};
+    if (!classic) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if ('%#'.includes(at(x, y)) && railsUnder(x, y)) railed[x + ',' + y] = 1;
+
     return {
+      railed,
+      cracks: {},
+      loot: Object.fromEntries(LOOT.map((t) => [t, 0])),
+      lootTotal: Object.fromEntries(LOOT.map((t) => [t, items.filter((i) => i.type === t).length])),
+      left: false,
       id: def.id || null,
       name: def.name,
       chapter: look,
@@ -437,7 +456,7 @@
     for (const p of s.plateCells) {
       if (p.color !== color) continue;
       const o = objectAt(s, p.x, p.y);
-      if (o && o.type === 'crate' && !o.sinking) return true;
+      if (o && (o.type === 'crate' || o.type === 'metal') && !o.sinking) return true;
     }
     return false;
   }
@@ -459,6 +478,7 @@
   // Герой ходит ещё и по суку (предметы — нет).
   function heroCanStand(s, x, y) {
     const t = tileAt(s, x, y);
+    if (t === 'entrance' && s.goals.includes('exit')) return true;
     return isWalkableTile(s, x, y) || t === 'branch' || t === 'lily' || t === 'pool' || t === 'sand' || t === 'lava' || !!WIRE_KIND[t];
   }
 
@@ -509,6 +529,9 @@
         friendsFreed: s.friendsFreed,
         coins: s.coins,
         gems: s.gems,
+        loot: s.loot,
+        cracks: s.cracks,
+        left: s.left,
         lost: s.lost,
         lostBy: s.lostBy,
         sandSteps: s.sandSteps,
@@ -557,10 +580,12 @@
     if (tileAt(s, nx, ny) === 'pool') lose(s, 'drown', res);
     if (tileAt(s, nx, ny) === 'lava') lose(s, 'lava', res);
     checkShock(s, res);
+    if (s.goals.includes('exit') && (tileAt(s, nx, ny) === 'rope' || tileAt(s, nx, ny) === 'entrance')) s.left = true;
     for (const item of s.items.filter((i) => i.x === nx && i.y === ny)) {
       s.items = s.items.filter((i) => i !== item);
       if (item.type === 'coin') s.coins++;
       else if (item.type === 'stick') s.sticks++;
+      else if (LOOT.includes(item.type)) s.loot = { ...s.loot, [item.type]: s.loot[item.type] + 1 };
       else s.gems++;
       (res.collected = res.collected || []).push(item);
     }
@@ -569,7 +594,7 @@
   // Предмет закатился на клетку; в воде бревно станет мостиком, остальное утонет (в settle).
   function pushInto(s, obj, x, y) {
     const raft = obj.type !== 'raft' ? freeRaft(s, x, y) : null;
-    if (obj.type === 'raft') {
+    if (obj.type === 'raft' || obj.type === 'cart') {
       const from = { x: obj.x, y: obj.y };
       obj.x = x;
       obj.y = y;
@@ -592,6 +617,7 @@
   // чтобы отрисовка и звук могли на это отреагировать.
   function tryMove(s, dirName) {
     const d = DIRS[dirName];
+    if (s.left) return { moved: false, bump: true };
     s.hero.dir = dirName;
     const nx = s.hero.x + d.x;
     const ny = s.hero.y + d.y;
@@ -615,7 +641,7 @@
     moveHero(s, nx, ny, res);
     if (obj && obj.type === 'cart') {
       res.ev = res.ev || newEvents();
-      roll(s, obj, d, res.ev);
+      roll(s, obj, d, res.ev, 1);
       if (res.ev.heroHit) res.lostBy = s.lostBy;
     }
     s.moves++;
@@ -623,28 +649,79 @@
     return res;
   }
 
-  function roll(s, cart, d, ev) {
+  function moveCart(s, cart, x, y) {
+    for (const o of s.objects) if (o.ride === cart.id) { o.x = x; o.y = y; }
+    cart.x = x;
+    cart.y = y;
+  }
+
+  function wreck(s, cart, ev) {
+    s.objects = s.objects.filter((o) => o !== cart);
+    for (const o of s.objects) if (o.ride === cart.id) delete o.ride;
+    ev.destroyed.push(cart);
+    (ev.wrecked = ev.wrecked || []).push(cart);
+  }
+
+  function hitWall(s, cart, x, y, ev) {
+    const key = x + ',' + y, tile = tileAt(s, x, y);
+    const n = (s.cracks[key] || 0) + 1;
+    s.cracks = { ...s.cracks, [key]: n };
+    cart.hits = (cart.hits || 0) + 1;
+    (ev.rammed = ev.rammed || []).push({ x, y, cart });
+    if (n >= WALL_HP[tile]) {
+      s.tiles[y][x] = s.railed[key] ? 'rails' : tile === 'stone' ? 'stoneRubble' : 'rubble';
+      s.tilesVersion++;
+      ev.bricks.push({ x, y, stone: tile === 'stone' });
+    }
+    if (cart.hits >= CART_HITS) wreck(s, cart, ev);
+  }
+
+  function roll(s, cart, d, ev, start = 0, stop = null) {
     cart.from = { x: cart.x, y: cart.y };
+    let run = start;
+    (ev.rolled = ev.rolled || []).push(cart);
     for (let i = 0; i < 100; i++) {
+      if (stop && cart.x === stop.x && cart.y === stop.y) break;
       const nx = cart.x + d.x;
       const ny = cart.y + d.y;
-      if (tileAt(s, nx, ny) !== 'rails') break;
-      if (s.hero.x === nx && s.hero.y === ny) {
-        cart.x = nx;
-        cart.y = ny;
+      const t = tileAt(s, nx, ny);
+      if (t === 'brick' || (t === 'stone' && s.railed[nx + ',' + ny])) {
+        if (run >= CART_RUN) hitWall(s, cart, nx, ny, ev);
+        break;
+      }
+      if (s.hero.x === nx && s.hero.y === ny && t === 'rails') {
+        moveCart(s, cart, nx, ny);
         lose(s, 'cart');
         ev.heroHit = true;
         break;
       }
       const o = objectAt(s, nx, ny);
+      if (o && run >= CART_RUN) {
+        if (o.type === 'metal') {
+          const mx = nx + d.x, my = ny + d.y;
+          if (!(s.hero.x === mx && s.hero.y === my) && canPushInto(s, o, mx, my)) {
+            pushInto(s, o, mx, my);
+            (ev.shoved = ev.shoved || []).push(o);
+          }
+          (ev.rammed = ev.rammed || []).push({ x: nx, y: ny, cart });
+          break;
+        }
+        if (o.type === 'barrel') {
+          if (o.fuse == null) o.fuse = CHAIN_TIME + run / CART_SPEED;
+          cart.rammed = true;
+          (ev.rammed = ev.rammed || []).push({ x: nx, y: ny, cart });
+          break;
+        }
+      }
+      if (t !== 'rails') break;
       if (o && o.type === 'crate') {
         s.objects = s.objects.filter((q) => q !== o);
         ev.destroyed.push(o);
+        run = -1;
       } else if (o) break;
-      cart.x = nx;
-      cart.y = ny;
+      moveCart(s, cart, nx, ny);
+      run++;
     }
-    (ev.rolled = ev.rolled || []).push(cart);
   }
 
   function afterTurn(s, res) {
@@ -741,7 +818,7 @@
       for (let x = 0; x < s.w; x++) {
         if (!PLATE_COLOR[s.tiles[y][x]]) continue;
         const o = objectAt(s, x, y);
-        const pressed = !!(o && o.type === 'crate' && !o.sinking);
+        const pressed = !!(o && (o.type === 'crate' || o.type === 'metal') && !o.sinking);
         const load = pressed ? 3 : o && o.type === 'log' ? 2 : o || (s.hero.x === x && s.hero.y === y) ? 1 : 0;
         list.push({ x, y, pressed, load, color: PLATE_COLOR[s.tiles[y][x]] });
       }
@@ -766,7 +843,7 @@
   function settle(s) {
     const ev = { bridges: [], sank: [] };
     for (const o of s.objects) {
-      if (o.ride != null && !s.objects.some((r) => r.id === o.ride && r.type === 'raft')) {
+      if (o.ride != null && !s.objects.some((r) => r.id === o.ride && (r.type === 'raft' || r.type === 'cart'))) {
         delete o.ride;
         if (SINKS[tileAt(s, o.x, o.y)]) o.sinking = true;
       }
@@ -821,6 +898,17 @@
     if (s.sticks <= 0 || s.lost) return false;
     const x = s.hero.x;
     const y = s.hero.y;
+    const cart = cartNear(s);
+    if (cart) {
+      saveHistory(s);
+      s.sticks--;
+      const o = { id: s.nextId++, type: 'single', x: cart.x, y: cart.y, ride: cart.id };
+      s.objects.push(o);
+      s.placed = [...s.placed, o.id];
+      s.moves++;
+      afterTurn(s, {});
+      return true;
+    }
     if (!isWalkableTile(s, x, y) || ARROWS[tileAt(s, x, y)]) return false;
     if (objectAt(s, x, y) || s.items.some((i) => i.x === x && i.y === y)) return false;
     saveHistory(s);
@@ -831,6 +919,56 @@
     s.moves++;
     afterTurn(s, {});
     return true;
+  }
+
+  function cartNear(s) {
+    for (const name of [s.hero.dir, ...Object.keys(DIRS)]) {
+      const d = DIRS[name];
+      const o = s.objects.find((q) => q.type === 'cart' && q.x === s.hero.x + d.x && q.y === s.hero.y + d.y);
+      if (o && !s.objects.some((q) => q.ride === o.id)) return o;
+    }
+    return null;
+  }
+
+  function leverNear(s, facing) {
+    for (const name of facing ? [s.hero.dir] : Object.keys(DIRS)) {
+      const d = DIRS[name];
+      if (tileAt(s, s.hero.x + d.x, s.hero.y + d.y) === 'lever') return { x: s.hero.x + d.x, y: s.hero.y + d.y };
+    }
+    return null;
+  }
+
+  function onLine(s, x, y) {
+    return tileAt(s, x, y) === 'rails' || !!s.railed[x + ',' + y];
+  }
+
+  function leverCart(s, lv) {
+    for (const a of Object.values(DIRS)) {
+      const ex = lv.x + a.x, ey = lv.y + a.y;
+      if (!onLine(s, ex, ey)) continue;
+      for (const d of Object.values(DIRS)) {
+        for (let i = 1, x = ex + d.x, y = ey + d.y; i < 60 && onLine(s, x, y); i++, x += d.x, y += d.y) {
+          const c = s.objects.find((o) => o.type === 'cart' && o.x === x && o.y === y);
+          if (c) return { cart: c, dir: { x: -d.x, y: -d.y }, stop: { x: ex, y: ey } };
+        }
+      }
+    }
+    return null;
+  }
+
+  function lever(s) {
+    if (s.lost || s.left) return false;
+    const lv = leverNear(s, true) || leverNear(s);
+    const c = lv && leverCart(s, lv);
+    if (!c) return false;
+    saveHistory(s);
+    const ev = newEvents();
+    roll(s, c.cart, c.dir, ev, 0, c.stop);
+    s.moves++;
+    const res = { lever: lv, ev };
+    afterTurn(s, res);
+    if (ev.heroHit) res.lostBy = s.lostBy;
+    return res;
   }
 
   function lastPlaced(s) {
@@ -867,8 +1005,9 @@
 
   function act(s) {
     if (useDetonatorNear(s)) return { detonated: use(s) };
+    if (leverNear(s, true)) return lever(s) || {};
     const o = remote(s);
-    return o ? { remote: o } : {};
+    return o ? { remote: o } : lever(s) || {};
   }
 
   function useDetonatorNear(s) {
@@ -913,7 +1052,7 @@
       if (c.lost || snap(c) !== before) return false;
     }
     const r = act(copy());
-    return !r.detonated && !r.remote;
+    return !r.detonated && !r.remote && !r.lever;
   }
 
   function isStuck(s) {
@@ -996,7 +1135,7 @@
         s.tilesVersion++;
         (ev.walls = ev.walls || []).push({ x, y, stage: tile === 'pwall' ? 1 : 2 });
       } else if (tile === 'brick' || tile === 'stone') {
-        s.tiles[y][x] = s.classic ? 'floor' : tile === 'stone' ? 'stoneRubble' : 'rubble';
+        s.tiles[y][x] = s.classic ? 'floor' : s.railed[x + ',' + y] ? 'rails' : tile === 'stone' ? 'stoneRubble' : 'rubble';
         s.tilesVersion++;
         ev.bricks.push({ x, y, stone: tile === 'stone' });
       } else if (tile === 'scree') {
@@ -1029,6 +1168,8 @@
           free(s, obj, ev);
         } else if (FUSED[obj.type] && (obj.fuse == null || obj.fuse > CHAIN_TIME)) {
           obj.fuse = CHAIN_TIME;
+        } else if (obj.type === 'cart' && (obj.rammed || (x === dyn.x && y === dyn.y))) {
+          wreck(s, obj, ev);
         } else if (obj.type === 'cart' && (x === dyn.x) !== (y === dyn.y)) {
           roll(s, obj, { x: Math.sign(x - dyn.x), y: Math.sign(y - dyn.y) }, ev);
         }
@@ -1094,6 +1235,7 @@
 
   const GOALS = {
     rescue: (s) => s.friendsTotal > 0 && s.friendsFreed >= s.friendsTotal,
+    exit: (s) => s.left && s.loot.relic >= s.lootTotal.relic,
     collect: (s) => s.coinsTotal + s.gemsTotal > 0 && s.coins >= s.coinsTotal && s.gems >= s.gemsTotal,
   };
 
@@ -1106,6 +1248,14 @@
   }
 
   window.Game = {
+    lever,
+    leverNear,
+    leverCart,
+    TOP_TYPES,
+    LOOT,
+    CART_HITS,
+    CART_SPEED,
+    WALL_HP,
     DIRS,
     isClassic,
     newEvents,

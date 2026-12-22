@@ -42,6 +42,7 @@
       this.terrainKey = null;
       this.breaks.clear();
       this.sinkStart = null;
+      this.hold = new Map();
       this.doors = new Map();
       this.buried = new Set((state.items || []).filter((i) => i.type !== 'stick' && (Game.coversItem(Game.tileAt(state, i.x, i.y)) || state.objects.some((o) => o.type !== 'cart' && o.x === i.x && o.y === i.y))).map((i) => i.id));
       this.introT = state.entrance && !state.moves ? this.time : null;
@@ -80,6 +81,7 @@
 
     // Реакция на события из Game.tick.
     spawn(ev) {
+      const wait = this.rolling(ev);
       for (const b of ev.explosions) {
         this.effects.push({ kind: 'blast', x: b.x, y: b.y, shape: b.shape, t: 0, life: 0.7 });
         for (let i = 0; i < 7; i++) {
@@ -110,9 +112,12 @@
         this.debris(r.x, r.y, 8, ['#8a7a6a', '#5a4a3a', '#c8b8a0']);
         this.shake = Math.max(this.shake, 0.3);
       }
-      for (const b of ev.bricks) this.debris(b.x, b.y, 6, b.stone ? ['#8a8e96', '#5c6068', '#b4b8c0'] : ['#c4572a', '#8e3a18', '#e08850']);
+      for (const r of ev.rammed || []) {
+        this.debris(r.x, r.y, 7, ['#ffe08a', '#c4a070', '#8a8e96'], wait(r.x, r.y));
+      }
+      for (const b of ev.bricks) this.debris(b.x, b.y, 6, b.stone ? ['#8a8e96', '#5c6068', '#b4b8c0'] : ['#c4572a', '#8e3a18', '#e08850'], wait(b.x, b.y));
       for (const b of ev.gates || []) this.debris(b.x, b.y, 8, ['#4a4c54', '#b8bcc6', '#e0b020']);
-      for (const c of ev.destroyed) this.debris(c.x, c.y, 8, ['#a86e34', '#6b3f15', '#7d7f84']);
+      for (const c of ev.destroyed) this.debris(c.x, c.y, 8, c.type === 'cart' ? ['#9aa0ac', '#4a4e58', '#6a6e78'] : ['#a86e34', '#6b3f15', '#7d7f84'], wait(c.x, c.y));
       for (const f of ev.freed) {
         this.debris(f.x, f.y, 6, ['#6c7079', '#b9bdc6', '#e0b020']);
         this.effects.push({ kind: 'freed', x: f.x, y: f.y, friend: f.friend, t: 0, life: 2 });
@@ -128,6 +133,48 @@
           });
         }
       }
+    }
+
+    rolling(ev) {
+      const cart = ev.rolled && ev.rolled[0];
+      if (!cart) return () => 0;
+      const p = this.pos.get(cart.id) || cart.from;
+      const from = { x: p.x, y: p.y };
+      const wait = (x, y) => Math.max(0, Math.abs(x - from.x) + Math.abs(y - from.y) - 1) / Game.CART_SPEED;
+      const ghost = (what, x, y, more) => { if (wait(x, y) > 0) this.effects.push({ kind: 'ghost', what, x, y, t: -wait(x, y), life: 0.01, ...more }); };
+      for (const o of ev.destroyed) if (o.type === 'crate') ghost('crate', o.x, o.y);
+      for (const b of ev.bricks) ghost(b.stone ? 'stone' : 'brick', b.x, b.y);
+      for (const r of ev.rammed || []) if (!ev.bricks.some((b) => b.x === r.x && b.y === r.y)) ghost('wait', r.x, r.y);
+      if (!this.hold) this.hold = new Map();
+      for (const o of ev.shoved || []) this.hold.set(o.id, this.time + wait(cart.x, cart.y) + 1 / Game.CART_SPEED);
+      if ((ev.wrecked || []).includes(cart)) {
+        const long = (Math.abs(cart.x - from.x) + Math.abs(cart.y - from.y)) / Game.CART_SPEED;
+        if (long) this.effects.push({ kind: 'ghost', what: 'cart', x: cart.x, y: cart.y, from, long, hits: cart.hits, t: -long, life: 0.01 });
+      }
+      return wait;
+    }
+
+    drawGhosts(g, state, ox, oy) {
+      for (const e of this.effects) {
+        if (e.kind !== 'ghost' || e.t >= 0) continue;
+        const k = e.what === 'cart' ? 1 + e.t / e.long : 0;
+        const x = e.what === 'cart' ? e.from.x + (e.x - e.from.x) * k : e.x;
+        const y = e.what === 'cart' ? e.from.y + (e.y - e.from.y) * k : e.y;
+        inCell36(g, ox + x * T, oy + y * T, (gg) => {
+          if (e.what === 'crate') Terrain.drawCrate(gg, 0, 0);
+          else if (e.what === 'cart') Terrain.drawCart(gg, 0, 0, Math.sin(this.time * 30) * 0.04, e.hits - 1);
+          else if (e.what === 'brick' || e.what === 'stone') {
+            if (e.what === 'brick') Terrain.drawBrick(gg, 0, 0, hash(e.x, e.y) % 9973 + 1, null, { x: e.x, y: e.y });
+            else Terrain.drawStone(gg, 0, 0, hash(e.x, e.y) % 9973 + 1);
+            Terrain.drawCracks(gg, 0, 0, Game.WALL_HP[e.what] - 1);
+          }
+        });
+      }
+    }
+
+    leverPulled(p) {
+      this.leverT = this.time;
+      this.leverAt = p.x + ',' + p.y;
     }
 
     remotePressed() {
@@ -190,7 +237,7 @@
       }
     }
 
-    debris(x, y, n, colors) {
+    debris(x, y, n, colors, wait = 0) {
       for (let i = 0; i < n; i++) {
         this.effects.push({
           kind: 'debris',
@@ -202,7 +249,7 @@
           vr: (Math.random() - 0.5) * 20,
           size: 2 + Math.random() * 3,
           color: colors[i % colors.length],
-          t: 0,
+          t: -wait,
           life: 0.7 + Math.random() * 0.4,
         });
       }
@@ -228,7 +275,11 @@
           this.pos.set(id, p);
         }
         const q = this.path && this.path.get(id);
-        let left = step;
+        if (this.hold && this.hold.has(id)) {
+          if (this.time < this.hold.get(id)) continue;
+          this.hold.delete(id);
+        }
+        let left = t.type === 'cart' ? Game.CART_SPEED * dt : step;
         let go = t;
         while (q && q.length) {
           go = q[0];
@@ -349,6 +400,8 @@
         for (const e of this.effects) if (e.kind === 'took' && e.t < 0) this.drawItem(g, state, e.item, ox, oy);
       }
 
+      if (!state.classic) this.drawGhosts(g, state, ox, oy);
+
       // Объекты и герой — сверху вниз, чтобы нижние перекрывали верхние.
       const items = state.objects.map((o) => ({ o, p: this.pos.get(o.id) || o }));
       items.push({ o: { type: 'hero' }, p: this.pos.get('hero') || state.hero });
@@ -388,11 +441,17 @@
         }
         if (o.type === 'cart') {
           const p0 = this.pos.get(o.id) || o;
+          const load = state.objects.find((q) => q.ride === o.id);
           const moving = p0.x !== o.x || p0.y !== o.y;
-          inCell36(g, px, py, (gg) => Terrain.drawCart(gg, 0, 0, moving ? Math.sin(this.time * 30) * 0.04 : 0));
+          inCell36(g, px, py, (gg) => Terrain.drawCart(gg, 0, 0, moving ? Math.sin(this.time * 30) * 0.04 : 0, o.hits || 0, load && { lit: load.fuse != null || Math.sin(this.time * 6) > 0, t: this.time }));
+          continue;
+        }
+        if (o.type === 'metal') {
+          inCell36(g, px, py, (gg) => Terrain.drawMetal(gg, 0, 0));
           continue;
         }
         if (o.type === 'single') {
+          if (o.ride != null) continue;
           const last = Game.lastPlaced(state);
           inCell36(g, px, py, (gg) => Terrain.drawStick(gg, 0, 0, o.fuse != null || (last && last.id === o.id && Math.sin(this.time * 6) > 0), this.time));
           continue;
@@ -586,6 +645,11 @@
           const tile = state.tiles[y][x];
           const px = ox + x * T;
           const py = oy + y * T;
+          const cr = state.cracks && state.cracks[x + ',' + y];
+          if (cr && Game.WALL_HP[tile]) {
+            const n = cr - (this.effects.some((e) => e.kind === 'ghost' && e.what === 'wait' && e.t < 0 && e.x === x && e.y === y) ? 1 : 0);
+            if (n > 0) inCell36(g, px, py, (gg) => Terrain.drawCracks(gg, 0, 0, n));
+          }
           if (Game.PLATE_COLOR[tile]) {
             inCell36(g, px, py, (gg) => Terrain.drawPlate(gg, 0, 0, loads.get(x + ',' + y) || 0, t, Game.PLATE_COLOR[tile]));
           } else if (Game.WIRE_KIND[tile] || tile === 'lava') {
@@ -603,6 +667,9 @@
             this.doors.set(key, nv);
             const at = (xx, yy) => (state.tiles[yy] && ['hedge', 'edge', 'stone', 'brick', 'fence', 'bush', 'pwall', 'pcrack', 'spot', 'lamppost'].includes(state.tiles[yy][xx]) ? 'H' : '.');
             inCell36(g, px, py, (gg) => Terrain.drawDoor(gg, 0, 0, nv, Game.DOOR_COLOR[tile], at, x, y));
+          } else if (tile === 'lever') {
+            const k = this.leverT != null ? Math.max(0, 1 - (t - this.leverT) * 2.5) : 0;
+            inCell36(g, px, py, (gg) => Terrain.drawLever(gg, 0, 0, this.leverAt === x + ',' + y ? k : 0));
           } else if (Game.ARROWS[tile]) {
             inCell36(g, px, py, (gg) => Terrain.drawArrow(gg, 0, 0, Game.ARROWS[tile], t));
           } else if (Game.CURRENTS[tile]) {

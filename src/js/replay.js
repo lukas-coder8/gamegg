@@ -4,7 +4,7 @@
   const SETTLE = 0.3;
   const MAX_FUSE_WAIT = 3;
   const DIRS = { U: 'up', D: 'down', L: 'left', R: 'right' };
-  const PRESS = '!*';
+  const PRESS = '!*r';
 
   function parse(plan) {
     const tokens = [];
@@ -42,6 +42,8 @@
       G.use(s);
     } else if (t.c === '*') {
       G.remote(s);
+    } else if (t.c === 'r') {
+      G.lever(s);
     } else if (t.c === 'c') {
       G.place(s);
       return;

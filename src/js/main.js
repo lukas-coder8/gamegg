@@ -25,7 +25,7 @@
   const DIR_LETTER = { up: 'U', down: 'D', left: 'L', right: 'R' };
 
   // Значки монетки и кристалла для панели — те же рисунки, что на поле.
-  for (const [name, draw] of [['--iconCoin', Terrain.drawCoin], ['--iconGem', Terrain.drawGem], ['--iconStick', (g, x, y) => Terrain.drawStick(g, x, y, false, 0)]]) {
+  for (const [name, draw] of [['--iconCoin', Terrain.drawCoin], ['--iconGem', Terrain.drawGem], ['--iconRelic', Terrain.drawRelic], ['--iconFossil', Terrain.drawFossil], ['--iconNugget', Terrain.drawNugget], ['--iconStick', (g, x, y) => Terrain.drawStick(g, x, y, false, 0)]]) {
     const c = Terrain.canvas(Terrain.S, Terrain.S);
     draw(c.getContext('2d'), 0, 0);
     document.documentElement.style.setProperty(name, `url(${c.toDataURL()})`);
@@ -188,6 +188,10 @@
     $('gemRow').hidden = !state.gemsTotal;
     $('coins').textContent = `${state.coins}/${state.coinsTotal}`;
     $('gems').textContent = `${state.gems}/${state.gemsTotal}`;
+    for (const t of Game.LOOT) {
+      $(t + 'Row').hidden = !state.lootTotal[t];
+      $(t + 's').textContent = `${state.loot[t]}/${state.lootTotal[t]}`;
+    }
     const sticks = state.sticks + state.items.filter((i) => i.type === 'stick').length + state.objects.filter((o) => o.type === 'single').length;
     $('stickRow').hidden = !sticks;
     $('sticks').textContent = `${state.sticks}`;
@@ -209,7 +213,12 @@
     document.querySelector('#overlay .bigMessage').classList.remove('help');
     $('overlayTitle').textContent = title;
     $('overlayText').textContent = text;
-    const [b1, b2] = buttons;
+    const [b1, b2, b3] = buttons;
+    $('overlayBtn3').hidden = !b3;
+    if (b3) {
+      $('overlayBtn3').textContent = b3[0];
+      $('overlayBtn3').onclick = b3[1];
+    }
     $('overlayBtn').textContent = b1[0];
     $('overlayBtn').onclick = b1[1];
     $('overlayBtn2').hidden = !b2;
@@ -253,8 +262,9 @@
     if (finished) return;
     const won = Game.isWon(state);
     const stuck = Game.isStuck(state);
-    const blocked = !won && !state.lost && !stuck && Game.noMoves(state);
-    if (!won && !state.lost && !stuck && !blocked) return;
+    const early = !won && !state.lost && state.left;
+    const blocked = !won && !early && !state.lost && !stuck && Game.noMoves(state);
+    if (!won && !state.lost && !stuck && !blocked && !early) return;
     // Ждём, пока закончатся взрывы и прыжки, и ещё чуть-чуть.
     if (renderer.isBusy() || Game.hasLitDynamite(state)) return;
     endTimer += dt;
@@ -277,6 +287,13 @@
       showOverlay('Ещё раз!', why + '\nR — начать заново.', [
         ['Отменить ход', doUndo],
         ['Заново', restart],
+      ]);
+    } else if (early) {
+      Sfx.lose();
+      showOverlay('Реликвия внизу!', 'Фитиль поднялся без реликвии.\nБез неё уровень не засчитан.', [
+        ['Вернуться', doUndo],
+        ['Заново', restart],
+        testLevel ? ['В редактор', backToEditor] : ['Меню', () => openLevels(Progress.chapterOf(levelIndex))],
       ]);
     } else if (blocked) {
       Sfx.lose();
@@ -314,7 +331,7 @@
       showOverlay(
         state.sandbox ? 'Пройдено!' : 'Ура!',
         winText() + (last ? '\nЭто последний уровень — новые скоро будут!' : '') + medalLine(medal) + keyLine,
-        [button],
+        [button, ['Переиграть', restart]].concat(button[0] === 'Дальше' ? [['Меню', () => openLevels(Progress.chapterOf(levelIndex))]] : []),
         medal
       );
     }
@@ -335,6 +352,7 @@
     const rescue = state.goals.includes('rescue');
     const collect = state.goals.includes('collect');
     if (state.sandbox) return '⭐ Задание выполнено.';
+    if (state.goals.includes('exit')) return 'Реликвия поднята наверх!' + treasureText();
     const text = rescue && collect ? 'Все друзья на свободе, всё собрано!' : collect ? 'Всё собрано!' : rescue ? 'Все друзья на свободе!' : 'Цель выполнена!';
     return text + (collect ? '' : treasureText());
   }
@@ -348,6 +366,8 @@
     const parts = [];
     if (state.coinsTotal) parts.push(`монетки: ${state.coins} из ${state.coinsTotal}`);
     if (state.gemsTotal) parts.push(`кристаллы: ${state.gems} из ${state.gemsTotal}`);
+    if (state.lootTotal.fossil) parts.push(`окаменелости: ${state.loot.fossil} из ${state.lootTotal.fossil}`);
+    if (state.lootTotal.nugget) parts.push(`самородки: ${state.loot.nugget} из ${state.lootTotal.nugget}`);
     return parts.length ? '\nСобрано ' + parts.join(', ') + '.' : '';
   }
 
@@ -505,6 +525,16 @@
       updateHud();
       return;
     }
+    if (res.lever) {
+      rec.add('r', Game.hasLitDynamite(state));
+      Sfx.lampClick();
+      Sfx.cart();
+      renderer.leverPulled(res.lever);
+      ramSound(res.ev);
+      renderer.spawn(res.ev);
+      updateHud();
+      return;
+    }
     if (res.detonated) {
       rec.add('!', Game.hasLitDynamite(state));
       Sfx.detonate();
@@ -528,12 +558,21 @@
       moveEvents(res);
       if (res.ev) {
         if (res.ev.rolled.length) Sfx.cart();
+        ramSound(res.ev);
         renderer.spawn(res.ev);
         if (res.ev.explosions.length) res.ev.explosions.some((x) => x.type === 'barrel') ? Sfx.barrel() : Sfx.explosion();
         if (res.ev.freed.length) Sfx.freed();
       }
       updateHud();
     }
+  }
+
+  function ramSound(ev) {
+    const cart = ev.rolled && ev.rolled[0];
+    const hit = (ev.rammed || [])[0];
+    if (!cart || !hit) return;
+    const far = Math.abs(hit.x - cart.from.x) + Math.abs(hit.y - cart.from.y);
+    setTimeout(() => (ev.bricks.length || (ev.wrecked || []).length ? Sfx.rock() : Sfx.crack()), (far / Game.CART_SPEED) * 1000);
   }
 
   // Что случилось при переходе героя (сам или на стрелке): сук сломался, что-то подобрал.

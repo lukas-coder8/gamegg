@@ -292,7 +292,7 @@ function* solveNew(def, limit, opts) {
       const t = s.tiles[y][x];
       if (t !== s0.tiles[y][x]) tiles.push(t[0] + x + ',' + y);
     }
-    return Math.min(...r.keys()) + '|' + s.sticks + '|' + s.placed.join(',') + '|' + s.items.length + '|' + objs + '|' + tiles.join(';') + (s.spots.length ? '|' + (s.turn % 4) : '') + (s.sandSteps ? '|s' : '');
+    return Math.min(...r.keys()) + '|' + s.sticks + '|' + s.placed.join(',') + '|' + s.items.length + '|' + objs + '|' + tiles.join(';') + (s.spots.length ? '|' + (s.turn % 4) : '') + (s.sandSteps ? '|s' : '') + (Object.keys(s.cracks).length ? '|k' + JSON.stringify(s.cracks) + s.objects.map((o) => o.hits || '').join('') : '');
   };
   const det = s0.objects.find((o) => o.type === 'detonator') || { x: -9, y: -9 };
   // Встать вплотную к ТНТ, нажать пробел и досмотреть все взрывы.
