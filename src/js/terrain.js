@@ -51,7 +51,7 @@
     g.fill();
   }
 
-  const PATH = '.@dL|$oTEYA*cP^>v<#%_`RmbO0iFZQUVwenxgaystjlCp([)]&+';
+  const PATH = 'S.@dL|$oTEYA*cP^>v<#%_`RmbO0iFZQUVwenxgaystjlCp([)]&+';
   const ARROW_DIR = { '^': 'up', '>': 'right', v: 'down', '<': 'left' };
   const GRASS = ',123456789fGX';
   const CUR_DIR = { I: 'up', J: 'right', M: 'down', N: 'left' };
@@ -98,6 +98,7 @@
     const h = map.length;
     const w = map[0].length;
     const at = (x, y) => (y < 0 || y >= h || x < 0 || x >= w ? 'H' : map[y][x]);
+    const isH = (c) => c === 'H' || c === '/';
     const isW = (c) => 'WBKkuhIJMNDrq{}'.includes(c);
     const r = seeded(w * 31 + h);
     PAL = palette(opts.chapter || 0);
@@ -107,7 +108,7 @@
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const c = at(x, y), px = x * S, py = y * S;
       const gch = opts.ground ? (opts.ground[y] || '')[x] || '.' : GRASS.includes(c) ? ',' : '.';
-      const floorish = PATH.includes(c) || GRASS.includes(c) || c === 'H';
+      const floorish = PATH.includes(c) || GRASS.includes(c) || isH(c);
       const gr = floorish && gch === ',';
       if (!gr && floorish) {
         const pp = gch === ':' ? PALETTES[2].path : gch === '=' ? PALETTES[1].path : gch === '-' ? PALETTES[3].path : P.path;
@@ -135,7 +136,7 @@
 
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const gz = opts.ground ? (opts.ground[y] || '')[x] : '';
-      const fl = PATH.includes(at(x, y)) || GRASS.includes(at(x, y)) || at(x, y) === 'H';
+      const fl = PATH.includes(at(x, y)) || GRASS.includes(at(x, y)) || isH(at(x, y));
       if (at(x, y) === 'z' || (gz === 'z' && fl)) drawDry(g, x * S, y * S, hash(x, y) % 9973 + 1);
       else if (gz === '+' && fl) drawBasalt(g, x * S, y * S, hash(x, y) % 7 + 1);
       else if (at(x, y) === 'S') drawSand(g, x * S, y * S, hash(x, y) % 9973 + 1, 0);
@@ -179,8 +180,18 @@
     const mg = mask.getContext('2d');
     mg.fillStyle = '#000';
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      if (at(x, y) !== 'H') continue;
+      if (!isH(at(x, y))) continue;
       const px = x * S, py = y * S;
+      if (at(x, y) === '/') {
+        const er = seeded(hash(x, y) % 997 + 5);
+        mg.fillRect(px, py, S, S);
+        const nick = (nx, ny, draw) => { if (!isH(at(nx, ny))) for (let i = 0; i < S; i += 6) if (er() < 0.4) draw(i); };
+        nick(x, y - 1, (i) => mg.clearRect(px + i, py, 6, 1));
+        nick(x, y + 1, (i) => mg.clearRect(px + i, py + S - 1, 6, 1));
+        nick(x - 1, y, (i) => mg.clearRect(px, py + i, 1, 6));
+        nick(x + 1, y, (i) => mg.clearRect(px + S - 1, py + i, 1, 6));
+        continue;
+      }
       mg.fillRect(px, py, S, S);
       // бугры наружу там, где кончается изгородь
       const bumps = (cx, cy, dx, dy) => {
@@ -190,10 +201,10 @@
           mg.fill();
         }
       };
-      if (at(x, y - 1) !== 'H') bumps(px, py, 1, 0);
-      if (at(x, y + 1) !== 'H') bumps(px, py + S, 1, 0);
-      if (at(x - 1, y) !== 'H') bumps(px, py, 0, 1);
-      if (at(x + 1, y) !== 'H') bumps(px + S, py, 0, 1);
+      if (!isH(at(x, y - 1))) bumps(px, py, 1, 0);
+      if (!isH(at(x, y + 1))) bumps(px, py + S, 1, 0);
+      if (!isH(at(x - 1, y))) bumps(px, py, 0, 1);
+      if (!isH(at(x + 1, y))) bumps(px + S, py, 0, 1);
     }
     g.globalAlpha = 0.35;
     g.drawImage(tint(mask, '#000'), 3, 5);
@@ -510,16 +521,28 @@
   }
 
   function drawSand(g, x, y, seed, sink) {
-    g.fillStyle = '#c9934a'; g.fillRect(x, y, S, S);
-    const r = rnd(seed);
-    for (let i = 0; i < 10; i++) blob(g, x + r() * S, y + r() * S, 2 + r() * 4, 1 + r() * 2, r() < 0.5 ? '#ddae66' : '#a87436');
-    const cx = x + 18, cy = y + 18;
-    for (let i = 3; i >= 1; i--) {
-      g.strokeStyle = i % 2 ? 'rgba(90,50,16,0.55)' : 'rgba(255,225,160,0.5)';
-      g.lineWidth = 1.5;
-      g.beginPath(); g.ellipse(cx, cy, 4 + i * 4, (4 + i * 4) * 0.6, 0, 0, 6.29); g.stroke();
+    const r = rnd(seed), turn = r() * 6.28, cx = x + 18, cy = y + 19;
+    if (!sink) {
+      const grd = g.createRadialGradient(0, 0, 2, 0, 0, 15);
+      grd.addColorStop(0, 'rgba(60,30,8,0.6)');
+      grd.addColorStop(0.55, 'rgba(90,50,16,0.38)');
+      grd.addColorStop(1, 'rgba(90,50,16,0)');
+      g.save(); g.translate(cx, cy); g.scale(1, 0.72); g.fillStyle = grd;
+      g.beginPath(); g.arc(0, 0, 15, 0, 6.29); g.fill(); g.restore();
+      for (let arm = 0; arm < 3; arm++) for (const [w, c, o] of [[2.4, 'rgba(66,34,10,0.7)', 0], [1.2, 'rgba(255,232,180,0.6)', 1.4]]) {
+        g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round';
+        g.beginPath();
+        for (let i = 0; i <= 14; i++) {
+          const k = i / 14, a = turn + arm * 2.094 + k * 2.6, q = 14 - k * 10;
+          g[i ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * q, cy + Math.sin(a) * q * 0.68 - o);
+        }
+        g.stroke();
+      }
+      g.lineCap = 'butt';
+      for (let i = 0; i < 7; i++) { const a = r() * 6.28, q = 9 + r() * 6; g.fillStyle = i % 2 ? '#f0cd8c' : '#7a4c1c'; g.fillRect(Math.round(cx + Math.cos(a) * q), Math.round(cy + Math.sin(a) * q * 0.7), 1, 1); }
     }
-    blob(g, cx, cy, 4 + sink * 4, 2.6 + sink * 2, 'rgba(70,36,10,0.7)');
+    blob(g, cx, cy, 4.5 + sink * 5, 3 + sink * 3, '#43220a');
+    blob(g, cx, cy + 0.8, 3 + sink * 4, 1.8 + sink * 2, '#241005');
   }
   function drawRails(g, x, y, at, gx, gy) {
     const isR = (c) => c === 'R' || c === 'm';
@@ -1016,13 +1039,44 @@
   // ---------- Нажимная плита ----------
   // load: 0 — пусто, 1 — шашка или герой (красная), 2 — бревно (жёлтая), 3 — прожата ящиком (зелёная)
   const MARK = { red: '#e8402a', blue: '#3a7ae0', yellow: '#f2c81e', bolt: '#f2c81e', diamond: '#b06ad8', tri: '#40c8e0' };
+  function drawDoorSide(g, px, py, open, color) {
+    const H = 15 * (1 - open);
+    const box = (x, y, w, h, c) => { g.fillStyle = OUT; g.fillRect(x - 1, y - 1, w + 2, h + 2); g.fillStyle = c; g.fillRect(x, y, w, h); };
+    const post = (y, h) => {
+      box(px + 12, y + 4 - h, 12, h, '#5a5e6c');
+      g.fillStyle = '#777c8a'; g.fillRect(px + 12, y + 4 - h, 3, h);
+      g.fillStyle = '#434754'; g.fillRect(px + 21, y + 4 - h, 3, h);
+      box(px + 11, y - h - 1, 14, 5, '#7c818f');
+      g.fillStyle = '#b4bac6'; g.fillRect(px + 11, y - h - 1, 14, 1);
+    };
+    if (open < 0.97) blob(g, px + 26, py + 19, 7, 15, `rgba(0,0,0,${0.22 * (1 - open)})`);
+    g.fillStyle = 'rgba(50,34,20,0.75)'; g.fillRect(px + 16, py + 4, 4, 28);
+    g.fillStyle = 'rgba(255,240,210,0.35)'; g.fillRect(px + 20, py + 4, 1, 28);
+    post(py + 3, 12);
+    if (open < 0.97) {
+      const top = py + 3 - H;
+      g.fillStyle = OUT; g.fillRect(px + 12, top - 1, 12, 29 + H);
+      for (let i = 0; i < 5; i++) {
+        const y = top + 1 + i * 5.6;
+        g.fillStyle = '#8b909c'; g.fillRect(px + 13, y, 10, 4);
+        g.fillStyle = '#d8dce4'; g.fillRect(px + 13, y, 10, 1);
+        g.fillStyle = '#5f6370'; g.fillRect(px + 13, y + 3, 10, 1);
+      }
+      g.fillStyle = '#6a6e78'; g.fillRect(px + 16, top, 4, 28);
+      g.fillStyle = '#a4a9b5'; g.fillRect(px + 16, top, 1, 28);
+    }
+    post(py + 31, 12 - open * 6);
+    box(px + 12, py - 17, 12, 7, MARK[color]);
+    g.fillStyle = 'rgba(255,255,255,0.6)'; g.fillRect(px + 12, py - 17, 12, 2);
+    g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(px + 12, py - 11, 12, 1);
+  }
   function drawDoor(g, px, py, open, color, at, gx, gy) {
     const wall = (c) => c && ('fGXjt'.includes(c) || (!PATH.includes(c) && !GRASS.includes(c) && c !== 'W'));
     const wv = at ? (wall(at(gx, gy - 1)) ? 1 : 0) + (wall(at(gx, gy + 1)) ? 1 : 0) : 0;
     const wh = at ? (wall(at(gx - 1, gy)) ? 1 : 0) + (wall(at(gx + 1, gy)) ? 1 : 0) : 0;
     const vert = wv > wh || (wv === wh && wv > 0 && wv < 2);
+    if (vert) return drawDoorSide(g, px, py, open, color);
     g.save();
-    if (vert) { g.translate(px + 36, py); g.rotate(Math.PI / 2); px = 0; py = 0; }
     g.fillStyle = OUT; g.fillRect(px, py + 2, 5, 32); g.fillRect(px + 31, py + 2, 5, 32);
     g.fillStyle = '#5a5e6c'; g.fillRect(px + 1, py + 3, 3, 30); g.fillRect(px + 32, py + 3, 3, 30);
     const lift = open * 24;
@@ -1532,7 +1586,7 @@
   }
 
   const LOG_WATER = 'WkuhIJMNDrqK{}';
-  const logLand = (c) => c !== 'H' && c !== 'B' && !LOG_WATER.includes(c);
+  const logLand = (c) => c !== 'H' && c !== '/' && c !== 'B' && !LOG_WATER.includes(c);
   const BRIDGE_H = 27;
   function drawLogBridge(g, px, py, at, x, y) {
     const side = (d) => {

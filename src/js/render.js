@@ -588,7 +588,7 @@
             const cur = this.doors.has(key) ? this.doors.get(key) : want;
             const nv = cur + Math.sign(want - cur) * Math.min(Math.abs(want - cur), 0.06);
             this.doors.set(key, nv);
-            const at = (xx, yy) => (state.tiles[yy] && ['hedge', 'stone', 'brick', 'fence', 'bush', 'pwall', 'pcrack', 'spot', 'lamppost'].includes(state.tiles[yy][xx]) ? 'H' : '.');
+            const at = (xx, yy) => (state.tiles[yy] && ['hedge', 'edge', 'stone', 'brick', 'fence', 'bush', 'pwall', 'pcrack', 'spot', 'lamppost'].includes(state.tiles[yy][xx]) ? 'H' : '.');
             inCell36(g, px, py, (gg) => Terrain.drawDoor(gg, 0, 0, nv, Game.DOOR_COLOR[tile], at, x, y));
           } else if (Game.ARROWS[tile]) {
             inCell36(g, px, py, (gg) => Terrain.drawArrow(gg, 0, 0, Game.ARROWS[tile], t));
@@ -612,7 +612,7 @@
             inCell36(g, px, py, (gg) => Terrain.drawSpot(gg, 0, 0, Game.spotDir(state)));
           } else if (tile === 'sand') {
             const hero = state.hero.x === x && state.hero.y === y;
-            inCell36(g, px, py, (gg) => Terrain.drawSand(gg, 0, 0, hash(x, y) % 9973 + 1, hero ? 0.5 + Math.sin(t * 6) * 0.2 : 0));
+            if (hero) inCell36(g, px, py, (gg) => Terrain.drawSand(gg, 0, 0, hash(x, y) % 9973 + 1, 0.5 + Math.sin(t * 6) * 0.2));
           } else if (tile === 'pool') {
             inCell36(g, px, py, (gg) => Terrain.drawPool(gg, 0, 0, t));
           } else if (tile === 'branch') {

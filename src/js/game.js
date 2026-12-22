@@ -52,6 +52,7 @@
     '`': 'stoneRubble',
     ',': 'grass',
     H: 'hedge',
+    '/': 'edge',
     Y: 'bush',
     '*': 'bed',
     f: 'fence',
@@ -157,7 +158,7 @@
     }).join(''));
     return { map: map.map((r) => String(r).replace(/[$o]/g, '.').replace(/[{}]/g, 'u')), top: t };
   }
-  const COVER_CHARS = 'cdLbm&|qAT123456789#%HY*OwesyrDFZ0';
+  const COVER_CHARS = 'cdLbm&|qAT123456789#%H/Y*OwesyrDFZ0';
   const COVER_TILES = new Set(Array.from(COVER_CHARS, (c) => TILE_BY_CHAR[c]).filter(Boolean));
   const coversItem = (tile) => COVER_TILES.has(tile);
   function joinTop(map, top) {
