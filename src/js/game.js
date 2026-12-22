@@ -157,13 +157,16 @@
     }).join(''));
     return { map: map.map((r) => String(r).replace(/[$o]/g, '.').replace(/[{}]/g, 'u')), top: t };
   }
+  const COVER_CHARS = 'cdLbm&|qAT123456789#%HY*OwesyrDFZ0';
+  const COVER_TILES = new Set(Array.from(COVER_CHARS, (c) => TILE_BY_CHAR[c]).filter(Boolean));
+  const coversItem = (tile) => COVER_TILES.has(tile);
   function joinTop(map, top) {
     const rest = top.map((r) => Array.from(r));
     const m = map.map((r, y) => Array.from(r, (c, x) => {
       const k = rest[y][x];
-      if (k === '.' || (c !== '.' && c !== 'u')) return c;
+      if (k === '.' || c !== '.') return c;
       rest[y][x] = '.';
-      return c === '.' ? k : k === '$' ? '{' : '}';
+      return k;
     }).join(''));
     const t = rest.map((r) => r.join(''));
     return { map: m, top: /[$o]/.test(t.join('')) ? t : null };
@@ -1111,6 +1114,8 @@
     PLATE_COLOR,
     splitGround,
     splitTop,
+    COVER_CHARS,
+    coversItem,
     joinTop,
     GROUNDS,
     tileAt,

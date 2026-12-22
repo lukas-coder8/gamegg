@@ -261,8 +261,7 @@
       else if (c === 'K') drawBranch(g, px, py, true);
       else if (c === 'u' || c === '{' || c === '}') {
         drawLily(g, px, py, hash(x, y));
-        if (c === '{') drawCoin(g, px, py);
-        else if (c === '}') drawGem(g, px, py, hash(x, y));
+        if (c !== 'u') drawItem(g, c === '{' ? 'coin' : 'gem', px, py, { lily: hash(x, y) });
       }
       else if (c === 'r') drawReeds(g, px, py, hash(x, y));
       else if (c === 'h') drawPool(g, px, py, 0);
@@ -387,6 +386,21 @@
     }
     for (let i = 0; i < 3; i++) { blob(g, x + 4 + r() * 28, y + 4 + r() * 28, 2, 1.5, '#d8d0b8'); }
   }
+  function lilyCenter(seed) {
+    const r = rnd(seed + 3);
+    return { x: 18 + (r() - 0.5) * 4, y: 19 + (r() - 0.5) * 4 };
+  }
+  function drawItem(g, type, px, py, at, flat) {
+    const k = at && at.lily != null ? 0.72 : 1;
+    const c = k < 1 ? lilyCenter(at.lily) : null;
+    g.save();
+    if (c) { g.translate(px + c.x, py + c.y); g.scale(k, k); g.translate(-S / 2, -S / 2); } else g.translate(px, py);
+    flatItem = !!c || !!flat;
+    if (type === 'coin') drawCoin(g, 0, 0); else drawGem(g, 0, 0);
+    flatItem = false;
+    g.restore();
+  }
+  let flatItem = false;
   function drawLily(g, x, y, seed) {
     const r = rnd(seed + 3);
     const cx = x + 18 + (r() - 0.5) * 4, cy = y + 19 + (r() - 0.5) * 4, a = r() * 6;
@@ -1583,7 +1597,7 @@
 
   function drawCoin(g, px, py) {
     const cx = px + S / 2, cy = py + S / 2;
-    shadow(g, cx, py + S - 7, 7);
+    if (!flatItem) shadow(g, cx, py + S - 7, 7);
     blob(g, cx, cy, 8.5, 8.5, OUT);
     blob(g, cx, cy, 7.5, 7.5, '#d69a10');
     blob(g, cx - 0.5, cy - 0.5, 6, 6, '#ffd23a');
@@ -1598,7 +1612,7 @@
 
   function drawGem(g, px, py) {
     const cx = px + S / 2, cy = py + S / 2;
-    shadow(g, cx, py + S - 7, 8);
+    if (!flatItem) shadow(g, cx, py + S - 7, 8);
     const pts = [[0, -9], [8, -3], [0, 10], [-8, -3]];
     g.beginPath();
     pts.forEach(([x, y], i) => (i ? g.lineTo(cx + x, cy + y) : g.moveTo(cx + x, cy + y)));
@@ -2309,7 +2323,7 @@
   function fenceKind(ch) { return FENCE_KINDS[chapterIndex(ch)]; }
 
   window.Terrain = { S, OUT, sp, render, PALETTES, palette, chapterIndex, drawBrick, drawStone, drawRubble, rnd, drawHatch, drawRope, drawPrisonWall, drawStick, drawRemote, drawDoor, MARK, drawLantern, drawLamppost, drawSpot, drawSand, drawRails, drawScree, drawBoulder, drawBasalt, drawChunk, drawCart, drawBarrel, drawLily, drawReeds, drawPool, drawCurrent, currentFrom, drawDam, drawDry, seeded, hash, canvas, addNoise, tint, blob, shadow,
-    drawIronCage, drawGate, drawFence, drawCritter, drawLog, hedgeNudge, drawRaft, drawCoin, drawGem, drawBush,
+    drawIronCage, drawGate, drawFence, drawCritter, drawLog, drawItem, hedgeNudge, drawRaft, drawCoin, drawGem, drawBush,
     drawDetonator, drawEntrance, drawBranch, drawPlate, drawArrow, drawCrate,
     drawBrokenBranch, drawBrokenBrick, drawWireAny, drawLavaAny, wireLinks, currentLinks: wireLinks, drawLava, drawElectric, drawLavaDeath, drawShockDeath, drawFenceKind, fenceKind, fenceLinks, drawWoodGate };
 })();

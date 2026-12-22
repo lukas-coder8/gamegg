@@ -144,6 +144,7 @@
 
     // Подобрал монетку или кристалл: звёздочки.
     collected(item) {
+      if (item.type !== 'stick') this.effects.push({ kind: 'took', item, x: item.x, y: item.y, t: -0.18, life: 0.6 });
       for (let i = 0; i < 5; i++) {
         this.effects.push({
           kind: 'star',
@@ -151,10 +152,23 @@
           y: item.y,
           vx: (Math.random() - 0.5) * 1.5,
           vy: -1.2 - Math.random(),
-          t: 0,
+          t: -0.18,
           life: 0.7,
         });
       }
+    }
+
+    drawItem(g, state, it, ox, oy) {
+      const tile = Game.tileAt(state, it.x, it.y);
+      const px = ox + it.x * T, py = oy + it.y * T;
+      if (it.type === 'stick') {
+        const bob = Math.sin(this.time * 3 + it.x + it.y) * 1.5;
+        return inCell36(g, px, py + bob, (gg) => Terrain.drawStick(gg, 0, 0, false, 0));
+      }
+      if (tile === 'lily') return inCell36(g, px, py, (gg) => Terrain.drawItem(gg, it.type, 0, 0, { lily: Terrain.hash(it.x, it.y) }));
+      const bob = Math.sin(this.time * 3 + it.x + it.y) * 1.5;
+      const nudge = tile === 'bridge' ? Terrain.hedgeNudge((a, b) => (Game.tileAt(state, a, b) === 'hedge' ? 'H' : ''), it.x, it.y) : 0;
+      inCell36(g, px, py + bob, (gg) => Terrain.drawItem(gg, it.type, nudge, 0));
     }
 
     // Нажали на ручку: от ящика к каждой шашке бежит искра по проводу.
@@ -316,14 +330,10 @@
       if (!state.classic) {
         g.drawImage(this.terrainFor(state), ox, oy, lw, lh);
         this.drawMechanics(g, state, ox, oy);
-        // монетки и кристаллы лежат на земле и чуть покачиваются
-        for (const it of state.items) {
-          if (it.type !== 'stick') continue;
-          const bob = Math.sin(this.time * 3 + it.x + it.y) * 1.5;
-          inCell36(g, ox + it.x * T, oy + it.y * T + bob, (gg) =>
-            Terrain.drawStick(gg, 0, 0, false, 0)
-          );
-        }
+        const nearCell = (p, it) => Math.max(Math.abs(p.x - it.x), Math.abs(p.y - it.y)) < 0.3;
+        const hidden = (it) => Game.coversItem(Game.tileAt(state, it.x, it.y)) || state.objects.some((o) => nearCell(this.pos.get(o.id) || o, it));
+        for (const it of state.items) if (!hidden(it)) this.drawItem(g, state, it, ox, oy);
+        for (const e of this.effects) if (e.kind === 'took' && e.t < 0) this.drawItem(g, state, e.item, ox, oy);
       }
 
       // Объекты и герой — сверху вниз, чтобы нижние перекрывали верхние.
@@ -332,8 +342,7 @@
       for (const e of this.effects) {
         if (e.kind === 'freed') items.push({ o: e, p: e });
       }
-      for (const it of state.items) if (it.type !== 'stick') items.push({ o: it, p: it, top: 1 });
-      items.sort((a, b) => (a.p.y - b.p.y) || ((a.top || 0) - (b.top || 0)) || ((b.o.type === 'raft') - (a.o.type === 'raft')));
+      items.sort((a, b) => (a.p.y - b.p.y) || ((b.o.type === 'raft') - (a.o.type === 'raft')));
 
       for (const { o, p } of items) {
         const cellX = Math.round(p.x), cellY = Math.round(p.y);
@@ -344,12 +353,6 @@
         const py = Math.round(oy + p.y * T) - rideBob;
         if (o.kind === 'freed') {
           this.drawFreed(g, px, py, o);
-          continue;
-        }
-        if (o.type === 'coin' || o.type === 'gem') {
-          const bob = Math.sin(this.time * 3 + o.x + o.y) * 1.5;
-          const under = Game.objectAt(state, o.x, o.y);
-          inCell36(g, px, py + bob - (under ? 6 : 0), (gg) => (o.type === 'coin' ? Terrain.drawCoin(gg, 0, 0) : Terrain.drawGem(gg, 0, 0)));
           continue;
         }
         if (o.type === 'raft') {
@@ -790,7 +793,12 @@
         const cy = oy + e.y * T + T / 2;
         const p = e.t / e.life;
 
-        if (e.kind === 'zap') {
+        if (e.kind === 'took') {
+          g.save();
+          g.globalAlpha = 1 - p * p;
+          inCell36(g, ox + e.x * T, oy + e.y * T - (0.4 + p * 0.6) * T, (gg) => Terrain.drawItem(gg, e.item.type, 0, 0, null, true));
+          g.restore();
+        } else if (e.kind === 'zap') {
           // искра бежит по проводу от ящика к шашке
           const tx = ox + e.tx * T + T / 2;
           const ty = oy + e.ty * T + T / 2;
