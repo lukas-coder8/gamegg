@@ -510,9 +510,11 @@
 
   function doAct(action) {
     if (action === 'place') {
-      if (Game.place(state)) {
+      const done = Game.place(state);
+      if (done) {
         rec.add('c', Game.hasLitDynamite(state));
-        Sfx.place();
+        if (done === 'taken') Sfx.collect();
+        else Sfx.place();
         updateHud();
       }
       return;

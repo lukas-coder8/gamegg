@@ -457,7 +457,11 @@ function* solveNew(def, limit, opts) {
           add(c, s, k, g, walk(r, cell) + m);
         }
         const extra = [];
-        if (s.sticks) extra.push(['c', (c) => G().place(c)]);
+        if (s.sticks) extra.push(['c', (c) => {
+          const way = walk(r, cell);
+          if (way) c.hero.dir = MOVES.find((mv) => mv[1] === way[way.length - 1])[0];
+          return G().place(c) === true;
+        }]);
         if (Math.abs(x - det.x) + Math.abs(y - det.y) === 1 && G().dynamiteLeft(s)) extra.push(['!', (c) => {
           if (!G().use(c)) return false;
           for (let i = 0; i < 200 && G().hasLitDynamite(c); i++) G().tick(c, 0.05);

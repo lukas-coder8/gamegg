@@ -166,7 +166,7 @@
           else if (e.what === 'brick' || e.what === 'stone') {
             if (e.what === 'brick') Terrain.drawBrick(gg, 0, 0, hash(e.x, e.y) % 9973 + 1, null, { x: e.x, y: e.y });
             else Terrain.drawStone(gg, 0, 0, hash(e.x, e.y) % 9973 + 1);
-            Terrain.drawCracks(gg, 0, 0, Game.WALL_HP[e.what] - 1);
+            if (Game.WALL_HP[e.what] > 1) Terrain.drawCracks(gg, 0, 0, Game.WALL_HP[e.what] - 1);
           }
         });
       }
@@ -637,6 +637,20 @@
     // Плиты, стрелки и сучья — с анимацией, поэтому рисуются каждый кадр поверх поля.
     drawMechanics(g, state, ox, oy) {
       const t = this.time;
+      if (state.goals.includes('exit') && !state.left && state.loot.relic) {
+        for (let y = 0; y < state.h; y++) for (let x = 0; x < state.w; x++) {
+          const e = state.tiles[y][x];
+          if (e !== 'rope' && e !== 'entrance') continue;
+          inCell36(g, ox + x * T, oy + y * T, (gg) => {
+            gg.translate(18, 27 + Math.sin(t * 4) * 3);
+            gg.beginPath();
+            [[0, -14], [12, -1], [5, -1], [5, 9], [-5, 9], [-5, -1], [-12, -1]].forEach(([a, b], i) => gg[i ? 'lineTo' : 'moveTo'](a, b));
+            gg.closePath();
+            gg.lineJoin = 'round'; gg.lineWidth = 4; gg.strokeStyle = '#1c1008'; gg.stroke();
+            gg.fillStyle = '#ffd23a'; gg.fill();
+          });
+        }
+      }
       const loads = new Map(Game.plates(state).map((p) => [p.x + ',' + p.y, p.load]));
       const lit = new Set(Game.litLamps(state).map((l) => l.x + ',' + l.y));
       const lampAt = new Map(state.lamps.map((l) => [l.x + ',' + l.y, l]));

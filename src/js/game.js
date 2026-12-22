@@ -142,7 +142,7 @@
   const CART_HITS = 4;
   const CART_RUN = 2;
   const CART_SPEED = 8.5;
-  const WALL_HP = { brick: 2, stone: 3 };
+  const WALL_HP = { brick: 2, stone: 1 };
   const OPAQUE_OBJ = { metal: true, crate: true, barrel: true, cart: true, detonator: true, cage: true, log: true, chunk: true };
 
   const DETONATE_DELAY = 0.45; // секунд от нажатия до взрыва (по проводам бежит искра)
@@ -894,8 +894,30 @@
     return true;
   }
 
+  function stickNear(s) {
+    const take = (x, y) => s.objects.find((o) => o.type === 'single' && o.fuse == null && !o.sinking && o.x === x && o.y === y);
+    const here = take(s.hero.x, s.hero.y);
+    if (here) return here;
+    for (const name of s.sticks ? [s.hero.dir] : [s.hero.dir, ...Object.keys(DIRS)]) {
+      const o = take(s.hero.x + DIRS[name].x, s.hero.y + DIRS[name].y);
+      if (o) return o;
+    }
+    return null;
+  }
+
   function place(s) {
-    if (s.sticks <= 0 || s.lost) return false;
+    if (s.lost || s.left) return false;
+    const back = stickNear(s);
+    if (back) {
+      saveHistory(s);
+      s.objects = s.objects.filter((o) => o !== back);
+      s.placed = s.placed.filter((id) => id !== back.id);
+      s.sticks++;
+      s.moves++;
+      afterTurn(s, {});
+      return 'taken';
+    }
+    if (s.sticks <= 0) return false;
     const x = s.hero.x;
     const y = s.hero.y;
     const cart = cartNear(s);

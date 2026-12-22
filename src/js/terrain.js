@@ -240,7 +240,11 @@
       if (c === '%') drawBrick(g, px, py, sd, null, { x, y, l: bk(at(x - 1, y)), r: bk(at(x + 1, y)), u: at(x, y - 1) === '%', d: bk(at(x, y + 1)) });
       else if (c === 's') drawBrokenBrick(g, px, py, { x, y, l: bk(at(x - 1, y)), r: bk(at(x + 1, y)), d: bk(at(x, y + 1)) });
       else if (c === 'l') drawLavaAny(g, px, py, 0, at, x, y);
-      else if (c === '#') drawStone(g, px, py, sd);
+      else if (c === '#') {
+        const rd = railsThrough(at, x, y);
+        if (rd) drawRails(g, px, py, (a, b) => ((rd === 'h' ? b === y : a === x) ? 'R' : '.'), x, y);
+        drawStone(g, px, py, sd);
+      }
       else if (c === '_') drawRubble(g, px, py, sd);
       else if (c === '`') drawPebbles(g, px, py, sd);
       else if (c === 'R' || c === 'm') drawRails(g, px, py, at, x, y);
@@ -549,10 +553,19 @@
     blob(g, cx, cy, 4.5 + sink * 5, 3 + sink * 3, '#43220a');
     blob(g, cx, cy + 0.8, 3 + sink * 4, 1.8 + sink * 2, '#241005');
   }
+  function railsThrough(at, x, y) {
+    const end = (dx, dy) => {
+      let a = x + dx, b = y + dy;
+      for (let i = 0; i < 60 && at(a, b) && 'cdLb&Ж%#'.includes(at(a, b)); i++) { a += dx; b += dy; }
+      return !!at(a, b) && 'Rm'.includes(at(a, b));
+    };
+    if (end(-1, 0) && end(1, 0)) return 'h';
+    return end(0, -1) && end(0, 1) ? 'v' : null;
+  }
   function drawRails(g, x, y, at, gx, gy) {
-    const isR = (c) => c === 'R' || c === 'm';
-    const hz = isR(at(gx - 1, gy)) || isR(at(gx + 1, gy));
-    const vt = isR(at(gx, gy - 1)) || isR(at(gx, gy + 1));
+    const isR = (a, b, d) => { const c = at(a, b); return c === 'R' || c === 'm' || (!!c && 'cdLb&Ж%#'.includes(c) && railsThrough(at, a, b) === d); };
+    const hz = isR(gx - 1, gy, 'h') || isR(gx + 1, gy, 'h');
+    const vt = isR(gx, gy - 1, 'v') || isR(gx, gy + 1, 'v');
     const dirs = [];
     if (hz || !vt) dirs.push('h');
     if (vt) dirs.push('v');
@@ -1532,16 +1545,59 @@
     drawFenceKind(g, px, py, fenceLinks(at, x, y), kind || 'wood', hash(x, y) % 9973 + 1);
   }
 
+  function drawGateSide(g, px, py, broken, wood) {
+    const C = wood ? ['#8a5626', '#c08048', '#5e3814'] : ['#6a6e78', '#c8ccd6', '#43464f'];
+    const box = (x, y, w, h) => {
+      g.fillStyle = OUT; g.fillRect(x - 1, y - 1, w + 2, h + 2);
+      g.fillStyle = C[0]; g.fillRect(x, y, w, h);
+      g.fillStyle = C[1]; g.fillRect(x, y, 2, h);
+      g.fillStyle = C[2]; g.fillRect(x + w - 2, y, 2, h);
+    };
+    const cap = (y) => {
+      g.fillStyle = OUT; g.fillRect(px + 11, y - 1, 14, 6);
+      g.fillStyle = C[0]; g.fillRect(px + 12, y, 12, 4);
+      g.fillStyle = C[1]; g.fillRect(px + 12, y, 12, 1);
+    };
+    const post = (foot, h) => { box(px + 13, foot - h, 10, h); cap(foot - h - 3); };
+    if (broken) {
+      const line = (a, w, c, dx) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(px + a[0] + dx, py + a[1] + dx); g.quadraticCurveTo(px + a[2] + dx, py + a[3] + dx, px + a[4] + dx, py + a[5] + dx); g.stroke(); };
+      post(py + 7, 9);
+      for (const a of [[5, 14, 9, 19, 7, 26], [28, 12, 31, 18, 27, 24], [23, 27, 28, 29, 32, 27], [11, 11, 7, 10, 4, 7]]) {
+        line(a, wood ? 5.5 : 4.5, OUT, 0); line(a, wood ? 3.5 : 2.5, C[0], 0); line(a, 1, C[1], -0.6);
+      }
+      post(py + 35, 7);
+      return;
+    }
+    blob(g, px + 26, py + 20, 6, 15, 'rgba(0,0,0,0.25)');
+    post(py + 6, 14);
+    const top = py - 4, len = 34;
+    g.fillStyle = OUT; g.fillRect(px + 13, top, 10, len + 1);
+    for (let i = 0; i < (wood ? 4 : 6); i++) {
+      const st = wood ? 8.5 : 5.7, y = top + 1 + i * st, h = st - 1.5;
+      g.fillStyle = C[0]; g.fillRect(px + 14, y, 8, h);
+      g.fillStyle = C[1]; g.fillRect(px + 14, y, 8, 1.2);
+      g.fillStyle = C[2]; g.fillRect(px + 14, y + h - 1.2, 8, 1.2);
+    }
+    for (const y of [top + 5, top + len - 9]) {
+      g.fillStyle = OUT; g.fillRect(px + 12, y - 1, 12, 5);
+      g.fillStyle = wood ? '#a86a34' : '#8b909c'; g.fillRect(px + 13, y, 10, 3);
+      g.fillStyle = C[1]; g.fillRect(px + 13, y, 10, 1);
+    }
+    post(py + 35, 14);
+    g.strokeStyle = OUT; g.lineWidth = 4; g.beginPath(); g.arc(px + 18, py + 11, 3.4, Math.PI, 0); g.stroke();
+    g.strokeStyle = '#a8acb6'; g.lineWidth = 2; g.beginPath(); g.arc(px + 18, py + 11, 3.4, Math.PI, 0); g.stroke();
+    g.fillStyle = OUT; g.fillRect(px + 12, py + 10, 12, 10);
+    g.fillStyle = '#e0b020'; g.fillRect(px + 13, py + 11, 10, 8);
+    g.fillStyle = '#fff0a0'; g.fillRect(px + 13, py + 11, 10, 1.2);
+    g.fillStyle = OUT; g.fillRect(px + 17, py + 13.5, 2, 3.5);
+  }
+
   // Решётка: железные прутья в раме, замок. После взрыва — погнутые прутья.
   function drawGate(g, px, py, at, x, y, broken) {
     // решётка поперёк прохода к другу: друг сверху или снизу — прутья лежат горизонтально
     const horiz = gateHoriz(at, x, y);
+    if (!horiz) return drawGateSide(g, px, py, broken, false);
     g.save();
-    if (!horiz) {
-      g.translate(px + S / 2, py + S / 2);
-      g.rotate(Math.PI / 2);
-      g.translate(-px - S / 2, -py - S / 2);
-    }
     if (broken) {
       g.fillStyle = 'rgba(30,20,10,0.45)';
       g.beginPath(); g.ellipse(px + S / 2, py + S - 8, 16, 5, 0, 0, Math.PI * 2); g.fill();
@@ -2104,12 +2160,8 @@
 
   function drawWoodGate(g, px, py, at, x, y, broken) {
     const horiz = at ? gateHoriz(at, x, y) : true;
+    if (!horiz) return drawGateSide(g, px, py, broken, true);
     g.save();
-    if (!horiz) {
-      g.translate(px + S / 2, py + S / 2);
-      g.rotate(Math.PI / 2);
-      g.translate(-px - S / 2, -py - S / 2);
-    }
     const col = ['#8a5626', '#c08048', '#5e3814'];
     if (broken) {
       g.fillStyle = 'rgba(30,20,10,0.5)';
