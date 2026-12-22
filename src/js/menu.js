@@ -2019,6 +2019,9 @@
 
   // ---------- Экран меню ----------
 
+  const WIND = { 1: 2.6, 4: 4.2 };
+  const SWING = [[0, -3, -3], [35, 2.5, 3], [55, 1.5, 2], [75, -1, -1], [100.001, -3, -3]];
+
   class Menu {
     constructor(canvas, buttonsBox, onAction, tntButton) {
       this.canvas = canvas;
@@ -2081,12 +2084,26 @@
         b.style.top = `${l.y}px`;
         b.style.width = `${l.w}px`;
         b.style.height = `${l.h}px`;
-        b.style.animationDelay = `${-i * 0.7}s`;
         b.dataset.id = id;
         b.textContent = id === 'sound' ? soundLabel() : text;
         b.addEventListener('mousedown', (e) => e.preventDefault());
         b.addEventListener('click', () => this.onAction(id, b));
         this.box.appendChild(b);
+      });
+    }
+
+    swing(dt) {
+      const period = WIND[this.chapter];
+      if (!period) return;
+      [...this.box.children].forEach((b, i) => {
+        if (b.swingT == null) b.swingT = i * 0.7;
+        else if (!b.matches(':hover')) b.swingT += dt;
+        const p = ((b.swingT / period) % 1) * 100;
+        const k = SWING.findIndex((s) => s[0] > p);
+        const a = SWING[k - 1], z = SWING[k];
+        const t = (p - a[0]) / (z[0] - a[0]);
+        const e = t * t * (3 - 2 * t);
+        b.style.transform = `rotate(${(a[1] + (z[1] - a[1]) * e).toFixed(3)}deg) translateX(${(a[2] + (z[2] - a[2]) * e).toFixed(3)}px)`;
       });
     }
 
@@ -2100,6 +2117,7 @@
       const dt = Math.min(0.05, (now - this.last) / 1000);
       this.last = now;
       this.time += dt;
+      this.swing(dt);
       const scene = SCENES[this.chapter];
       const g = this.g;
       g.drawImage(this.background(this.chapter), 0, 0);

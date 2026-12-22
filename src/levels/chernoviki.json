@@ -2079,5 +2079,46 @@
       "H#w#####w#####w####H",
       "HHHHHHHHHHHHHHHHHHHH"
     ]
+  },
+  {
+    "id": "kar-51",
+    "name": "Старая шахта",
+    "chapter": "Карьер",
+    "status": "verified",
+    "solution": "LURUURRUUURRcLLL*RRRDLDLUUUDRRUULLLRDDDDDRDDRUDLLURRRURRRDRDRDRUUULLLLLLDLLURRRRRRRRRRRURDDULLLLLLLLLLDLLLLURRRRRRRRRDRUUUUUULURRRDLLDDDDDLLLLLLLUULLLDLDRRRRRRRRRRDRUUUUUUURULLDDRDDDDDDDDL!",
+    "top": [
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      ".............o......",
+      "....................",
+      "....................",
+      "..................$.",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "...................."
+    ],
+    "map": [
+      "HHHHHHHHHHHHHHHHHHHH",
+      "H$S.S.o#HsAYHR.fffYH",
+      "H.S.S..%HsHb.R.f2f.H",
+      "HS.S.S.sH%...R.fGf.H",
+      "H.S.S.S#HO...R....$H",
+      "HyP.....H%...c.S..0H",
+      "HHHH.H%HHHHHHcHHHHsH",
+      "H......OH....R....OH",
+      "H.%..c.fH..Y.R..%.SH",
+      "H..d...#H....R.....H",
+      "H#......U....R.....H",
+      "HS..d.d.H*...R..S.SH",
+      "HS......H**..m..S.AH",
+      "Hx@..O.%HY*T......YH",
+      "HHEHHHHHHHHHHHHHHHHH"
+    ]
   }
 ]

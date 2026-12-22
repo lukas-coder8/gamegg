@@ -214,6 +214,16 @@
     let friendNo = 0;
     const at = (x, y) => (rows[y] || '')[x] || ' ';
 
+    const railsUnder = (x, y) => {
+      if (classic || !'cdLb&'.includes(at(x, y))) return false;
+      const end = (dx, dy) => {
+        let a = x + dx, b = y + dy;
+        while ('cdLb&'.includes(at(a, b))) { a += dx; b += dy; }
+        return 'Rm'.includes(at(a, b));
+      };
+      return (end(-1, 0) && end(1, 0)) || (end(0, -1) && end(0, 1));
+    };
+
     for (let y = 0; y < h; y++) {
       const row = [];
       for (let x = 0; x < w; x++) {
@@ -263,6 +273,7 @@
             console.warn(`Неизвестный символ '${ch}' в уровне "${def.name}" (${x}, ${y})`);
           }
         }
+        if (tile === 'floor' && railsUnder(x, y)) tile = 'rails';
         if (tile === 'floor' && grassAt(x, y)) tile = 'grass';
         row.push(tile);
       }
