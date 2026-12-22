@@ -12,6 +12,7 @@ int main(int ac,char**av){ string f=av[1];double secs=atof(av[2]);int seed=atoi(
   auto need=[&](const vector<string>&a)->double{ double pen=0;auto b=clean(a);for(int y=0;y<h;y++)for(int x=0;x<w;x++)if(strchr("cdbxmZIJ",b[y][x])){auto d=b;d[y][x]=b[y][x]=='m'?'R':'.';Lv L=parse(d);auto r=solve(L,cap/2);if(r.ok)pen+=7;}return pen;};
   auto cur=m;
   for(auto p:cells)if(cur[p.second][p.first]=='.'&&U()<dens*0.6)cur[p.second][p.first]=fill[rnd(fill.size())];
+  if(getenv("START")){ifstream q(getenv("START"));cur.clear();while(getline(q,l))if(!l.empty())cur.push_back(l);}
   Res r;double cs=eval(cur,r);vector<string> bestm;Res bestr;if(ac>8){string pl=av[8];Lv L=parse(clean(m));set<int> used;int c=L.hero;used.insert(c);vector<Obj>o=L.o;for(char ch:pl){int d=string("UDLR").find(ch);if(d<0||d>3)continue;c+=DD[d];used.insert(c);for(auto&q:o)if(q.c==c&&q.t!='x'){q.c+=DD[d];used.insert(q.c);}}
    for(int k=0;cs<0&&k<400;k++){cur=m;double dd=0.88+0.12*U();for(auto p:cells)if(cur[p.second][p.first]=='.'&&!used.count(p.second*W+p.first)&&U()<dd)cur[p.second][p.first]=fill[rnd(fill.size())];cs=eval(cur,r);}}
   printf("start %.1f %d\n",cs,r.states);fflush(stdout);double best=-1e9;auto t0=chrono::steady_clock::now();int n=0;

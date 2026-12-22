@@ -106,6 +106,7 @@ Res solve(const Lv&L,int cap,bool wantDead=false,string ban=""){
       if(ty=='d')for(int d=0;d<4;d++){char k=L.t[c+DD[d]];if(k=='G'||k=='A'||k=='1'||k=='O')u=true;for(auto&o:L.o)if(o.t=='b')u|=false;}
       if(ty=='b')for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){char k=L.t[c+y*W+x];if(k=='G'||k=='A'||k=='1'||k=='%'||k=='q'||k=='O')u=true;}
       if(ty=='d'){for(int d=0;d<4;d++)if(L.t[c+DD[d]]=='%')u=true;for(auto&o:L.o)if(o.t=='m'&&0)u=true;}
+      {bool cart=false;int nb=0;for(auto&o:L.o){if(o.t=='m')cart=true;if(o.t=='b')nb++;}if(cart&&L.t[c]=='R')u=true;if(nb&&(ty=='d'||(ty=='b'&&nb>1)))u=true;if(ty=='b')for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++)if(L.t[c+y*W+x]=='#')u=true;}
       if(u){v[c]=1;qq.push_back(c);} }
     for(size_t i=0;i<qq.size();i++){int c=qq[i];for(int d=0;d<4;d++){int a=c-DD[d],b=a-DD[d];if(b<0||b>=W*H)continue;if(v[a]||!fl(a)||!(fl(b)||L.t[b]=='S'))continue;v[a]=1;qq.push_back(a);}}
     live[ty]=v; }
