@@ -290,7 +290,7 @@
       ]);
     } else if (early) {
       Sfx.lose();
-      showOverlay('Реликвия внизу!', 'Фитиль поднялся без реликвии.\nБез неё уровень не засчитан.', [
+      showOverlay('Реликвия осталась!', 'Фитиль ушёл без реликвии.\nБез неё уровень не засчитан.', [
         ['Вернуться', doUndo],
         ['Заново', restart],
         testLevel ? ['В редактор', backToEditor] : ['Меню', () => openLevels(Progress.chapterOf(levelIndex))],

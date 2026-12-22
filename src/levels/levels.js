@@ -50,7 +50,7 @@ window.LEVELS = [
   },
   {
     id: "sb-08",
-    name: "Уровень 8",
+    name: "Хрустальный коридор",
     chapter: "Сборник",
     map: [
       "HHHHHHHHHHEHHHHHHHHH",
@@ -72,7 +72,7 @@ window.LEVELS = [
   },
   {
     id: "sb-11",
-    name: "Уровень 11",
+    name: "Лужи",
     chapter: "Сборник",
     map: [
       "HHHHHHHHHHHHHHHHHHHH",
@@ -214,7 +214,7 @@ window.LEVELS = [
   },
   {
     id: "lug-54",
-    name: "Проба: течение",
+    name: "По течению",
     chapter: "Луг",
     section: "tutorial",
     status: "verified",
@@ -238,7 +238,7 @@ window.LEVELS = [
   },
   {
     id: "lug-53",
-    name: "Проба: плотина",
+    name: "Спустить воду",
     chapter: "Луг",
     section: "tutorial",
     status: "verified",
@@ -343,7 +343,7 @@ window.LEVELS = [
   },
   {
     id: "lug-37",
-    name: "Луг 2",
+    name: "Перекрёсток рек",
     chapter: "Луг",
     look: "Луг",
     status: "verified",
@@ -385,7 +385,7 @@ window.LEVELS = [
   },
   {
     id: "sb-10",
-    name: "Уровень 10",
+    name: "Косая речка",
     chapter: "Луг",
     status: "verified",
     solution: "RRDLLLLDDDDDLDDDLDDLRDUUUUULURDRUUUUUDDDRRRDDDRRRDRUUDDDDRRRRRUURRURDDDUULLLUUURRDDRDLULDDDUUUUURUUUUUUDRLLLLLDLLLLRRRRUURDDDRRURDDRDLLDLUUURULLLLLRRRRRDDDDDDDRRDDLLLLLLLDLUUUULLU!",
@@ -426,7 +426,7 @@ window.LEVELS = [
   },
   {
     id: "sb-07",
-    name: "Уровень 7",
+    name: "Длинный залив",
     chapter: "Луг",
     status: "verified",
     solution: "DDRDDDDRRRRRRRRRRURURRDULLDLDDDDRRRUULUDRDDLLLLDDRDDDUURRRUUUUDLLLUUUUDLLLURRDRUUDLLLUUURRLLDLLURRRRRRURLDLLDRRUURDRLDLDULLDLDRRRRRULLULRDLLULDDDDRDLLLULDDRDULLDDRRULULDDRDLLRRUUUUUDRRRUUUUUULLDRURDDDDDRRDDRDULLDLLLDRURDDDDUUURUDRLLURURDDLDRRRLLUUURRRDDDDRDLLRUULLLLUUUUUULRRDDLLLRUULDLDDDDDDDLRUUUUUUURRRDDLLULDDDRDLULDDUUUUUUUURDDDDDRDLULDDDRDLLLRRUUUUUUUULLLDRRUDDUURDDDDDDDRDLLLLLRRRRUUUUUUUUUUURDDDDDDDDRDLULDDRDLLLLLLLLLRRRRRRRRRUUUUUUUUUUUURDDDDDRDLLLDLURULLLULLDLUDRURRDLLULRDULLRRDLULDDDURURRRRRRDDDDDDDLLLLLLLL!",
@@ -469,7 +469,7 @@ window.LEVELS = [
   },
   {
     id: "sb-05",
-    name: "Уровень 5",
+    name: "Три пруда",
     chapter: "Луг",
     status: "verified",
     solution: "UULLLUURURLDLURULDLRLLRRDDDRRRDRRUUUDRDRRUUULRLLRRURRRUUUDDDDDDLLDDRUULURDRUUUUULLLDULDDRDLLLRRURRRDLLLLLLRRRUULRRLDDDUURUUUULULDLDDULLDULULLDDLDDRRULDLURUDDLLDLUUUUDDDRRRUULLRDDLLUUUUDDDDDDDRRRDRRURRLDDRRUUUDRDRRUUULLLRRDRDDLLLULLUDLDLLUUUUURRLDDDLDDDLLURULDLUUUUUUUDDDDDR!",
@@ -652,7 +652,7 @@ window.LEVELS = [
   },
   {
     id: "lug-29",
-    name: "Уровень 1",
+    name: "Четыре угла",
     chapter: "Луг",
     status: "verified",
     solution: "LLDDDDLLLLLLDDRRRRRRRRRRRRRR!",
@@ -847,7 +847,7 @@ window.LEVELS = [
   },
   {
     id: "lug-33",
-    name: "Луг 1",
+    name: "Монетный двор",
     chapter: "Луг",
     status: "verified",
     solution: "DRUURULLLLLLLDDDDDDRRRRRRRUUUURRURRRULDDDRDDLUDDDLDDLLLLLLLLLLLLLLRRRRRRUUULUURDDDDRDLLLLLLRRRRRUUUUURDRDLULDDDLDRRRRRRRRRRULLLLLLLLLUULULLLULLLURUUULDDDDDRDURURDDDLDRRRRRRRRRRRRURDLDRLUUUUUURULLLLLUUUDDLLLLDRRRRRRRRRDRUUULURDRURLRDDDLLLULURRDRUULLULULLLLLLLLLULDRDLLLLRRRRRRRURRRRDLLLLLLLLLLLRRRRRRRRRDDDDD!",
@@ -939,7 +939,7 @@ window.LEVELS = [
   },
   {
     id: "lug-23",
-    name: "Остров монет",
+    name: "Остров сокровищ",
     chapter: "Луг",
     section: "bonus",
     goals: ["exit"],
@@ -1089,7 +1089,7 @@ window.LEVELS = [
   },
   {
     id: "kar-47",
-    name: "Проба: зыбучий песок",
+    name: "Зыбучие пески",
     chapter: "Карьер",
     section: "tutorial",
     sandbox: true,
@@ -1704,7 +1704,7 @@ window.LEVELS = [
   },
   {
     id: "sb-12",
-    name: "Проба: одиночный динамит",
+    name: "Пульт и динамит",
     chapter: "Ночная тюрьма",
     section: "tutorial",
     sandbox: true,
@@ -2380,7 +2380,7 @@ window.LEVELS = [
   },
   {
     id: "sb-06",
-    name: "Уровень 6",
+    name: "Заросший сад",
     chapter: "Мастерская",
     look: "Луг",
     status: "verified",
@@ -2422,7 +2422,7 @@ window.LEVELS = [
   },
   {
     id: "sb-13",
-    name: "Кирпич1",
+    name: "Кирпичный завод",
     chapter: "Мастерская",
     look: "Карьер",
     status: "verified",
@@ -2464,7 +2464,7 @@ window.LEVELS = [
   },
   {
     id: "gla-01",
-    name: "Уровень 1",
+    name: "Под напряжением",
     chapter: "Мастерская",
     look: "Луг",
     status: "verified",

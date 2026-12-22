@@ -642,7 +642,10 @@
           const e = state.tiles[y][x];
           if (e !== 'rope' && e !== 'entrance') continue;
           inCell36(g, ox + x * T, oy + y * T, (gg) => {
-            gg.translate(18, 27 + Math.sin(t * 4) * 3);
+            const turn = e === 'rope' ? 0 : y === state.h - 1 ? Math.PI : x === 0 ? -Math.PI / 2 : x === state.w - 1 ? Math.PI / 2 : 0;
+            gg.translate(18, turn ? 18 : 27);
+            gg.rotate(turn);
+            gg.translate(0, Math.sin(t * 4) * 3);
             gg.beginPath();
             [[0, -14], [12, -1], [5, -1], [5, 9], [-5, 9], [-5, -1], [-12, -1]].forEach(([a, b], i) => gg[i ? 'lineTo' : 'moveTo'](a, b));
             gg.closePath();
