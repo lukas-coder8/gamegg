@@ -461,6 +461,20 @@
     ].filter((t) => t[3]);
   }
 
+  let lastGold = '';
+  function goldLine() {
+    const lines = [
+      'Все сокровища теперь твои!',
+      'И ни одно сокровище не забыто!',
+      'Фитиль обшарил каждый уголок!',
+      'Вот это добыча!',
+      'От Фитиля ничего не спрячешь!',
+      'Карманы полны сокровищ!',
+      state.coinsTotal ? 'Чистая работа, ни монетки не пропало!' : 'Чистая работа, ничего не пропало!',
+    ].filter((l) => l !== lastGold);
+    return (lastGold = lines[Math.floor(Math.random() * lines.length)]);
+  }
+
   const winIcons = {};
   function winIcon(kind) {
     if (winIcons[kind]) return winIcons[kind];
@@ -495,7 +509,7 @@
     const all = list.every((t) => t[2] >= t[3]);
     add(box, 'winHead', winText());
     if (list.length && all) {
-      add(box, 'winAll', state.goals.includes('exit') ? 'Все сокровища теперь твои!' : 'И ни одно сокровище не забыто!');
+      add(box, 'winAll', goldLine());
     } else if (list.length) {
       const grid = add(box, 'winList');
       for (const [kind, name, got, total] of list) {
