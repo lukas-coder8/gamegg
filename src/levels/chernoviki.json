@@ -788,30 +788,6 @@
     ]
   },
   {
-    "id": "lug-24",
-    "name": "Мост из ничего",
-    "chapter": "Луг",
-    "section": "bonus",
-    "need": 32,
-    "map": [
-      "HHHHHHHHHHHHHHHHHHHH",
-      "HYY*YY**YYY*YY***Y*H",
-      "HYHHHHHHHHHHHHHHHHYH",
-      "H*Ho..A......A..$H*H",
-      "HYH..............H*H",
-      "HYHWWWWWWWWWWWWWWHYH",
-      "HYH..AL......LA..HYH",
-      "H*H..............HYH",
-      "H*HWWWWWWWWWWWWWWH*H",
-      "HYH...L....d.L...HYH",
-      "HYHT...dd.G.d..d.HYH",
-      "H*H......H3H.....HYH",
-      "HYHHHH.HHHHHHHHHHH*H",
-      "HY**YY.*YY**YYY*YY*H",
-      "HHHHHHEHHHHHHHHHHHHH"
-    ]
-  },
-  {
     "id": "lug-25",
     "name": "Дамба и течение",
     "chapter": "Луг",
