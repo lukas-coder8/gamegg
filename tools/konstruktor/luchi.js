@@ -1,0 +1,5 @@
+global.window=globalThis;const R=''+require('path').join(__dirname,'../../src/js')+'/';['game','replay'].forEach(f=>require(R+f+'.js'));
+const conv=m=>m.map(r=>r.replace(/\//g,'w').replace(/[><v^]/g,'П').replace(/&/g,'Э').replace(/D/g,'Д').replace(/I/g,'И').replace(/J/g,'Л').replace(/,/g,'.').replace(/C/g,'Ч'));
+const pad=p=>p.replace(/([r*])(?=.)/g,'$1~60');
+module.exports={conv,pad,check:(m,plan)=>Replay.run({id:'t',name:'t',chapter:'Ночная тюрьма',map:conv(m)},pad(plan)),dirs:m=>{const s=Game.createState({id:'t',name:'t',chapter:'Ночная тюрьма',map:conv(m)});const want=[];m.forEach((r,y)=>[...r].forEach((c,x)=>{if('><v^'.includes(c))want.push({'>':'right','<':'left','v':'down','^':'up'}[c]+x+','+y)}));return s.spots.map(p=>p.dir+p.x+','+p.y).join()===want.join()}};
+if(require.main===module){const m=require('fs').readFileSync(process.argv[2],'utf8').trim().split('\n');const o=require('child_process').execFileSync(require('path').join(__dirname,'s'),['4000000'],{input:m.join('\n')+'\n'}).toString().split('\n');console.log(o[0],module.exports.dirs(m),JSON.stringify(module.exports.check(m,o[1])).slice(0,100))}

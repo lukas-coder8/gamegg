@@ -1,0 +1,9 @@
+const {conv,pad}=require('./luchi.js');const fs=require('fs');const D={U:[0,-1,'up'],D:[0,1,'down'],L:[-1,0,'left'],R:[1,0,'right']};
+const cl=s=>({...JSON.parse(JSON.stringify({...s,history:[]})),history:[]});
+module.exports=(f,steps)=>{const m=fs.readFileSync(f,'utf8').trim().split('\n');let s=Game.createState({id:'t',name:'t',chapter:'Ночная тюрьма',map:conv(m)});let plan='';
+ const set=()=>{for(let i=0;i<60;i++){Game.tick(s,.05);Game.resolve(s)}};
+ const mv=c=>{const r=Game.tryMove(s,D[c][2]);if(!r.moved||s.lost)throw Error('ход '+c+' '+s.lostBy+' @'+s.hero.x+','+s.hero.y+' '+plan+JSON.stringify(s.objects.filter(o=>/mir|cr|dy/.test(o.type)).map(o=>[o.type,o.x,o.y])));plan+=c;Game.resolve(s)};
+ const go=(tx,ty)=>{const q=[[s,'']],seen=new Set([s.hero.x+','+s.hero.y]);while(q.length){const[a,p]=q.shift();if(a.hero.x===tx&&a.hero.y===ty){for(const c of p)mv(c);return}for(const c in D){const nx=a.hero.x+D[c][0],ny=a.hero.y+D[c][1],k=nx+','+ny;if(seen.has(k)||Game.objectAt(a,nx,ny))continue;const b=cl(a);if(!Game.tryMove(b,D[c][2]).moved||b.lost)continue;seen.add(k);q.push([b,p+c])}}throw Error('нет пути '+s.hero.x+','+s.hero.y+'→'+tx+','+ty+' '+JSON.stringify(s.objects.filter(o=>/mir|cr|dy/.test(o.type)).map(o=>[o.type,o.x,o.y])))};
+ for(const st of steps){if(typeof st==='string'){for(const c of st){if(c==='c'){Game.place(s);plan+=c}else if(c==='*'){Game.remote(s);plan+=c;set()}else if(c==='!'){plan+=c}}continue}
+  let[x,y,p]=st;if(p==null){go(x,y);continue}for(const run of p.match(/(.)\1*/g)){const d=D[run[0]];go(x-d[0],y-d[1]);for(const c of run)mv(c);x+=d[0]*run.length;y+=d[1]*run.length}}
+ const r=Replay.run({id:'t',name:'t',chapter:'Ночная тюрьма',map:conv(m)},pad(plan));fs.writeFileSync(f+'.plan',plan);console.log(f,r.won,r.freed+'/'+r.total,JSON.stringify(s.objects.filter(o=>/dyn/.test(o.type)).map(o=>[o.x,o.y])),r.lostBy,plan.length,plan)};
