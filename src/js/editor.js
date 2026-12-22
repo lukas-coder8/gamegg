@@ -48,8 +48,8 @@
       ['|', 'Плот', 'Толкни с берега в воду: по течению плывёт, в тихой воде стоит. На него можно столкнуть шашку, ящик, бревно, бочку или глыбу, они поедут вместе. Герою на плот нельзя. Взрыв ломает плот.'],
       ['c', 'Ящик', 'Толкается, в воде тонет. Единственный, кто прожимает плиту.'],
       ['T', 'Ящик ТНТ', 'Один на уровень. Стена; пробел вплотную — взрываются все шашки.'],
-      ['$', 'Монетка', 'Для прохождения на 100 %.'],
-      ['o', 'Кристалл', 'Для прохождения на 100 %.'],
+      ['$', 'Монетка', 'Верхний слой: ложится поверх чего угодно — на воду, предмет, кувшинку. Что стоит в клетке, остаётся. Забрать — встать на эту клетку.'],
+      ['o', 'Кристалл', 'Верхний слой: ложится поверх чего угодно — на воду, предмет, кувшинку. Что стоит в клетке, остаётся. Забрать — встать на эту клетку.'],
       ['x', 'Одиночный динамит', 'Подбирается. C — положить, пробел — взорвать пультом.'],
     ]],
     ['Механики', [
@@ -69,8 +69,8 @@
     ]],
     ['Вода', [
       ['u', 'Кувшинка', 'По ней проходит герой. Шашка и ящик на ней тонут, бревно — мостик.'],
-      ['{', 'Монетка на кувшинке', 'Кувшинка, на ней монетка. Для прохождения на 100 %.'],
-      ['}', 'Кристалл на кувшинке', 'Кувшинка, на ней кристалл. Для прохождения на 100 %.'],
+      null,
+      null,
       ['r', 'Камыш', 'Препятствие в воде.'],
       ['I', 'Течение вверх', 'Вода; бревно в ней сносит по течению до тихой воды.'],
       ['J', 'Течение вправо', 'Вода; бревно в ней сносит по течению до тихой воды.'],
@@ -106,6 +106,7 @@
   const isFriend = (c) => c >= '1' && c <= '9';
   // «Тот же элемент»: любой друг считается одним элементом.
   const GROUND_BRUSH = '.,:=-z+';
+  const TOP_BRUSH = '$o';
   const same = (a, b) => a === b || (isFriend(a) && isFriend(b));
   const IMPORTANT = (c) => c === '@' || c === 'T' || c === 'A' || isFriend(c);
 
@@ -155,7 +156,9 @@
         gr.innerHTML = `<h3>${gname}</h3>`;
         const tiles = document.createElement('div');
         tiles.className = 'edTiles';
-        for (const [ch, title, sub] of items) {
+        for (const it of items) {
+          if (!it) { k++; continue; }
+          const [ch, title, sub] = it;
           const key = gname === 'Старт' ? undefined : KEYS[k++]; // у «Старта» клавиш нет
           INFO[ch] = { title, sub, key };
           const b = document.createElement('button');
@@ -198,17 +201,24 @@
       return this.ground.map((r) => r.join(''));
     }
     snap() {
-      return { m: this.rows(), g: this.groundRows() };
+      return { m: this.rows(), g: this.groundRows(), t: this.top.map((r) => r.join('')) };
     }
-    load(rows, ground) {
+    packed() {
+      return Game.joinTop(this.rows(), this.top.map((r) => r.join('')));
+    }
+    load(rows, ground, top) {
       if (rows && rows.m) {
         ground = rows.g;
+        top = rows.t;
         rows = rows.m;
       }
-      const sp = Game.splitGround(rows, ground);
+      const sp = Game.splitGround(rows, ground, top);
+      const st = Game.splitTop(sp.map, top);
+      sp.map = st.map;
       const w = Math.max(...rows.map((r) => r.length));
       this.map = sp.map.map((r) => Array.from({ length: w }, (_, x) => r[x] || '.'));
       this.ground = this.map.map((r, y) => r.map((_, x) => (sp.ground && GROUND_BRUSH.includes(sp.ground[y][x]) ? sp.ground[y][x] : '.')));
+      this.top = this.map.map((r, y) => r.map((_, x) => st.top[y][x] || '.'));
       if (sp.ground) this.map.forEach((r, y) => r.forEach((c, x) => {
         if (c === 'z' || c === '+') {
           this.ground[y][x] = c;
@@ -223,6 +233,7 @@
       );
     }
     remember() {
+      this.wiped = new Set();
       this.undoStack.push(this.snap());
       if (this.undoStack.length > 200) this.undoStack.shift();
       this.redoStack.length = 0;
@@ -246,8 +257,18 @@
 
     put(x, y, ch) {
       if (ch === '~') {
+        const cell = x + ',' + y;
+        if (this.wiped.has(cell)) return;
+        this.wiped.add(cell);
+        if (this.top[y][x] !== '.') return this.put(x, y, '-top');
         if (this.map[y][x] !== '.') return this.put(x, y, '!');
         return this.put(x, y, ';');
+      }
+      if (ch === '-top' || TOP_BRUSH.includes(ch)) {
+        const v = ch === '-top' ? '.' : ch;
+        if (this.top[y][x] === v) return;
+        this.top[y][x] = v;
+        return this.changed();
       }
       if (ch === '!') ch = '.';
       else if (GROUND_BRUSH.includes(ch) || ch === ';') {
@@ -266,7 +287,20 @@
     }
 
     fill(x, y, ch) {
-      if (ch === '~') ch = this.map[y][x] === '.' ? ';' : '!';
+      if (ch === '~') ch = this.top[y][x] !== '.' ? '-top' : this.map[y][x] === '.' ? ';' : '!';
+      if (ch === '-top' || TOP_BRUSH.includes(ch)) {
+        const v = ch === '-top' ? '.' : ch;
+        const from = this.map[y][x], tf = this.top[y][x];
+        if (tf === v) return;
+        const st = [[x, y]];
+        while (st.length) {
+          const [a, b] = st.pop();
+          if (a < 0 || b < 0 || a >= this.w || b >= this.h || this.top[b][a] !== tf || (tf === '.' && this.map[b][a] !== from)) continue;
+          this.top[b][a] = v;
+          st.push([a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]);
+        }
+        return this.changed();
+      }
       if (ch === '!') ch = '.';
       else if (GROUND_BRUSH.includes(ch) || ch === ';') {
         const v = ch === ';' ? '.' : ch;
@@ -314,7 +348,7 @@
       }
       this.remember();
       const W = this.w;
-      for (const m of [this.map, this.ground]) {
+      for (const m of [this.map, this.ground, this.top]) {
         if (side === 'top') delta > 0 ? m.unshift(Array(W).fill('.')) : m.shift();
         if (side === 'bottom') delta > 0 ? m.push(Array(W).fill('.')) : m.pop();
         if (side === 'left') for (const r of m) delta > 0 ? r.unshift('.') : r.shift();
@@ -338,6 +372,7 @@
       const cut = (m) => Array.from({ length: h }, (_, y) => Array.from({ length: w }, (_, x) => (m[y] && m[y][x]) || '.'));
       this.map = cut(this.map);
       this.ground = cut(this.ground);
+      this.top = cut(this.top);
       this.changed(true);
     }
 
@@ -392,6 +427,10 @@
         const g = this.board.getContext('2d');
         g.clearRect(0, 0, this.board.width, this.board.height);
         Terrain.render(this.board, this.rows(), { draw, chapter: this.lookName(), ground: this.groundRows() });
+        this.top.forEach((r, y) => r.forEach((c, x) => {
+          if (c === '$') Terrain.drawCoin(g, x * S, y * S);
+          else if (c === 'o') Terrain.drawGem(g, x * S, y * S);
+        }));
         this.dirty = false;
         this.check();
         this.status();
@@ -449,6 +488,8 @@
         if (this.tool === 'erase') ch = '~';
         else if (GROUND_BRUSH.includes(ch)) {
           if (ch !== '.' && this.ground[c.y][c.x] === ch) ch = ';';
+        } else if (TOP_BRUSH.includes(ch)) {
+          if (this.top[c.y][c.x] === ch) ch = '-top';
         } else if (same(this.map[c.y][c.x], this.brush)) ch = '!';
         this.remember();
         if (this.tool === 'fill') {
@@ -607,8 +648,10 @@
     level() {
       const dev = this.isDevChapter();
       const section = dev ? 'main' : $('edSection').value;
-      const lv = { name: $('edName').value.trim() || 'Без названия', chapter: $('edChapter').value, map: this.rows() };
-      if (!Game.isClassic(this.rows())) lv.ground = this.groundRows();
+      const { map, top } = this.packed();
+      const lv = { name: $('edName').value.trim() || 'Без названия', chapter: $('edChapter').value, map };
+      if (!Game.isClassic(map, top)) lv.ground = this.groundRows();
+      if (top) lv.top = top;
       if (this.levelId) lv.id = this.levelId;
       if (section !== 'main') lv.section = section;
       if (section === 'tutorial' && $('edSandbox').checked) lv.sandbox = true;
@@ -621,7 +664,8 @@
     }
 
     sigNow() {
-      return JSON.stringify([this.rows(), this.groundRows(), this.goals.length ? this.goals : ['rescue'], $('edLook').value]);
+      const p = this.packed();
+      return JSON.stringify([p.map, p.top, this.groundRows(), this.goals.length ? this.goals : ['rescue'], $('edLook').value]);
     }
 
     verifiedNow() {
@@ -780,6 +824,7 @@
     check() {
       const cnt = {};
       for (const row of this.map) for (const c of row) cnt[c] = (cnt[c] || 0) + 1;
+      for (const row of this.top) for (const c of row) if (c !== '.') cnt[c] = (cnt[c] || 0) + 1;
       const n = (c) => cnt[c] || 0;
       let pens = 0;
       for (let i = 1; i <= 9; i++) pens += n(String(i));
@@ -808,7 +853,7 @@
       add(pens > 0, pens <= n('G') + n('j'), 'Решётки у загонов', `${n('G') + n('j')}/${pens}`);
       add(cages > 0, n('d') + n('x') >= cages, 'Шашек на все решётки', `${n('d') + n('x')}/${cages}`);
       add(cages > 0, reach === cages, 'Подход к решёткам', `${reach}/${cages}`);
-      add(goals.includes('collect'), n('$') + n('o') + n('{') + n('}') > 0, 'Есть что собирать', n('$') + n('o') + n('{') + n('}'));
+      add(goals.includes('collect'), n('$') + n('o') > 0, 'Есть что собирать', n('$') + n('o'));
       add(n('U') > 0, n('P') > 0, 'Красные ворота — есть красная плита', n('P'));
       add(n('V') > 0, n('Q') > 0, 'Синие ворота — есть синяя плита', n('Q'));
       for (const [w, pl, sign] of [['C', 'p', '⚡'], ['(', ')', '◆'], ['[', ']', '▲']]) {
@@ -824,8 +869,8 @@
         }
         add(true, onRails === n('m'), 'Вагонетка на рельсах', `${onRails}/${n('m')}`);
       }
-      add(n('$') + n('{') > 0, null, 'Монетки', n('$') + n('{'));
-      add(n('o') + n('}') > 0, null, 'Кристаллы', n('o') + n('}'));
+      add(n('$') > 0, null, 'Монетки', n('$'));
+      add(n('o') > 0, null, 'Кристаллы', n('o'));
       // Пока только подсказка: ни на что не влияет.
       $('edChecks').innerHTML = rows
         .map(([ok, t, v, ico]) =>
@@ -1190,7 +1235,7 @@
       $('edName').value = lv.name;
       $('edChapter').value = CHAPTERS.some((c) => c.name === lv.chapter) ? lv.chapter : CHAPTERS[0].name;
       this.setMeta(lv);
-      this.load(lv.map, lv.ground);
+      this.load(lv.map, lv.ground, lv.top);
       this.closeLists();
       this.stampVerified();
       this.markSaved();
@@ -1537,7 +1582,7 @@
       this.solved = { plan: res.plan, sig: this.sigNow() };
       $('edSvText').textContent =
         `Решено! Считал ${secs(ms)}.\n` +
-        `Решение: ${d.moves} шагов, из них ${d.pushes} ${Game.isClassic(st.def.map) ? 'толчков' : 'ходов с последствиями'}.\n` +
+        `Решение: ${d.moves} шагов, из них ${d.pushes} ${Game.isClassic(st.def.map, st.def.top) ? 'толчков' : 'ходов с последствиями'}.\n` +
         `Перебрано состояний: ${d.states.toLocaleString('ru')}.\n` +
         `Сложность: ${d.score}/10 (механики: ${d.mechanics.join(', ') || '—'}).` + warn;
       $('edSvUse').hidden = false;

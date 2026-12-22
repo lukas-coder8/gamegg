@@ -141,17 +141,37 @@
   const CHAIN_TIME = 0.25; // через сколько взрывается динамит, задетый соседним взрывом
 
   const isDigit = (ch) => ch >= '1' && ch <= '9';
-  const isClassic = (rows) => {
+  const isClassic = (rows, top) => {
+    if (top && /[$o]/.test(top.join(''))) return false;
     const all = rows.join('');
     return /[#%]/.test(all) && !/[^ .#%cd@T1-9]/.test(all);
   };
 
   const GROUND_LEGACY = ',123456789fGX';
   const GROUNDS = '.,:=-z+';
-  function splitGround(map, ground) {
+  function splitTop(map, top) {
+    const t = map.map((r, y) => Array.from(String(r), (c, x) => {
+      const k = ((top && top[y]) || '')[x];
+      if (k === '$' || k === 'o') return k;
+      return c === '$' || c === '{' ? '$' : c === 'o' || c === '}' ? 'o' : '.';
+    }).join(''));
+    return { map: map.map((r) => String(r).replace(/[$o]/g, '.').replace(/[{}]/g, 'u')), top: t };
+  }
+  function joinTop(map, top) {
+    const rest = top.map((r) => Array.from(r));
+    const m = map.map((r, y) => Array.from(r, (c, x) => {
+      const k = rest[y][x];
+      if (k === '.' || (c !== '.' && c !== 'u')) return c;
+      rest[y][x] = '.';
+      return c === '.' ? k : k === '$' ? '{' : '}';
+    }).join(''));
+    const t = rest.map((r) => r.join(''));
+    return { map: m, top: /[$o]/.test(t.join('')) ? t : null };
+  }
+  function splitGround(map, ground, top) {
     const rows = map.map(String);
     const w = Math.max(...rows.map((r) => r.length));
-    if (isClassic(rows)) return { map: rows, ground: null };
+    if (isClassic(rows, top)) return { map: rows, ground: null };
     const g = rows.map((r, y) => Array.from({ length: w }, (_, x) => {
       if (ground && ground[y] && GROUNDS.includes(ground[y][x])) return ground[y][x];
       return !ground && GROUND_LEGACY.includes(r[x] || '') ? ',' : '.';
@@ -173,7 +193,7 @@
   }
 
   function createState(def) {
-    const split = splitGround(def.map, def.ground);
+    const split = splitGround(def.map, def.ground, def.top);
     const rows = split.map;
     const ground = split.ground;
     const grassAt = (x, y) => !!ground && (ground[y] || '')[x] === ',';
@@ -181,7 +201,7 @@
     const w = Math.max(...rows.map((r) => r.length));
     const all = rows.join('');
     // Старые уровни — с каменными стенами; всё остальное — новый вид.
-    const classic = isClassic(rows);
+    const classic = isClassic(rows, def.top);
     const tiles = [];
     const objects = [];
     const items = [];
@@ -244,6 +264,11 @@
         row.push(tile);
       }
       tiles.push(row);
+    }
+
+    if (def.top) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const c = (def.top[y] || '')[x];
+      if ((c === '$' || c === 'o') && !items.some((i) => i.x === x && i.y === y && i.type !== 'stick')) items.push({ id: nextId++, type: c === '$' ? 'coin' : 'gem', x, y });
     }
 
     // Загон друга: клетки с друзьями и трава вокруг него, ограниченные стенами.
@@ -517,8 +542,7 @@
     if (tileAt(s, nx, ny) === 'pool') lose(s, 'drown', res);
     if (tileAt(s, nx, ny) === 'lava') lose(s, 'lava', res);
     checkShock(s, res);
-    const item = s.items.find((i) => i.x === nx && i.y === ny);
-    if (item) {
+    for (const item of s.items.filter((i) => i.x === nx && i.y === ny)) {
       s.items = s.items.filter((i) => i !== item);
       if (item.type === 'coin') s.coins++;
       else if (item.type === 'stick') s.sticks++;
@@ -1086,6 +1110,8 @@
     WIRE_KIND,
     PLATE_COLOR,
     splitGround,
+    splitTop,
+    joinTop,
     GROUNDS,
     tileAt,
     objectAt,

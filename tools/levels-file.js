@@ -19,6 +19,7 @@ function normalize(lv) {
   if (lv.status === 'verified' && typeof lv.solution === 'string' && lv.solution) o.status = 'verified';
   if (typeof lv.solution === 'string' && lv.solution) o.solution = lv.solution;
   if (Array.isArray(lv.ground) && lv.ground.length) o.ground = lv.ground.map(String);
+  if (Array.isArray(lv.top) && lv.top.length) o.top = lv.top.map(String);
   o.map = lv.map.map(String);
   return o;
 }
@@ -61,10 +62,11 @@ function fields(lv, pad, mapIndent, mapEnd, join) {
   const lines = [];
   const grid = (k) => `${pad}${join ? q(k) : k}: [\n` + o[k].map((r) => `${mapIndent}${q(r)}`).join(',\n') + (join ? '' : ',') + `\n${mapEnd}]`;
   for (const k of Object.keys(o)) {
-    if (k === 'map' || k === 'ground') continue;
+    if (k === 'map' || k === 'ground' || k === 'top') continue;
     lines.push(`${pad}${join ? q(k) : k}: ${q(o[k])}`);
   }
   if (o.ground) lines.push(grid('ground'));
+  if (o.top) lines.push(grid('top'));
   lines.push(grid('map'));
   return lines;
 }

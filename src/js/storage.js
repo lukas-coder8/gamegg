@@ -102,6 +102,7 @@
     if (lv.status === 'verified' && typeof lv.solution === 'string' && lv.solution) o.status = 'verified';
     if (typeof lv.solution === 'string' && lv.solution) o.solution = lv.solution;
     if (Array.isArray(lv.ground) && lv.ground.length) o.ground = lv.ground.map(String);
+    if (Array.isArray(lv.top) && lv.top.length) o.top = lv.top.map(String);
     o.map = lv.map.map(String);
     return o;
   }

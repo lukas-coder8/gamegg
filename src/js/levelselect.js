@@ -1,6 +1,6 @@
 (function () {
   const PAGE = 27;
-  const gemsIn = (i) => ((LEVELS[i].map || []).join('').match(/o/g) || []).length;
+  const gemsIn = (i) => ((LEVELS[i].map || []).concat(LEVELS[i].top || []).join('').match(/[o}]/g) || []).length;
 
   class LevelSelect {
     constructor(onPick, onEdit) {

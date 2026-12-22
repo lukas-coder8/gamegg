@@ -80,7 +80,7 @@ LEVELS.forEach((def, i) => {
   const rp = replay(def, r.plan);
   if (!rp.won) failed++;
   console.log(
-    `${rp.won ? '✓' : '✗'} ${i + 1}. ${def.name}: ${r.pushes} ${Game.isClassic(def.map) ? 'толчков' : 'ходов'}, ${r.moves} шагов (${sec} с)` +
+    `${rp.won ? '✓' : '✗'} ${i + 1}. ${def.name}: ${r.pushes} ${Game.isClassic(def.map, def.top) ? 'толчков' : 'ходов'}, ${r.moves} шагов (${sec} с)` +
       (rp.won ? '' : ' — движок не засчитал победу!') + warn
   );
   console.log(`     решение: ${r.plan}`);

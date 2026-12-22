@@ -527,7 +527,7 @@ function* solveNew(def, limit, opts) {
 
   function* run(def, opts = {}) {
     const g = G();
-    const classic = g.isClassic(def.map);
+    const classic = g.isClassic(def.map, def.top);
     const limit = opts.limit ?? (classic ? 4000000 : 300000);
     const r = yield* classic ? solveClassic(def, limit) : solveNew(def, limit, opts);
     if (opts.memory && !r.ok && /не досчитал/.test(r.reason)) r.reason = 'не хватило памяти — не досчитал';
@@ -549,7 +549,7 @@ function* solveNew(def, limit, opts) {
     return { score, moves: r.moves, pushes: r.pushes, states: r.states, mechanics };
   }
 
-  const APP_LIMITS = (def) => ({ limit: G().isClassic(def.map) ? 2000000 : 150000, memory: true });
+  const APP_LIMITS = (def) => ({ limit: G().isClassic(def.map, def.top) ? 2000000 : 150000, memory: true });
 
   const api = { run, solve, difficulty, APP_LIMITS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

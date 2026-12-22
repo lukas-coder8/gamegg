@@ -318,9 +318,10 @@
         this.drawMechanics(g, state, ox, oy);
         // монетки и кристаллы лежат на земле и чуть покачиваются
         for (const it of state.items) {
+          if (it.type !== 'stick') continue;
           const bob = Math.sin(this.time * 3 + it.x + it.y) * 1.5;
           inCell36(g, ox + it.x * T, oy + it.y * T + bob, (gg) =>
-            it.type === 'coin' ? Terrain.drawCoin(gg, 0, 0) : it.type === 'stick' ? Terrain.drawStick(gg, 0, 0, false, 0) : Terrain.drawGem(gg, 0, 0)
+            Terrain.drawStick(gg, 0, 0, false, 0)
           );
         }
       }
@@ -331,14 +332,24 @@
       for (const e of this.effects) {
         if (e.kind === 'freed') items.push({ o: e, p: e });
       }
-      items.sort((a, b) => (a.p.y - b.p.y) || ((b.o.type === 'raft') - (a.o.type === 'raft')));
+      for (const it of state.items) if (it.type !== 'stick') items.push({ o: it, p: it, top: 1 });
+      items.sort((a, b) => (a.p.y - b.p.y) || ((a.top || 0) - (b.top || 0)) || ((b.o.type === 'raft') - (a.o.type === 'raft')));
 
       for (const { o, p } of items) {
-        const px = Math.round(ox + p.x * T);
+        const cellX = Math.round(p.x), cellY = Math.round(p.y);
+        const logShift = o.type !== 'hero' && o.type !== 'log' && Game.tileAt(state, cellX, cellY) === 'bridge'
+          ? Terrain.hedgeNudge((a, b) => (Game.tileAt(state, a, b) === 'hedge' ? 'H' : ''), cellX, cellY) * Math.max(0, 1 - Math.abs(p.x - cellX) * 2) : 0;
+        const px = Math.round(ox + p.x * T + (logShift * T) / 36);
         const rideBob = o.ride != null ? Math.round(T * 0.12 - Math.sin(this.time * 3 + o.ride) * 1.5) : 0;
         const py = Math.round(oy + p.y * T) - rideBob;
         if (o.kind === 'freed') {
           this.drawFreed(g, px, py, o);
+          continue;
+        }
+        if (o.type === 'coin' || o.type === 'gem') {
+          const bob = Math.sin(this.time * 3 + o.x + o.y) * 1.5;
+          const under = Game.objectAt(state, o.x, o.y);
+          inCell36(g, px, py + bob - (under ? 6 : 0), (gg) => (o.type === 'coin' ? Terrain.drawCoin(gg, 0, 0) : Terrain.drawGem(gg, 0, 0)));
           continue;
         }
         if (o.type === 'raft') {
