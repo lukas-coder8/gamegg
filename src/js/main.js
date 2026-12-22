@@ -154,6 +154,7 @@
 
   function begin(s) {
     state = s;
+    undoLeft = UNDO_MAX;
     platesKey = null;
     wiresKey = null;
     eyesKey = null;
@@ -205,6 +206,7 @@
     $('sticks').textContent = `${state.sticks}`;
     $('btnSound').textContent = soundLabel();
     refreshHint();
+    refreshUndo();
     refreshLight();
     menu.refreshSound();
   }
@@ -596,10 +598,23 @@
     holdHint(false);
   });
 
+  const UNDO_MAX = 20;
+  let undoLeft = UNDO_MAX;
+
+  function refreshUndo() {
+    $('btnUndo').lastChild.textContent = Progress.dev ? 'Отмена' : `Отмена ${undoLeft}`;
+    $('btnUndo').style.filter = Progress.dev || undoLeft ? '' : 'brightness(0.55)';
+  }
+
   function doUndo() {
     if (screen !== 'game') return;
+    if (!Progress.dev && undoLeft <= 0) {
+      Sfx.bump();
+      return;
+    }
     const steps = Game.undo(state);
     if (steps) {
+      undoLeft = Math.max(0, undoLeft - 1);
       for (let i = 0; i < steps; i++) rec.undo(Game.hasLitDynamite(state));
       platesKey = null;
       wiresKey = null;
@@ -621,7 +636,12 @@
   function act(action) {
     const litBefore = state.lamps.filter((l) => !l.big && l.left > 0).length;
     const glowBefore = state.glow;
+    const saved = state.history[state.history.length - 1];
     doAct(action);
+    if (state.history.length && state.history[state.history.length - 1] !== saved && undoLeft < UNDO_MAX) {
+      undoLeft++;
+      refreshUndo();
+    }
     if (glowBefore === 1 && !state.glow && !state.lost) Sfx.lampOut();
     if (state.lamps.filter((l) => !l.big && l.left > 0).length < litBefore) Sfx.lampOut();
   }
