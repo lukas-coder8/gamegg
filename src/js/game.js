@@ -476,6 +476,7 @@
         lamps: s.lamps,
         sticks: s.sticks,
         placed: s.placed,
+        logAxis: s.logAxis || {},
       })
     );
     if (s.history.length > 500) s.history.shift();
@@ -529,6 +530,7 @@
 
   // Предмет закатился на клетку; в воде бревно станет мостиком, остальное утонет (в settle).
   function pushInto(s, obj, x, y) {
+    if (obj.type === 'log') obj.axis = x === obj.x ? 'v' : 'h';
     const raft = obj.type !== 'raft' ? freeRaft(s, x, y) : null;
     if (obj.type === 'raft') {
       const from = { x: obj.x, y: obj.y };
@@ -672,6 +674,7 @@
           if (objectAt(s, nx, ny) || !WATERY[tileAt(s, nx, ny)]) return true;
           r.x = nx;
           r.y = ny;
+          delete r.axis;
           if (r.type === 'raft') moveRiders(s, r);
           if (!CURRENTS[tileAt(s, nx, ny)]) {
             r.floating = false;
@@ -753,6 +756,7 @@
         o.floating = true;
       } else if (o.type === 'log') {
         s.tiles[o.y][o.x] = 'bridge';
+        s.logAxis = { ...s.logAxis, [o.x + ',' + o.y]: o.axis };
         ev.bridges.push({ x: o.x, y: o.y });
       } else {
         ev.sank.push({ x: o.x, y: o.y, type: o.type, sand: tileAt(s, o.x, o.y) === 'sand' });
