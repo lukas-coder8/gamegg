@@ -43,7 +43,7 @@
       this.breaks.clear();
       this.sinkStart = null;
       this.doors = new Map();
-      this.buried = new Set();
+      this.buried = new Set((state.items || []).filter((i) => i.type !== 'stick' && (Game.coversItem(Game.tileAt(state, i.x, i.y)) || state.objects.some((o) => o.type !== 'cart' && o.x === i.x && o.y === i.y))).map((i) => i.id));
       this.introT = state.entrance && !state.moves ? this.time : null;
       this.intro = state.entrance;
     }
@@ -342,7 +342,7 @@
         const nearCell = (p, it) => Math.max(Math.abs(p.x - it.x), Math.abs(p.y - it.y)) < 0.3;
         const hidden = (it) => Game.coversItem(Game.tileAt(state, it.x, it.y)) || state.objects.some((o) => nearCell(this.pos.get(o.id) || o, it));
         for (const it of state.items) {
-          if (hidden(it)) { this.buried.add(it.id); continue; }
+          if (hidden(it)) continue;
           if (this.buried.delete(it.id)) this.uncovered(it);
           this.drawItem(g, state, it, ox, oy);
         }
