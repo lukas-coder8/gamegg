@@ -5,4 +5,7 @@ dist/
 .claude/settings.local.json
 # ключ разработчика (у каждого свой, на каждом устройстве)
 dev-key.json
+gamegg-dev-key.json
 build-info.json
+# личные заметки владельцев, на GitHub не уходят
+*.lichnoe.md
