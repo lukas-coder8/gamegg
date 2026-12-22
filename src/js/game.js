@@ -135,6 +135,7 @@
   const FUSED = { dynamite: true, barrel: true, single: true };
   const REMOTE_DELAY = 0.55;
   const LANTERN_MOVES = 10;
+  const POTION_MOVES = 10;
   const SPOT_TURN = ['down', 'left', 'up', 'right'];
   const PLATE_COLOR = { plate: 'red', plateB: 'blue', plateY: 'bolt', plateY2: 'diamond', plateY3: 'tri' };
   const WIRE_KIND = { wire: 'bolt', wire2: 'diamond', wire3: 'tri' };
@@ -273,6 +274,7 @@
             items.push({ id: nextId++, type: ch === '{' ? 'coin' : 'gem', x, y });
           }
           else if (ch === 'x' && !classic) items.push({ id: nextId++, type: 'stick', x, y });
+          else if (ch === 'Б' && !classic) items.push({ id: nextId++, type: 'potion', x, y });
           else if (ch === 'q' && !classic) {
             tile = 'water';
             for (const d of Object.values(DIRS)) {
@@ -465,6 +467,7 @@
       lost: false,
       lostBy: null,
       sandSteps: 0,
+      glow: 0,
       turn: 0,
       sticks: 0,
       placed: [],
@@ -582,6 +585,7 @@
         lost: s.lost,
         lostBy: s.lostBy,
         sandSteps: s.sandSteps,
+        glow: s.glow,
         turn: s.turn,
         lamps: s.lamps,
         sticks: s.sticks,
@@ -635,6 +639,7 @@
       s.items = s.items.filter((i) => i !== item);
       if (item.type === 'coin') s.coins++;
       else if (item.type === 'stick') s.sticks++;
+      else if (item.type === 'potion') s.glow = POTION_MOVES + 1;
       else if (LOOT.includes(item.type)) s.loot = { ...s.loot, [item.type]: s.loot[item.type] + 1 };
       else s.gems++;
       (res.collected = res.collected || []).push(item);
@@ -776,6 +781,7 @@
 
   function afterTurn(s, res) {
     s.turn++;
+    if (s.glow > 0) s.glow--;
     for (const l of s.lamps) if (!l.big && l.left > 0) l.left--;
     for (const sp of s.spots) {
       if (beam(s, sp).some(([x, y]) => x === s.hero.x && y === s.hero.y)) {
@@ -801,8 +807,9 @@
     const lamps = litLamps(s);
     const cells = new Set(s.spots.flatMap((sp) => beam(s, sp).map(([x, y]) => x + ',' + y)));
     for (const o of guards) {
-      if (!cells.has(o.x + ',' + o.y) && !lamps.some((l) => lampLights(l, o.x, o.y))) continue;
-      o.awake = true;
+      const glow = s.glow > 0 && lampLights(s.hero, o.x, o.y);
+      if (!glow && !cells.has(o.x + ',' + o.y) && !lamps.some((l) => lampLights(l, o.x, o.y))) continue;
+      o.awake = glow ? 'glow' : 'lamp';
       lose(s, 'guard', res);
     }
   }

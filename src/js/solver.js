@@ -4,7 +4,7 @@
   const MECH = {
     'шашки и ТНТ': /[dT]/, 'одиночный динамит': /x/, 'ящики': /c/, 'сук': /K/, 'стрелки': /[\^>v<]/, 'плиты и ворота': /[PQUV]/,
     'кувшинки': /u/, 'течение и брёвна': /[IJMNq]/, 'плотина': /D/, 'омут': /h/, 'зыбучий песок': /S/, 'вагонетка': /[Rm]/,
-    'осыпь': /O/, 'бочка': /b/, 'фонари': /[iF]/, 'прожектор': /[ZП]/, 'зеркала и световой замок': /[ИЛЭ]/, 'сторож': /Ш/, 'тюремная стена': /[wen]/, 'ток': /[C(\[p)\]]/, 'лава': /l/, 'глыбы': /&/,
+    'осыпь': /O/, 'бочка': /b/, 'фонари': /[iF]/, 'прожектор': /[ZП]/, 'зеркала и световой замок': /[ИЛЭ]/, 'сторож': /Ш/, 'зелье': /Б/, 'тюремная стена': /[wen]/, 'ток': /[C(\[p)\]]/, 'лава': /l/, 'глыбы': /&/,
   };
 
 // Очередь с приоритетом (двоичная куча): достаёт состояние с наименьшей оценкой.
@@ -286,14 +286,13 @@ function* solveNew(def, limit, opts) {
   };
   const key = (s, r) => {
     const objs = s.objects.filter((o) => o.type !== 'cage' && o.type !== 'detonator')
-      
       .map((o) => (o.type === 'mirror' ? o.face : o.type[0]) + o.x + ',' + o.y).sort().join(';');
     const tiles = [];
     for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) {
       const t = s.tiles[y][x];
       if (t !== s0.tiles[y][x]) tiles.push(t[0] + x + ',' + y);
     }
-    return Math.min(...r.keys()) + '|' + s.sticks + '|' + s.placed.join(',') + '|' + s.items.length + '|' + objs + '|' + tiles.join(';') + (s.spots.some((p) => !p.dir) ? '|' + (s.turn % 4) : '') + (s.sandSteps ? '|s' : '') + (Object.keys(s.cracks).length ? '|k' + JSON.stringify(s.cracks) + s.objects.map((o) => o.hits || '').join('') : '');
+    return Math.min(...r.keys()) + '|' + s.sticks + '|' + s.placed.join(',') + '|' + s.items.length + '|' + objs + '|' + tiles.join(';') + (s.spots.some((p) => !p.dir) ? '|' + (s.turn % 4) : '') + (s.objects.some((o) => o.type === 'guard') ? '|g' + s.glow + ',' + s.lamps.map((l) => l.left || 0).join(',') : '') + (s.sandSteps ? '|s' : '') + (Object.keys(s.cracks).length ? '|k' + JSON.stringify(s.cracks) + s.objects.map((o) => o.hits || '').join('') : '');
   };
   const det = s0.objects.find((o) => o.type === 'detonator') || { x: -9, y: -9 };
   // Встать вплотную к ТНТ, нажать пробел и досмотреть все взрывы.

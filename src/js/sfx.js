@@ -178,6 +178,10 @@
       tone({ freq: 180, to: 90, dur: 0.15, type: 'square', vol: 0.25 });
       noiseBurst({ dur: 0.08, from: 2500, to: 1000, type: 'bandpass', vol: 0.6, q: 4 });
     },
+    gulp() {
+      for (let i = 0; i < 3; i++) tone({ freq: 180 + i * 40, to: 420 + i * 60, dur: 0.09, type: 'sine', vol: 0.4, delay: i * 0.12 });
+      tone({ freq: 700, to: 1500, dur: 0.35, type: 'triangle', vol: 0.12, delay: 0.38 });
+    },
     dieGuard() {
       noiseBurst({ dur: 0.25, from: 500, to: 1400, type: 'bandpass', vol: 0.7, q: 2 });
       tone({ freq: 330, to: 660, dur: 0.16, type: 'sawtooth', vol: 0.16, delay: 0.2 });

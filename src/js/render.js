@@ -46,6 +46,7 @@
       this.doors = new Map();
       this.buried = new Set((state.items || []).filter((i) => i.type !== 'stick' && (Game.coversItem(Game.tileAt(state, i.x, i.y)) || state.objects.some((o) => o.type !== 'cart' && o.x === i.x && o.y === i.y))).map((i) => i.id));
       this.torch = null;
+      this.glowK = state.glow > 0 ? 1 : 0;
       this.introT = state.entrance && !state.moves ? this.time : null;
       this.intro = state.entrance;
     }
@@ -201,7 +202,7 @@
     }
 
     collected(item) {
-      if (item.type !== 'stick') this.effects.push({ kind: 'took', item, x: item.x, y: item.y, t: -0.18, life: 0.6 });
+      if (item.type !== 'stick' && item.type !== 'potion') this.effects.push({ kind: 'took', item, x: item.x, y: item.y, t: -0.18, life: 0.6 });
       for (let i = 0; i < 5; i++) {
         this.effects.push({
           kind: 'star',
@@ -218,6 +219,7 @@
     drawItem(g, state, it, ox, oy) {
       const tile = Game.tileAt(state, it.x, it.y);
       const px = ox + it.x * T, py = oy + it.y * T;
+      if (it.type === 'potion') return inCell36(g, px, py, (gg) => Terrain.drawPotion(gg, 0, 0, this.time));
       if (it.type === 'stick') {
         const bob = Math.sin(this.time * 3 + it.x + it.y) * 1.5;
         return inCell36(g, px, py + bob, (gg) => Terrain.drawStick(gg, 0, 0, false, 0));
@@ -300,6 +302,7 @@
       const face = Game.DIRS[state.hero.dir] || { x: 0, y: 1 };
       if (!this.torch) this.torch = { x: face.x, y: face.y };
       const turn = Math.min(1, dt * 14);
+      this.glowK += ((state.glow > 0 ? 1 : 0) - this.glowK) * Math.min(1, dt * 7);
       this.torch.x += (face.x - this.torch.x) * turn;
       this.torch.y += (face.y - this.torch.y) * turn;
       this.walkPhase = heroMoving ? this.walkPhase + dt * 13 : 0;
@@ -576,6 +579,11 @@
         hole(hx + f.x * T, hy + f.y * T, T * (wide ? 1.35 : 1) * fl, 1, 0.5);
         hole(hx + f.x * T * 1.5, hy + f.y * T * 1.5, T * (wide ? 2.7 : 2) * fl, wide ? 0.5 : 0.35, 0.2);
       }
+      if (this.glowK > 0.02) {
+        const weak = state.glow > 0 && state.glow <= 3 ? 0.6 + Math.random() * 0.3 : 1;
+        hole(hx, hy, T * 3.3 * this.glowK, weak * this.glowK, 0.45);
+      }
+      for (const it of state.items) if (it.type === 'potion') hole(ox + it.x * T + T / 2, oy + it.y * T + T / 2, T * 0.75, 0.75);
       for (const l of Game.litLamps(state)) {
         const flick = !l.big && l.left <= 3 ? 0.5 + Math.random() * 0.4 : 1;
         hole(ox + l.x * T + T / 2, oy + l.y * T + T / 2, T * 2.1, flick, 0.72);
@@ -643,6 +651,16 @@
           gg.globalAlpha = lit.has(e.x + ',' + e.y) ? 1 : 0.55;
           Terrain.drawEye(gg, 0, 0, lit.has(e.x + ',' + e.y));
         });
+      }
+      if (state.glow > 0) {
+        const p = this.pos.get('hero') || state.hero;
+        const x = ox + p.x * T + T / 2, y = oy + p.y * T + T / 2;
+        const gr = g.createRadialGradient(x, y, T * 0.2, x, y, T * 1.5);
+        gr.addColorStop(0, `rgba(110,255,180,${0.3 + Math.sin(t * 5) * 0.05})`);
+        gr.addColorStop(1, 'rgba(110,255,180,0)');
+        g.fillStyle = gr;
+        g.fillRect(x - T * 1.5, y - T * 1.5, T * 3, T * 3);
+        text(String(state.glow), x, y - T * 0.55, T * 0.42, state.glow <= 3 ? '#ff6a3a' : '#7dffb8');
       }
       for (const l of state.lamps) {
         if (!l.big && l.left > 0) text(String(l.left), ox + l.x * T + T / 2, oy + l.y * T - T * 0.02, T * 0.42, l.left <= 3 ? '#ff6a3a' : '#ffd23a');

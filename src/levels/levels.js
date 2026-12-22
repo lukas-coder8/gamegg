@@ -107,7 +107,7 @@ window.LEVELS = [
       "w......w..cP..w....c..w",
       "w#...$.w%.....w.......w",
       "www.wwwwww.wwwww.wwwwww",
-      "w@....................w",
+      "w@..................Б.w",
       "wwwwww.wwwwwwwwwww.wwww",
       "w..#....w...w.........w",
       "w....Л..w...w#..Ч.i...w",

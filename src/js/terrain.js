@@ -51,7 +51,7 @@
     g.fill();
   }
 
-  const PATH = 'ИЛШЭПДЖЧГФЮS.@dL|$oTEYA*cP^>v<#%_`RmbO0iFZQUVwenxgaystjlCp([)]&+';
+  const PATH = 'БИЛШЭПДЖЧГФЮS.@dL|$oTEYA*cP^>v<#%_`RmbO0iFZQUVwenxgaystjlCp([)]&+';
   const ARROW_DIR = { '^': 'up', '>': 'right', v: 'down', '<': 'left' };
   const GRASS = ',123456789fGX';
   const CUR_DIR = { I: 'up', J: 'right', M: 'down', N: 'left' };
@@ -311,6 +311,7 @@
       else if (c === 'i') drawLantern(g, px, py, 1, 0);
       else if (c === 'И' || c === 'Л') drawMirror(g, px, py, c === 'И' ? '/' : '\\');
       else if (c === 'Ш') drawGuard(g, px, py, false, 0);
+      else if (c === 'Б') drawPotion(g, px, py, 0);
       else if (c === 'x') drawStick(g, px, py, false, 0);
       else if (c === 'g') drawHatch(g, px, py, 1);
       else if (c === 'a') drawRope(g, px, py, 1);
@@ -971,6 +972,30 @@
     g.fillStyle = on > 0 ? '#ffd86a' : '#4a4a40'; g.fillRect(x - 6, y - 5, 12, 13);
     if (on > 0) { g.fillStyle = '#fff6c8'; g.fillRect(x - 3, y - 3, 4, 6); }
     g.fillStyle = OUT; g.fillRect(x - 1, y - 5, 2, 13);
+  }
+  function drawPotion(g, px, py, t) {
+    const x = px + 18, y = py + 22;
+    shadow(g, x, py + 32, 9);
+    const a = 0.5 + Math.sin(t * 3) * 0.12;
+    const gl = g.createRadialGradient(x, y, 2, x, y, 17);
+    gl.addColorStop(0, `rgba(120,255,190,${a})`); gl.addColorStop(1, 'rgba(120,255,190,0)');
+    g.fillStyle = gl; g.fillRect(px, py, S, S);
+    g.fillStyle = OUT; g.fillRect(x - 4.5, y - 15, 9, 9);
+    blob(g, x, y, 10, 10, OUT);
+    g.fillStyle = '#c8f4ea'; g.fillRect(x - 3, y - 12, 6, 6);
+    blob(g, x, y, 8.5, 8.5, '#bff0e4');
+    g.save(); g.beginPath(); g.arc(x, y, 8, 0, Math.PI * 2); g.clip();
+    g.fillStyle = '#1fbf7a'; g.fillRect(x - 9, y - 3, 18, 13);
+    g.fillStyle = '#6cf7b0'; g.fillRect(x - 9, y - 3, 18, 2.2);
+    g.restore();
+    for (let i = 0; i < 3; i++) {
+      const k = (t * 0.6 + i / 3) % 1;
+      blob(g, x - 3.5 + i * 3.5, y + 6 - k * 8, 1.1, 1.1, 'rgba(225,255,240,0.9)');
+    }
+    blob(g, x - 4, y - 4, 1.8, 2.6, 'rgba(255,255,255,0.9)');
+    g.fillStyle = OUT; g.fillRect(x - 5, y - 18, 10, 6);
+    g.fillStyle = '#b07838'; g.fillRect(x - 3.8, y - 16.8, 7.6, 3.8);
+    g.fillStyle = '#dca866'; g.fillRect(x - 3.8, y - 16.8, 7.6, 1.2);
   }
   function spotFace(at, x, y) {
     const open = (c) => c && !'wenЭПZFH/YfyshO0#%* '.includes(c);
@@ -2582,7 +2607,7 @@
   const FENCE_KINDS = ['wood', 'planks', 'metal', 'metal'];
   function fenceKind(ch) { return FENCE_KINDS[chapterIndex(ch)]; }
 
-  window.Terrain = { drawMirror, drawEye, drawGuard, drawCracks, drawMetal, drawLever, drawNugget, drawFossil, drawRelic, S, OUT, sp, render, PALETTES, palette, chapterIndex, drawBrick, drawStone, drawRubble, rnd, drawHatch, drawRope, drawPrisonWall, drawStick, drawRemote, drawDoor, MARK, drawLantern, drawLamppost, drawSpot, drawSand, drawRails, drawScree, drawBoulder, drawBasalt, drawChunk, drawCart, drawBarrel, drawLily, drawReeds, drawPool, drawCurrent, currentFrom, drawDam, drawDry, seeded, hash, canvas, addNoise, tint, blob, shadow,
+  window.Terrain = { drawPotion, drawMirror, drawEye, drawGuard, drawCracks, drawMetal, drawLever, drawNugget, drawFossil, drawRelic, S, OUT, sp, render, PALETTES, palette, chapterIndex, drawBrick, drawStone, drawRubble, rnd, drawHatch, drawRope, drawPrisonWall, drawStick, drawRemote, drawDoor, MARK, drawLantern, drawLamppost, drawSpot, drawSand, drawRails, drawScree, drawBoulder, drawBasalt, drawChunk, drawCart, drawBarrel, drawLily, drawReeds, drawPool, drawCurrent, currentFrom, drawDam, drawDry, seeded, hash, canvas, addNoise, tint, blob, shadow,
     drawIronCage, drawGate, drawFence, drawCritter, drawLog, drawItem, hedgeNudge, drawRaft, drawCoin, drawGem, drawBush,
     drawDetonator, drawEntrance, drawBranch, drawPlate, drawArrow, drawCrate,
     drawBrokenBranch, drawBrokenBrick, drawWireAny, drawLavaAny, wireLinks, currentLinks: wireLinks, drawLava, drawElectric, drawLavaDeath, drawShockDeath, drawFenceKind, fenceKind, fenceLinks, drawWoodGate };

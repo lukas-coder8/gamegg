@@ -284,7 +284,7 @@
         cart: 'Фитиля переехала вагонетка. Не стой на рельсах!',
         rock: 'На Фитиля упал камень с осыпи.',
         caught: 'Фитиля поймал прожектор! Прячься за стенами и ящиками.',
-        guard: 'Свет попал на сторожа, и он проснулся!',
+        guard: state.objects.some((o) => o.awake === 'glow') ? 'Ты светишься, и сторож проснулся!' : 'Свет попал на сторожа, и он проснулся!',
       }[state.lostBy] || 'Фитиль попал в беду.';
       showOverlay('Ещё раз!', why + '\nR — начать заново.', [
         ['Отменить ход', doUndo],
@@ -513,7 +513,9 @@
   // Одно действие героя: шаг или нажатие на подрывной ящик.
   function act(action) {
     const litBefore = state.lamps.filter((l) => !l.big && l.left > 0).length;
+    const glowBefore = state.glow;
     doAct(action);
+    if (glowBefore === 1 && !state.glow && !state.lost) Sfx.lampOut();
     if (state.lamps.filter((l) => !l.big && l.left > 0).length < litBefore) Sfx.lampOut();
   }
 
@@ -589,7 +591,8 @@
   // Что случилось при переходе героя (сам или на стрелке): сук сломался, что-то подобрал.
   function moveEvents(res) {
     for (const it of res.collected || []) {
-      Sfx.collect();
+      if (it.type === 'potion') Sfx.gulp();
+      else Sfx.collect();
       renderer.collected(it);
     }
     for (const p of res.shut || []) {
