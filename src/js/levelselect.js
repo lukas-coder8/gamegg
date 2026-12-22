@@ -21,8 +21,9 @@
     }
 
     show(chapter) {
-      this.chapter = Progress.visibleChapter(chapter) ? chapter : this.real()[0];
-      this.page = 0;
+      const to = Progress.visibleChapter(chapter) ? chapter : this.real()[0];
+      if (to !== this.chapter) this.page = 0;
+      this.chapter = to;
       this.render();
     }
 

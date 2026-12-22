@@ -10,7 +10,8 @@
 
   const renderer = new Renderer($('board'));
   const menu = new Menu($('menuCanvas'), $('menuButtons'), onMenuAction, $('tntSecret'));
-  const levelSelect = new LevelSelect((i) => startLevel(i), (name) => openInEditor(name));
+  let fromLevels = false;
+  const levelSelect = new LevelSelect((i) => { fromLevels = true; startLevel(i); }, (name) => openInEditor(name));
 
   let screen = null;
   let levelIndex = 0;
@@ -81,7 +82,7 @@
     if (id === 'play') {
       const cur = Progress.current();
       if (cur == null) openLevels();
-      else startLevel(cur);
+      else { fromLevels = false; startLevel(cur); }
     }
     else if (id === 'levels') openLevels();
     else if (id === 'help') showHelp();
@@ -327,13 +328,17 @@
       const next = Progress.nextAfter(levelIndex);
       const last = Progress.isLastOfGame(levelIndex);
       const keyLine = res.key ? `\n🔑 Получен ключ главы «${LEVELS[levelIndex].chapter}»!` : '';
-      const button = next != null ? ['Дальше', () => startLevel(next)]
-        : last ? ['В меню', () => showScreen('menu')]
-        : ['К уровням', () => openLevels(Progress.chapterOf(levelIndex))];
+      const toLevels = ['Уровни', () => openLevels(Progress.chapterOf(levelIndex))];
+      const toMenu = ['Меню', () => showScreen('menu')];
+      const again = ['Переиграть', restart];
+      const gold = medal === 3;
+      const buttons = next != null ? [['Дальше', () => startLevel(next)], ...(gold ? [toLevels, toMenu] : [again, toLevels])]
+        : last ? [toMenu, ...(gold ? [toLevels] : [again, toLevels])]
+        : [toLevels, ...(gold ? [toMenu] : [again, toMenu])];
       showOverlay(
         state.sandbox ? 'Пройдено!' : 'Ура!',
         winText() + (last ? '\nЭто последний уровень — новые скоро будут!' : '') + medalLine(medal) + keyLine,
-        [button, ['Переиграть', restart]].concat(button[0] === 'Дальше' ? [['Меню', () => openLevels(Progress.chapterOf(levelIndex))]] : []),
+        buttons,
         medal
       );
     }
@@ -464,6 +469,7 @@
         break;
       case 'Escape':
         if (testLevel) backToEditor();
+        else if (fromLevels) openLevels(Progress.chapterOf(levelIndex));
         else showScreen('menu');
         break;
       case 'PageUp':
