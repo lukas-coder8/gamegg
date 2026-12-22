@@ -1492,8 +1492,8 @@
     g.beginPath(); g.ellipse(cx, cy, rx * 0.6, ry * 0.6, 0, 0, Math.PI * 2); g.stroke();
     blob(g, cx, cy, rx * 0.22, ry * 0.22, '#9a6a30');
   }
-  function logBody(g, x, y, w, h, vertical, seed, wet) {
-    const grd = vertical ? g.createLinearGradient(x, 0, x + w, 0) : g.createLinearGradient(0, y, 0, y + h);
+  function logBody(g, x, y, w, h, seed, wet) {
+    const grd = g.createLinearGradient(0, y, 0, y + h);
     grd.addColorStop(0, '#9a6630');
     grd.addColorStop(0.25, '#bd874a');
     grd.addColorStop(0.6, '#8a5826');
@@ -1501,72 +1501,50 @@
     g.fillStyle = grd;
     g.fillRect(x, y, w, h);
     const r = rnd(seed % 9973 + 1);
-    const long = vertical ? h : w, wide = vertical ? w : h;
-    for (let i = 0; i < long / 2.4; i++) {
-      const a = r() * Math.max(1, long - 7), c = 2 + r() * (wide - 5), n = 3 + r() * 5;
+    for (let i = 0; i < w / 2.4; i++) {
+      const a = r() * Math.max(1, w - 7), c = 2 + r() * (h - 5), n = 3 + r() * 5;
       g.fillStyle = i % 3 ? 'rgba(50,25,8,0.5)' : 'rgba(255,220,160,0.35)';
-      if (vertical) g.fillRect(x + c, y + a, 1, n); else g.fillRect(x + a, y + c, n, 1);
+      g.fillRect(x + a, y + c, n, 1);
     }
-    if (wet) {
-      g.fillStyle = 'rgba(30,80,140,0.35)';
-      if (vertical) { g.fillRect(x, y, 2, h); g.fillRect(x + w - 3, y, 3, h); } else g.fillRect(x, y + h - 5, w, 5);
-    }
+    if (wet) { g.fillStyle = 'rgba(30,80,140,0.35)'; g.fillRect(x, y + h - 5, w, 5); }
   }
-  function logFoam(g, x, y, n, vertical, seed) {
+  function logFoam(g, x, y, n, seed) {
     const r = rnd(seed % 9973 + 3);
     for (let i = 0; i < n - 3; i += 6 + r() * 4) {
       const k = Math.min(3 + r() * 4, n - i);
-      g.fillStyle = vertical ? 'rgba(215,238,255,0.45)' : r() < 0.6 ? 'rgba(235,248,255,0.85)' : 'rgba(190,225,250,0.6)';
-      if (vertical) g.fillRect(x, y + i, 1, k); else g.fillRect(x + i, y + (r() < 0.5 ? 0 : 1), k, 1);
+      g.fillStyle = r() < 0.6 ? 'rgba(235,248,255,0.85)' : 'rgba(190,225,250,0.6)';
+      g.fillRect(x + i, y + (r() < 0.5 ? 0 : 1), k, 1);
     }
   }
 
   const LOG_WATER = 'WkuhIJMNDrqK{}';
   const logLand = (c) => c !== 'H' && c !== 'B' && !LOG_WATER.includes(c);
-  function logVertical(at, x, y) {
-    const n = (dx, dy) => { const c = at(x + dx, y + dy); return c === 'B' ? 3 : logLand(c) ? 2 : 0; };
-    return n(0, -1) + n(0, 1) > n(-1, 0) + n(1, 0);
-  }
   function drawLogBridge(g, px, py, at, x, y) {
-    const v = logVertical(at, x, y), sd = hash(x, y);
+    const sd = hash(x, y);
     const side = (d) => {
-      const nx = v ? x : x + d, ny = v ? y + d : y, c = at(nx, ny);
-      if (c === 'B') return logVertical(at, nx, ny) === v ? 'join' : 'end';
-      return c === 'H' ? 'hedge' : logLand(c) ? 'bank' : 'end';
+      const c = at(x + d, y);
+      return c === 'B' ? 'join' : c === 'H' ? 'hedge' : logLand(c) ? 'bank' : 'end';
     };
     const PAD = { join: 0, bank: 0, end: 2, hedge: 9 };
     const s0 = side(-1), s1 = side(1);
-    const a = PAD[s0], b = S - PAD[s1], off = (S - LOG_H) / 2;
-    const face = s1 !== 'join';
-    if (v) {
-      const x0 = px + off, y0 = py + a, len = b - a - (face ? 5 : 0);
-      g.fillStyle = 'rgba(0,25,60,0.35)'; g.fillRect(x0 + 2, y0 + 2, LOG_H + 2, len + (face ? 4 : -2));
-      logFoam(g, x0 - 2, y0 + 2, len - 2, true, sd);
-      logFoam(g, x0 + LOG_H + 1, y0 + 2, len - 2, true, sd + 5);
-      logBody(g, x0, y0, LOG_H, len, true, sd, true);
-      g.fillStyle = OUT;
-      g.fillRect(x0 - 1, y0, 1.5, len); g.fillRect(x0 + LOG_H - 0.5, y0, 1.5, len);
-      if (s0 !== 'join') g.fillRect(x0, y0 - 0.5, LOG_H, 1.5);
-      if (face) logEnd(g, x0 + LOG_H / 2, y0 + len, LOG_H / 2, 4);
-    } else {
-      const x0 = px + a, y0 = py + off, len = b - a - (face ? 5 : 0);
-      g.fillStyle = 'rgba(0,25,60,0.35)'; g.fillRect(x0, y0 + LOG_H, len + (face ? 2 : 0), 4);
-      logFoam(g, x0 + 1, y0 + LOG_H + 1, len - 2, false, sd);
-      logBody(g, x0, y0, len, LOG_H, false, sd, true);
-      g.fillStyle = OUT;
-      g.fillRect(x0, y0 - 1, len, 1.5); g.fillRect(x0, y0 + LOG_H - 0.5, len, 1.5);
-      if (s0 !== 'join') g.fillRect(x0 - 0.5, y0, 1.5, LOG_H);
-      if (face) logEnd(g, x0 + len, y0 + LOG_H / 2, 4, LOG_H / 2);
-    }
+    const a = PAD[s0], face = s1 !== 'join';
+    const x0 = px + a, y0 = py + (S - LOG_H) / 2, len = S - PAD[s1] - a - (face ? 5 : 0);
+    g.fillStyle = 'rgba(0,25,60,0.35)'; g.fillRect(x0, y0 + LOG_H, len + (face ? 2 : 0), 4);
+    logFoam(g, x0 + 1, y0 + LOG_H + 1, len - 2, sd);
+    logBody(g, x0, y0, len, LOG_H, sd, true);
+    g.fillStyle = OUT;
+    g.fillRect(x0, y0 - 1, len, 1.5); g.fillRect(x0, y0 + LOG_H - 0.5, len, 1.5);
+    if (s0 !== 'join') g.fillRect(x0 - 0.5, y0, 1.5, LOG_H);
+    if (face) logEnd(g, x0 + len, y0 + LOG_H / 2, 4, LOG_H / 2);
   }
 
   function drawLog(g, px, py, inWater, hollow) {
     const x0 = px + 4, len = 24, y0 = py + 9, cy = y0 + LOG_H / 2;
     if (inWater) {
       g.fillStyle = 'rgba(0,25,60,0.35)'; g.fillRect(x0, y0 + LOG_H, len + 2, 4);
-      logFoam(g, x0 - 1, y0 + LOG_H + 1, len + 4, false, 5);
+      logFoam(g, x0 - 1, y0 + LOG_H + 1, len + 4, 5);
     } else shadow(g, px + S / 2, py + S - 6, 14);
-    logBody(g, x0, y0, len, LOG_H, false, 7, inWater);
+    logBody(g, x0, y0, len, LOG_H, 7, inWater);
     g.fillStyle = OUT;
     g.fillRect(x0, y0 - 1, len, 1.5); g.fillRect(x0, y0 + LOG_H - 0.5, len, 1.5); g.fillRect(x0 - 0.5, y0, 1.5, LOG_H);
     logEnd(g, x0 + len, cy, 4, LOG_H / 2);
