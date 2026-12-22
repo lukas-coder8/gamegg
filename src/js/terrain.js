@@ -51,7 +51,8 @@
     g.fill();
   }
 
-  const PATH = 'БИЛШЭПДЖЧГФЮS.@dL|$oTEYA*cP^>v<#%_`RmbO0iFZQUVwenxgaystjlCp([)]&+';
+  const PATH = '←→↑↓БИЛШЭПДЖЧГФЮS.@dL|$oTEYA*cP^>v<#%_`RmbO0iFZQUVwenxgaystjlCp([)]&+';
+  const LEVER_DIR = { '←': 'left', '→': 'right', '↑': 'up', '↓': 'down' };
   const ARROW_DIR = { '^': 'up', '>': 'right', v: 'down', '<': 'left' };
   const GRASS = ',123456789fGX';
   const CUR_DIR = { I: 'up', J: 'right', M: 'down', N: 'left' };
@@ -276,6 +277,7 @@
       else if (c === 'Ю') drawRelic(g, px, py);
       else if (c === 'Ж') drawMetal(g, px, py);
       else if (c === 'Ч') drawLever(g, px, py);
+      else if (LEVER_DIR[c]) drawLever(g, px, py, 0, LEVER_DIR[c], true);
       else if (c === 'Э') drawEye(g, px, py, false);
       else if (c === 'П') drawSpot(g, px, py, spotFace(at, x, y));
       else if (c === 'o') drawGem(g, px, py, hash(x, y));
@@ -779,24 +781,30 @@
     g.fillStyle = 'rgba(255,255,255,0.45)'; g.fillRect(x + 2, y + 2, w - 4, 1.5); g.fillRect(x + 2, y + 2, 1.5, h - 4);
     for (const [a, b] of [[4.5, 4.5], [27.5, 4.5], [4.5, 27.5], [27.5, 27.5]]) { blob(g, x + a, y + b, 2, 2, OUT); blob(g, x + a - 0.3, y + b - 0.3, 1.2, 1.2, '#dfe4ec'); }
   }
-  function drawLever(g, px, py, k = 0) {
+  function drawLever(g, px, py, k = 0, dir = 'left', both = false) {
+    const lean = dir === 'right' || dir === 'down' ? -1 : 1;
     shadow(g, px + S / 2, py + S - 5, 13);
     const x = px + 18, y = py + 25;
     g.save();
     g.translate(x, y - 4);
-    g.rotate(-0.6 + k * 1.2);
+    g.rotate(lean * (-0.6 + k * 1.2));
     g.fillStyle = OUT; g.fillRect(-3, -21, 6, 22);
     g.fillStyle = '#9aa0ac'; g.fillRect(-1.8, -20, 3.6, 20);
     g.fillStyle = '#d8dce4'; g.fillRect(-1.8, -20, 1.2, 20);
-    blob(g, 0, -21, 5.4, 5.4, OUT); blob(g, 0, -21, 4.3, 4.3, '#e0a020'); blob(g, -1.3, -22.4, 1.5, 1.3, '#fff0b0');
+    blob(g, 0, -21, 5.4, 5.4, OUT); blob(g, 0, -21, 4.3, 4.3, both ? '#d84a2a' : '#e0a020'); blob(g, -1.3, -22.4, 1.5, 1.3, both ? '#ffd0c0' : '#fff0b0');
     g.restore();
     g.fillStyle = OUT; g.fillRect(x - 12, y - 6, 24, 13);
-    g.fillStyle = '#6b4322'; g.fillRect(x - 11, y - 5, 22, 11);
-    g.fillStyle = '#93602f'; g.fillRect(x - 11, y - 5, 22, 3);
+    g.fillStyle = both ? '#4c5563' : '#6b4322'; g.fillRect(x - 11, y - 5, 22, 11);
+    g.fillStyle = both ? '#8b95a6' : '#93602f'; g.fillRect(x - 11, y - 5, 22, 3);
     g.fillStyle = '#1c1008'; g.fillRect(x - 7, y - 4, 14, 3);
     g.fillStyle = '#ffd040';
-    g.beginPath(); g.moveTo(x - 6, y + 2.5); g.lineTo(x - 1, y - 0.5); g.lineTo(x - 1, y + 5.5); g.fill();
-    g.fillRect(x - 1, y + 1.2, 7, 2.6);
+    g.save();
+    g.translate(x, y + 2.5);
+    g.rotate({ left: 0, up: Math.PI / 2, right: Math.PI, down: -Math.PI / 2 }[dir]);
+    const len = dir === 'up' || dir === 'down' ? 4 : 6;
+    g.beginPath(); g.moveTo(-len, 0); g.lineTo(-len + 5, -3); g.lineTo(-len + 5, 3); g.fill();
+    g.fillRect(-len + 5, -1.3, len * 2 - 5, 2.6);
+    g.restore();
   }
   function drawNugget(g, px, py) {
     const x = px + 18, y = py + 19;

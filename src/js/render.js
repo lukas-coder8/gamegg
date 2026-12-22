@@ -28,6 +28,7 @@
       this.terrainKey = null;
       this.breaks = new Map(); // сломанные сучья: когда началась анимация
       this.doors = new Map();
+      this.levers = new Map();
       this.buried = new Set();
     }
 
@@ -44,6 +45,7 @@
       this.sinkStart = null;
       this.hold = new Map();
       this.doors = new Map();
+      this.levers = new Map();
       this.buried = new Set((state.items || []).filter((i) => i.type !== 'stick' && (Game.coversItem(Game.tileAt(state, i.x, i.y)) || state.objects.some((o) => o.type !== 'cart' && o.x === i.x && o.y === i.y))).map((i) => i.id));
       this.torch = null;
       this.glowK = state.glow > 0 ? 1 : 0;
@@ -172,6 +174,23 @@
           }
         });
       }
+    }
+
+    arrived(o) {
+      const p = this.pos.get(o.id);
+      return !p || Math.abs(p.x - o.x) + Math.abs(p.y - o.y) < 0.04;
+    }
+
+    settled(state) {
+      return { ...state, objects: state.objects.filter((o) => (o.type !== 'crate' && o.type !== 'metal') || !Game.PLATE_COLOR[Game.tileAt(state, o.x, o.y)] || this.arrived(o)) };
+    }
+
+    leverDir(state, x, y) {
+      const key = x + ',' + y;
+      const plan = Game.leverPlan(state, { x, y });
+      if (!plan) return this.levers.get(key) || state.leverDirs[key] || 'left';
+      if (this.arrived(plan.cart) || !this.levers.has(key)) this.levers.set(key, plan.name);
+      return this.levers.get(key);
     }
 
     leverPulled(p) {
@@ -584,7 +603,7 @@
         hole(hx, hy, T * 3.3 * this.glowK, weak * this.glowK, 0.45);
       }
       for (const it of state.items) if (it.type === 'potion') hole(ox + it.x * T + T / 2, oy + it.y * T + T / 2, T * 0.75, 0.75);
-      for (const l of Game.litLamps(state)) {
+      for (const l of Game.litLamps(this.settled(state))) {
         const flick = !l.big && l.left <= 3 ? 0.5 + Math.random() * 0.4 : 1;
         hole(ox + l.x * T + T / 2, oy + l.y * T + T / 2, T * 2.1, flick, 0.72);
         hole(ox + l.x * T + T / 2, oy + l.y * T + T / 2, T * 3.2, 0.25 * flick, 0.4);
@@ -768,8 +787,9 @@
           });
         }
       }
-      const loads = new Map(Game.plates(state).map((p) => [p.x + ',' + p.y, p.load]));
-      const lit = new Set(Game.litLamps(state).map((l) => l.x + ',' + l.y));
+      const seen = this.settled(state);
+      const loads = new Map(Game.plates(seen).map((p) => [p.x + ',' + p.y, p.load]));
+      const lit = new Set(Game.litLamps(seen).map((l) => l.x + ',' + l.y));
       const eyesOn = new Set(Game.litEyes(state).map((e) => e.x + ',' + e.y));
       const lampAt = new Map(state.lamps.map((l) => [l.x + ',' + l.y, l]));
       for (let y = 0; y < state.h; y++) {
@@ -788,12 +808,12 @@
             const WC = { wire: 'C', wire2: '(', wire3: '[' };
             const ch = (xx, yy) => { const tt = Game.tileAt(state, xx, yy); return WC[tt] || (tt === 'lava' ? 'l' : '.'); };
             if (Game.WIRE_KIND[tile]) {
-              const on = Game.wireOn(state, Game.WIRE_KIND[tile]);
+              const on = Game.wireOn(seen, Game.WIRE_KIND[tile]);
               inCell36(g, px, py, (gg) => Terrain.drawWireAny(gg, 0, 0, ch, x, y, on, t));
             } else inCell36(g, px, py, (gg) => Terrain.drawLavaAny(gg, 0, 0, t, ch, x, y));
           } else if (Game.DOOR_COLOR[tile]) {
             const key = x + ',' + y;
-            const want = Game.doorOpen(state, x, y) ? 1 : 0;
+            const want = Game.doorOpen(seen, x, y) ? 1 : 0;
             const cur = this.doors.has(key) ? this.doors.get(key) : want;
             const nv = cur + Math.sign(want - cur) * Math.min(Math.abs(want - cur), 0.06);
             this.doors.set(key, nv);
@@ -801,7 +821,7 @@
             inCell36(g, px, py, (gg) => Terrain.drawDoor(gg, 0, 0, nv, Game.DOOR_COLOR[tile], at, x, y));
           } else if (tile === 'lever') {
             const k = this.leverT != null ? Math.max(0, 1 - (t - this.leverT) * 2.5) : 0;
-            inCell36(g, px, py, (gg) => Terrain.drawLever(gg, 0, 0, this.leverAt === x + ',' + y ? k : 0));
+            inCell36(g, px, py, (gg) => Terrain.drawLever(gg, 0, 0, this.leverAt === x + ',' + y ? k : 0, this.leverDir(state, x, y), !!state.leverDirs[x + ',' + y]));
           } else if (Game.ARROWS[tile]) {
             inCell36(g, px, py, (gg) => Terrain.drawArrow(gg, 0, 0, Game.ARROWS[tile], t));
           } else if (Game.CURRENTS[tile]) {

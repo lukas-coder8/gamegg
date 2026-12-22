@@ -104,6 +104,10 @@
     '+': 'basalt',
     ')': 'plateY2',
     ']': 'plateY3',
+    '←': 'lever',
+    '→': 'lever',
+    '↑': 'lever',
+    '↓': 'lever',
     'Ч': 'lever',
     'Э': 'eye',
     'П': 'spotF',
@@ -119,6 +123,7 @@
     arrowU: true, arrowR: true, arrowD: true, arrowL: true,
   };
   // Стрелки: куда везут.
+  const LEVER_DIR = { '←': 'left', '→': 'right', '↑': 'up', '↓': 'down' };
   const ARROWS = { arrowU: 'up', arrowR: 'right', arrowD: 'down', arrowL: 'left' };
   const CURRENTS = { curU: 'up', curR: 'right', curD: 'down', curL: 'left' };
   const WATERY = { water: true, lily: true, pool: true, curU: true, curR: true, curD: true, curL: true };
@@ -425,11 +430,15 @@
     }
     if (!hero) throw new Error(`В уровне "${def.name}" нет героя '@' и некуда его поставить`);
 
+    const leverDirs = {};
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (LEVER_DIR[at(x, y)]) leverDirs[x + ',' + y] = LEVER_DIR[at(x, y)];
+
     const railed = {};
     if (!classic) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if ('%#'.includes(at(x, y)) && railsUnder(x, y)) railed[x + ',' + y] = 1;
 
     return {
       railed,
+      leverDirs,
       cracks: {},
       loot: Object.fromEntries(LOOT.map((t) => [t, 0])),
       lootTotal: Object.fromEntries(LOOT.map((t) => [t, items.filter((i) => i.type === t).length])),
@@ -706,6 +715,7 @@
 
   function moveCart(s, cart, x, y) {
     for (const o of s.objects) if (o.ride === cart.id) { o.x = x; o.y = y; }
+    cart.last = { x: Math.sign(x - cart.x), y: Math.sign(y - cart.y) };
     cart.x = x;
     cart.y = y;
   }
@@ -1040,25 +1050,50 @@
     return tileAt(s, x, y) === 'rails' || !!s.railed[x + ',' + y];
   }
 
-  function leverCart(s, lv) {
+  function leverCart(s, lv, near = 1) {
     for (const a of Object.values(DIRS)) {
       const ex = lv.x + a.x, ey = lv.y + a.y;
       if (!onLine(s, ex, ey)) continue;
       for (const d of Object.values(DIRS)) {
-        for (let i = 1, x = ex + d.x, y = ey + d.y; i < 60 && onLine(s, x, y); i++, x += d.x, y += d.y) {
-          const c = s.objects.find((o) => o.type === 'cart' && o.x === x && o.y === y);
-          if (c) return { cart: c, dir: { x: -d.x, y: -d.y }, stop: { x: ex, y: ey } };
+        for (let i = near, x = ex + d.x * near, y = ey + d.y * near; i < 60 && onLine(s, x, y); i++, x += d.x, y += d.y) {
+          const cart = s.objects.find((o) => o.type === 'cart' && o.x === x && o.y === y);
+          if (cart) return { cart, ex, ey, home: i ? { x: -d.x, y: -d.y } : null };
         }
       }
     }
     return null;
   }
 
+  function cartCanGo(s, cart, d) {
+    if (tileAt(s, cart.x + d.x, cart.y + d.y) !== 'rails') return false;
+    const o = objectAt(s, cart.x + d.x, cart.y + d.y);
+    return !o || o.type === 'crate';
+  }
+
+  function leverPlan(s, lv) {
+    const own = s.leverDirs[lv.x + ',' + lv.y];
+    const c = leverCart(s, lv, own ? 0 : 1);
+    if (!c) return null;
+    const same = (p, q) => p.x === q.x && p.y === q.y;
+    const back = (d) => ({ x: -d.x, y: -d.y });
+    const list = [];
+    if (own && !c.cart.last) list.push(DIRS[own]);
+    if (!own) list.push(c.home);
+    else if (c.home) list.push(c.home, back(c.home));
+    else {
+      if (c.cart.last) list.push(back(c.cart.last), c.cart.last);
+      list.push(...Object.values(DIRS));
+    }
+    const go = list.find((d) => cartCanGo(s, c.cart, d));
+    const dir = go || list[0];
+    return { cart: c.cart, dir, can: !!go || !own, name: Object.keys(DIRS).find((k) => same(DIRS[k], dir)), stop: c.home && same(c.home, dir) ? { x: c.ex, y: c.ey } : null };
+  }
+
   function lever(s) {
     if (s.lost || s.left) return false;
     const lv = leverNear(s, true) || leverNear(s);
-    const c = lv && leverCart(s, lv);
-    if (!c) {
+    const c = lv && leverPlan(s, lv);
+    if (!c || !c.can) {
       const lamps = lv ? s.lamps.filter((l) => l.lever === lv.x + ',' + lv.y) : [];
       if (!lamps.length) return false;
       saveHistory(s);
@@ -1371,6 +1406,7 @@
     lever,
     leverNear,
     leverCart,
+    leverPlan,
     TOP_TYPES,
     LOOT,
     CART_HITS,
