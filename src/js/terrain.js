@@ -252,7 +252,7 @@
       else if (c === 'y') drawBrokenBranch(g, px, py, hash(x, y));
       else if (c === '&') drawChunk(g, px, py, hash(x, y));
       else if (c === 'G' || c === 'X') drawGate(g, px, py, at, x, y, c === 'X');
-      else if (c === 'B') drawLogBridge(g, px, py, at, x, y, opts.logAxis);
+      else if (c === 'B') drawLogBridge(g, px, py, at, x, y);
       else if (c === 'L') drawLog(g, px + hedgeNudge(at, x, y), py, false);
       else if (c === '|') drawRaft(g, px, py, false);
       else if (c === '$') drawCoin(g, px, py);
@@ -278,7 +278,6 @@
       else if ((c === 'U' || c === 'V') && !opts.doorsApart) drawDoor(g, px, py, 0, c === 'U' ? 'red' : 'blue', at, x, y);
       else if (ARROW_DIR[c]) drawArrow(g, px, py, ARROW_DIR[c], 0);
     }
-    drawLogPlanks(g, at, w, h, opts.logAxis);
     // персонажи и шашки — сверху, чтобы перекрывали соседей
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const c = at(x, y), px = x * S, py = y * S;
@@ -1524,40 +1523,18 @@
 
   const LOG_WATER = 'WkuhIJMNDrqK{}';
   const logLand = (c) => c !== 'H' && c !== 'B' && !LOG_WATER.includes(c);
-  function logVertical(at, x, y, axis) {
-    const known = axis && axis[x + ',' + y];
-    if (known) return known === 'v';
+  function logVertical(at, x, y) {
     const n = (dx, dy) => { const c = at(x + dx, y + dy); return c === 'B' ? 3 : logLand(c) ? 2 : 0; };
     return n(0, -1) + n(0, 1) > n(-1, 0) + n(1, 0);
   }
-  function drawLogPlanks(g, at, w, h, axis) {
-    const plank = (x, y, pw, ph) => {
-      g.fillStyle = 'rgba(0,25,60,0.35)'; g.fillRect(x + 1, y + ph, pw, 3);
-      g.fillStyle = OUT; g.fillRect(x - 1, y - 1, pw + 2, ph + 2);
-      g.fillStyle = '#c08a4c'; g.fillRect(x, y, pw, ph);
-      g.fillStyle = '#e0b070'; g.fillRect(x, y, pw > ph ? pw : 1, pw > ph ? 1 : ph);
-      g.fillStyle = '#7a4c1e';
-      if (pw > ph) { g.fillRect(x + 4, y + 4, pw - 10, 1); g.fillRect(x + 8, y + 7, pw - 14, 1); }
-      else { g.fillRect(x + 4, y + 4, 1, ph - 10); g.fillRect(x + 7, y + 8, 1, ph - 14); }
-      g.fillStyle = '#3c3c40';
-      const e = 2;
-      g.fillRect(x + e, y + e, 2, 2); g.fillRect(x + pw - e - 2, y + ph - e - 2, 2, 2);
-    };
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      if (at(x, y) !== 'B') continue;
-      const v = logVertical(at, x, y, axis);
-      if (v && at(x + 1, y) === 'B' && logVertical(at, x + 1, y, axis)) plank(x * S + 22, y * S + 13, 28, 10);
-      if (!v && at(x, y + 1) === 'B' && !logVertical(at, x, y + 1, axis)) plank(x * S + 13, y * S + 22, 10, 28);
-    }
-  }
-  function drawLogBridge(g, px, py, at, x, y, axis) {
-    const v = logVertical(at, x, y, axis), sd = hash(x, y);
+  function drawLogBridge(g, px, py, at, x, y) {
+    const v = logVertical(at, x, y), sd = hash(x, y);
     const side = (d) => {
       const nx = v ? x : x + d, ny = v ? y + d : y, c = at(nx, ny);
-      if (c === 'B') return logVertical(at, nx, ny, axis) === v ? 'join' : 'side';
+      if (c === 'B') return logVertical(at, nx, ny) === v ? 'join' : 'end';
       return c === 'H' ? 'hedge' : logLand(c) ? 'bank' : 'end';
     };
-    const PAD = { side: -8, join: 0, bank: 0, end: 2, hedge: 9 };
+    const PAD = { join: 0, bank: 0, end: 2, hedge: 9 };
     const s0 = side(-1), s1 = side(1);
     const a = PAD[s0], b = S - PAD[s1], off = (S - LOG_H) / 2;
     const face = s1 !== 'join';
