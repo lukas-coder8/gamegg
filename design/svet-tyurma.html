@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Макет: свет в Ночной тюрьме — Лохматый подрыв</title>
+<style>
+  body { margin: 0; background: #1d1a2a; color: #fff3d0; font: bold 21px "Trebuchet MS", Verdana, sans-serif; width: 1400px; }
+  section { padding: 22px 30px 8px; width: 1340px; }
+  h2 { font: 900 30px "Arial Black", Arial, sans-serif; margin: 0 0 10px; text-shadow: 0 3px 0 #000; color: #ffd23a; }
+  .row { display: flex; gap: 16px; align-items: flex-start; }
+  .frame { width: 640px; }
+  .frame canvas { display: block; width: 634px; border: 3px solid #0a0812; border-radius: 6px; }
+  .cap { margin: 8px 4px 10px; line-height: 1.25; }
+  .ar { width: 28px; align-self: center; font-size: 44px; color: #ffd23a; margin-left: -6px; }
+</style>
+</head>
+<body>
+<script src="../src/levels/levels.js"></script>
+<script src="../src/js/game.js"></script>
+<script src="../src/js/sprites.js"></script>
+<script src="../src/js/ui.js"></script>
+<script src="../src/js/terrain.js"></script>
+<script src="../src/js/progress.js"></script>
+<script src="../src/js/render.js"></script>
+<script>
+const C = 72;
+const DIRV = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+const cell = (g, x, y, f) => { g.save(); g.translate(x * C, y * C); g.scale(C / 36, C / 36); f(g); g.restore(); };
+
+function mirror(g) {
+  Terrain.shadow(g, 18, 32, 14);
+  g.fillStyle = Terrain.OUT; g.fillRect(5, 27, 26, 6);
+  g.fillStyle = '#8a5626'; g.fillRect(6, 28, 24, 4);
+  g.save(); g.translate(18, 16); g.rotate(-Math.PI / 4);
+  g.fillStyle = Terrain.OUT; g.fillRect(-17, -5, 34, 10);
+  g.fillStyle = '#d8a52a'; g.fillRect(-16, -4, 32, 8);
+  const m = g.createLinearGradient(-14, 0, 14, 0); m.addColorStop(0, '#9fd6f2'); m.addColorStop(0.45, '#ffffff'); m.addColorStop(1, '#7fb8dc');
+  g.fillStyle = m; g.fillRect(-14, -2.5, 28, 5);
+  g.restore();
+}
+function eye(g, on) {
+  g.fillStyle = Terrain.OUT; g.beginPath(); g.arc(18, 18, 13, 0, 7); g.fill();
+  g.fillStyle = '#6a6e78'; g.beginPath(); g.arc(18, 18, 11.5, 0, 7); g.fill();
+  g.fillStyle = Terrain.OUT; g.beginPath(); g.arc(18, 18, 8.5, 0, 7); g.fill();
+  if (on) { g.save(); g.shadowColor = '#7cff4a'; g.shadowBlur = 24; }
+  g.fillStyle = on ? '#8dff5a' : '#7a2418'; g.beginPath(); g.arc(18, 18, 7, 0, 7); g.fill();
+  if (on) g.restore();
+  g.fillStyle = 'rgba(255,255,255,0.7)'; g.beginPath(); g.arc(15.5, 15.5, 2, 0, 7); g.fill();
+}
+function guard(g, awake) {
+  Terrain.shadow(g, 18, 33, 14);
+  Sprites.drawFurball(g, 18, 35, { fur: '#8a8f9c', dark: '#5c606c', light: '#b8bcc8', style: 'tuft' }, { look: { x: 0, y: 1 }, armsUp: awake, wave: 1 });
+  g.fillStyle = Terrain.OUT; g.fillRect(6, -2, 24, 8);
+  g.fillStyle = '#28407e'; g.fillRect(7, -1, 22, 5);
+  g.fillStyle = '#4a68b0'; g.fillRect(7, -1, 22, 1.5);
+  g.fillStyle = Terrain.OUT; g.fillRect(5, 4, 26, 3);
+  g.fillStyle = '#f2c81e'; g.fillRect(16, 0, 4, 3);
+  if (!awake) {
+    g.fillStyle = '#8a8f9c'; g.fillRect(8.5, 9, 19, 9);
+    g.strokeStyle = Terrain.OUT; g.lineWidth = 1.6;
+    for (const x of [13, 23]) { g.beginPath(); g.arc(x, 13, 3.4, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke(); }
+  }
+}
+function text(g, x, y, s, size, color) {
+  g.save(); g.font = `900 ${size}px "Arial Black", Arial, sans-serif`; g.textAlign = 'center'; g.lineJoin = 'round';
+  g.lineWidth = size / 4; g.strokeStyle = '#120a06'; g.strokeText(s, x, y); g.fillStyle = color; g.fillText(s, x, y); g.restore();
+}
+function frame(o) {
+  const def = { id: 'm', name: 'm', chapter: 'Ночная тюрьма', goals: ['exit'], map: o.map };
+  const s = Game.createState(def);
+  s.dark = false;
+  if (o.dir) s.hero.dir = o.dir;
+  const big = document.createElement('canvas'); big.width = s.w * C * 2; big.height = s.h * C * 2;
+  const r = new Renderer(big); r.snap(s); r.introT = null; r.draw(s);
+  const cv = document.createElement('canvas'); cv.width = s.w * C; cv.height = s.h * C;
+  const g = cv.getContext('2d'); const q0 = r.scale * Sprites.T;
+  g.drawImage(big, r.ox * r.scale, r.oy * r.scale, s.w * q0, s.h * q0, 0, 0, cv.width, cv.height);
+  const at = (x, y) => (o.map[y] || '')[x];
+  for (const l of o.lamps || []) cell(g, l[0], l[1], (q) => Terrain.drawLamppost(q, 0, 0, l[2], l[3]));
+  for (const d of o.doors || []) cell(g, d[0], d[1], (q) => Terrain.drawDoor(q, 0, 0, d[2], 'red', (x, y) => (x === d[0] && Math.abs(y - d[1]) === 1 ? 'w' : '.'), d[0], d[1]));
+  for (const m of o.mirrors || []) cell(g, m[0], m[1], mirror);
+  for (const m of o.guards || []) cell(g, m[0], m[1], (q) => guard(q, m[2]));
+  if (o.spot) cell(g, o.spot[0], o.spot[1], (q) => Terrain.drawSpot(q, 0, 0, o.spot[2]));
+  const D = document.createElement('canvas'); D.width = cv.width; D.height = cv.height;
+  const d = D.getContext('2d');
+  d.fillStyle = 'rgba(4,5,18,0.95)'; d.fillRect(0, 0, D.width, D.height);
+  d.globalCompositeOperation = 'destination-out';
+  const hole = (x, y, rad, a, core = 0.4) => {
+    const X = (x + 0.5) * C, Y = (y + 0.5) * C, R = rad * C;
+    const gr = d.createRadialGradient(X, Y, R * core, X, Y, R);
+    gr.addColorStop(0, `rgba(0,0,0,${a})`); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    d.fillStyle = gr; d.fillRect(X - R, Y - R, 2 * R, 2 * R);
+  };
+  const h = s.hero, v = DIRV[h.dir];
+  hole(h.x, h.y, 0.85, 0.85, 0.35);
+  hole(h.x + v[0], h.y + v[1], 0.95, 1, 0.5);
+  hole(h.x + v[0] * 1.4, h.y + v[1] * 1.4, 2, 0.35, 0.2);
+  for (const l of o.lamps || []) if (l[2]) { hole(l[0], l[1], 2.1, 1, 0.72); hole(l[0], l[1], 3.3, 0.3, 0.4); }
+  for (const e of o.eyes || []) hole(e[0], e[1], 0.9, 0.85);
+  for (const e of o.show || []) hole(e[0], e[1], 1, 0.9);
+  for (const b of o.beam || []) {
+    const [x1, y1, x2, y2] = b;
+    for (let k = 0; k <= 40; k++) hole(x1 + (x2 - x1) * k / 40, y1 + (y2 - y1) * k / 40, 0.7, 0.35, 0.4);
+  }
+  g.drawImage(D, 0, 0);
+  for (const b of o.beam || []) {
+    const [x1, y1, x2, y2] = b.map((n) => (n + 0.5) * C);
+    g.save(); g.lineCap = 'round';
+    g.strokeStyle = 'rgba(255,244,170,0.35)'; g.lineWidth = 34; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+    g.strokeStyle = 'rgba(255,252,220,0.55)'; g.lineWidth = 12; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); g.restore();
+  }
+  if (o.beam) for (const m of o.mirrors || []) if (m[2]) cell(g, m[0], m[1], mirror);
+  for (const e of o.eyes || []) cell(g, e[0], e[1], (q) => eye(q, e[2]));
+  for (const t of o.text || []) text(g, (t[0] + 0.5) * C, (t[1] + 0.5) * C, t[2], t[3], t[4]);
+  return cv;
+}
+function row(title, a, b) {
+  const sec = document.createElement('section'); sec.innerHTML = `<h2>${title}</h2><div class="row"></div>`;
+  [a, b].forEach((o, i) => {
+    if (i) sec.lastChild.insertAdjacentHTML('beforeend', '<div class="ar">➜</div>');
+    const f = document.createElement('div'); f.className = 'frame'; f.append(frame(o)); f.insertAdjacentHTML('beforeend', `<div class="cap">${o.cap}</div>`);
+    sec.lastChild.append(f);
+  });
+  document.body.append(sec);
+}
+const W = 'wwwwwwwwww';
+const Y = '#ffd23a', RD = '#ff5a3a', BL = '#a8c8ff';
+
+const m1 = [W, 'w...#...ow', 'w.....c..w', 'w..@...#.w', 'w#....#..w', 'w...$....w', W];
+row('1. Фонарик Фитиля (твоя идея)',
+  { map: m1, dir: 'right', cap: 'Смотрит вправо: хорошо видно одну клетку перед собой, дальше почти ничего.' },
+  { map: m1, dir: 'down', cap: 'Повернулся вниз, и свет повернулся вместе с ним.' });
+
+const m2 = [W, 'w...#..o.w', 'w.....#..w', 'w.@Ч.....w', 'w#.......w', 'w...#..$.w', W];
+row('2. Фонарь с рычагом: горит ограниченное время (твоя идея)',
+  { map: m2, dir: 'right', lamps: [[6, 3, 0]], cap: 'Рычаг не тронут. Фонарь есть, но не горит.' },
+  { map: m2, dir: 'right', lamps: [[6, 3, 1]], text: [[6, 2.3, '10', 44, Y]], cap: 'Дёрнула рычаг: ярко 3 на 3, дальше бледно. Число — сколько шагов ещё горит.' });
+
+const m3 = [W, 'w...#..o.w', 'w......#.w', 'w.@cP....w', 'w#.......w', 'w...#..$.w', W];
+const m3b = [W, 'w...#..o.w', 'w......#.w', 'w..@c....w', 'w#.......w', 'w...#..$.w', W];
+row('3. Фонарь от плиты: горит, пока на ней ящик (уже есть в игре)',
+  { map: m3, dir: 'right', lamps: [[7, 3, 0, 'red']], cap: 'Ящик рядом с плитой. Темно.' },
+  { map: m3b, dir: 'right', lamps: [[7, 3, 1, 'red']], cap: 'Ящик на плите: горит всё время. Убрала ящик — погас.' });
+
+const m4 = [W, 'w........w', 'w...#....w', 'w....c@..w', 'w........w', 'w..#...$.w', W];
+const m4b = [W, 'w........w', 'w...#....w', 'w.....@..w', 'w....c...w', 'w..#...$.w', W];
+row('4. Прожектор: попал в луч — проиграла (уже есть в игре)',
+  { map: m4, dir: 'up', spot: [1, 3, 'right'], beam: [[1.4, 3, 4.6, 3]], show: [[5, 3]], cap: 'Ящик закрывает луч. За ящиком безопасно.' },
+  { map: m4b, dir: 'up', spot: [1, 3, 'right'], beam: [[1.4, 3, 8.4, 3]], text: [[6, 2.2, 'ПОЙМАН!', 46, RD]], cap: 'Ящика нет: луч попал в Фитиля. Каждый ход прожектор поворачивается.' });
+
+const m5 = ['wwwwwwwwwww', 'w......w..w', 'w.#....w..w', 'w.........w', 'w......w..w', 'w....@.w..w', 'wwwwwwwwwww'];
+const m5b = ['wwwwwwwwwww', 'w......w..w', 'w.#....w..w', 'w.........w', 'w....@.w..w', 'w......w..w', 'wwwwwwwwwww'];
+row('5. Зеркало и световой замок (новое)',
+  { map: m5, dir: 'up', spot: [1, 3, 'right'], doors: [[7, 3, 0]], mirrors: [[5, 4]], eyes: [[5, 0, 0]], beam: [[1.4, 3, 6.5, 3]], show: [[5, 4], [7, 3]], cap: 'Луч упёрся в ворота. Замок — красный глазок сверху, на него не светит. Закрыто.' },
+  { map: m5b, dir: 'up', spot: [1, 3, 'right'], doors: [[7, 3, 1]], mirrors: [[5, 3, 1]], eyes: [[5, 0, 1]], beam: [[1.4, 3, 5, 3], [5, 3, 5, 0.4]], show: [[7, 3], [8.5, 3]], cap: 'Толкнула зеркало в луч: он свернул вверх, в глазок. Пока туда светит, ворота открыты.' });
+
+const m6 = [W, 'w...#..o.w', 'w......#.w', 'w.@Ч.....w', 'w#.......w', 'w...#..$.w', W];
+row('6. Спящий сторож (новое)',
+  { map: m6, dir: 'right', lamps: [[5, 3, 0]], guards: [[6, 4, 0]], show: [[6, 4]], text: [[7.1, 3.2, 'z Z z', 34, BL]], cap: 'В темноте спит. Мимо можно ходить. (На картинке подсвечен, чтобы ты его увидела.)' },
+  { map: m6, dir: 'right', lamps: [[5, 3, 1]], guards: [[6, 4, 1]], text: [[6, 3.3, '!', 60, RD]], cap: 'Зажгла фонарь слишком близко: свет попал на сторожа, он проснулся. Проиграла.' });
+</script>
+</body>
+</html>
