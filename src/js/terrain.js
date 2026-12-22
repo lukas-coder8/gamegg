@@ -1519,23 +1519,53 @@
 
   const LOG_WATER = 'WkuhIJMNDrqK{}';
   const logLand = (c) => c !== 'H' && c !== 'B' && !LOG_WATER.includes(c);
+  const BRIDGE_H = 27;
   function drawLogBridge(g, px, py, at, x, y) {
-    const sd = hash(x, y);
     const side = (d) => {
       const c = at(x + d, y);
       return c === 'B' ? 'join' : c === 'H' ? 'hedge' : logLand(c) ? 'bank' : 'end';
     };
-    const PAD = { join: 0, bank: 0, end: 2, hedge: 9 };
-    const s0 = side(-1), s1 = side(1);
-    const a = PAD[s0], face = s1 !== 'join';
-    const x0 = px + a, y0 = py + (S - LOG_H) / 2, len = S - PAD[s1] - a - (face ? 5 : 0);
-    g.fillStyle = 'rgba(0,25,60,0.35)'; g.fillRect(x0, y0 + LOG_H, len + (face ? 2 : 0), 4);
-    logFoam(g, x0 + 1, y0 + LOG_H + 1, len - 2, sd);
-    logBody(g, x0, y0, len, LOG_H, sd, true);
-    g.fillStyle = OUT;
-    g.fillRect(x0, y0 - 1, len, 1.5); g.fillRect(x0, y0 + LOG_H - 0.5, len, 1.5);
-    if (s0 !== 'join') g.fillRect(x0 - 0.5, y0, 1.5, LOG_H);
-    if (face) logEnd(g, x0 + len, y0 + LOG_H / 2, 4, LOG_H / 2);
+    const PAD = { join: 0, bank: 1, end: 2, hedge: 9 };
+    const s0 = side(-1), s1 = side(1), H = BRIDGE_H;
+    const x0 = px + PAD[s0], x1 = px + S - PAD[s1], y0 = py + 4, w = x1 - x0;
+    const rl = s0 === 'join' ? 0 : 5, rr = s1 === 'join' ? 0 : 5;
+    const shape = (k) => {
+      const l = x0 + (rl ? k : 0), r = x1 - (rr ? k : 0);
+      g.beginPath();
+      g.roundRect(l, y0 + k, r - l, H - k * 2, [Math.max(0, rl - k), Math.max(0, rr - k), Math.max(0, rr - k), Math.max(0, rl - k)]);
+    };
+    g.fillStyle = 'rgba(10,40,85,0.35)';
+    g.fillRect(x0 + (rl ? 3 : 0), y0 + H - 2, w - (rl ? 3 : 0) - (rr ? 3 : 0), 4);
+    g.fillStyle = '#3b2712'; shape(0); g.fill();
+    g.save();
+    shape(1); g.clip();
+    const grd = g.createLinearGradient(0, y0, 0, y0 + H);
+    grd.addColorStop(0, '#5f4526');
+    grd.addColorStop(0.22, '#83623a');
+    grd.addColorStop(0.5, '#947046');
+    grd.addColorStop(0.78, '#7b5a34');
+    grd.addColorStop(1, '#4c4433');
+    g.fillStyle = grd; g.fillRect(x0, y0, w, H);
+    for (let j = 0; j < 7; j++) {
+      const r = rnd(hash(x, y) % 9973 + j * 31 + 1);
+      const ly = y0 + 3 + j * 3.4;
+      for (let sx = px - r() * 8; sx < px + S;) {
+        const n = 6 + r() * 12;
+        g.fillStyle = r() < 0.7 ? 'rgba(50,30,12,0.45)' : 'rgba(215,180,125,0.28)';
+        g.fillRect(sx, Math.round(ly + (r() < 0.3 ? 1 : 0)), n, 1);
+        sx += n + 2 + r() * 5;
+      }
+    }
+    const r = rnd(hash(x, y) % 9973 + 77);
+    const kx = px + 10 + r() * 16, ky = y0 + 8 + r() * 11;
+    blob(g, kx, ky, 3.2, 2, 'rgba(50,30,12,0.6)');
+    blob(g, kx, ky, 1.6, 1, '#8a683e');
+    g.fillStyle = 'rgba(45,100,155,0.3)';
+    g.fillRect(x0, y0, w, 2); g.fillRect(x0, y0 + H - 4, w, 4);
+    g.restore();
+    const f = rnd(hash(x, y) % 9973 + 5);
+    g.fillStyle = 'rgba(205,230,250,0.5)';
+    for (let i = x0 + 4; i < x1 - 8; i += 9 + f() * 6) g.fillRect(i, y0 + H + (f() < 0.5 ? 0 : 1), 3 + f() * 4, 1);
   }
 
   function drawLog(g, px, py, inWater, hollow) {
