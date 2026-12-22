@@ -28,6 +28,7 @@
       this.terrainKey = null;
       this.breaks = new Map(); // сломанные сучья: когда началась анимация
       this.doors = new Map();
+      this.buried = new Set();
     }
 
     // Мгновенно поставить всех на их места (после загрузки или отмены хода).
@@ -42,6 +43,7 @@
       this.breaks.clear();
       this.sinkStart = null;
       this.doors = new Map();
+      this.buried = new Set();
       this.introT = state.entrance && !state.moves ? this.time : null;
       this.intro = state.entrance;
     }
@@ -143,6 +145,13 @@
     }
 
     // Подобрал монетку или кристалл: звёздочки.
+    uncovered(item) {
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        this.effects.push({ kind: 'star', x: item.x + Math.cos(a) * 0.25, y: item.y + Math.sin(a) * 0.2, vx: Math.cos(a) * 1.3, vy: Math.sin(a) * 1.1 - 0.7, t: 0, life: 0.9 });
+      }
+    }
+
     collected(item) {
       if (item.type !== 'stick') this.effects.push({ kind: 'took', item, x: item.x, y: item.y, t: -0.18, life: 0.6 });
       for (let i = 0; i < 5; i++) {
@@ -332,7 +341,11 @@
         this.drawMechanics(g, state, ox, oy);
         const nearCell = (p, it) => Math.max(Math.abs(p.x - it.x), Math.abs(p.y - it.y)) < 0.3;
         const hidden = (it) => Game.coversItem(Game.tileAt(state, it.x, it.y)) || state.objects.some((o) => nearCell(this.pos.get(o.id) || o, it));
-        for (const it of state.items) if (!hidden(it)) this.drawItem(g, state, it, ox, oy);
+        for (const it of state.items) {
+          if (hidden(it)) { this.buried.add(it.id); continue; }
+          if (this.buried.delete(it.id)) this.uncovered(it);
+          this.drawItem(g, state, it, ox, oy);
+        }
         for (const e of this.effects) if (e.kind === 'took' && e.t < 0) this.drawItem(g, state, e.item, ox, oy);
       }
 
