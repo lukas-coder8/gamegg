@@ -349,7 +349,10 @@
         }
         if (o.type === 'log') {
           const bob = o.floating ? Math.sin(this.time * 4 + o.id) * 1.5 : 0;
-          inCell36(g, px, py + bob, (gg) => Terrain.drawLog(gg, 0, 0, !!o.floating, o.hollow));
+          const near = (x) => Terrain.hedgeNudge((a, b) => (Game.tileAt(state, a, b) === 'hedge' ? 'H' : ''), x, Math.round(p.y));
+          const fx = p.x - Math.floor(p.x);
+          const nudge = o.ride != null ? 0 : near(Math.floor(p.x)) * (1 - fx) + (fx ? near(Math.ceil(p.x)) * fx : 0);
+          inCell36(g, px, py + bob, (gg) => Terrain.drawLog(gg, nudge, 0, !!o.floating, o.hollow));
           continue;
         }
         if (o.type === 'cage' && o.kind !== 'old') {
@@ -381,7 +384,8 @@
           this.drawSinking(g, px, py, state);
           continue;
         }
-        drawShadow(g, px + T / 2, py + T - 5, o.type === 'hero' ? 15 : 18);
+        const onBridge = !state.classic && Game.tileAt(state, Math.round(p.x), Math.round(p.y)) === 'bridge';
+        if (!onBridge) drawShadow(g, px + T / 2, py + T - 5, o.type === 'hero' ? 15 : 18);
         if (o.type === 'crate') g.drawImage(sp.crate, px, py);
         else if (o.type === 'dynamite') {
           const onLog = o.ride == null && Game.tileAt(state, Math.round(p.x), Math.round(p.y)) === 'bridge';

@@ -252,8 +252,8 @@
       else if (c === 'y') drawBrokenBranch(g, px, py, hash(x, y));
       else if (c === '&') drawChunk(g, px, py, hash(x, y));
       else if (c === 'G' || c === 'X') drawGate(g, px, py, at, x, y, c === 'X');
-      else if (c === 'B') drawLog(g, px, py, true);
-      else if (c === 'L') drawLog(g, px, py, false);
+      else if (c === 'B') drawLogBridge(g, px, py, at, x, y);
+      else if (c === 'L') drawLog(g, px + hedgeNudge(at, x, y), py, false);
       else if (c === '|') drawRaft(g, px, py, false);
       else if (c === '$') drawCoin(g, px, py);
       else if (c === 'o') drawGem(g, px, py, hash(x, y));
@@ -1480,46 +1480,97 @@
     }
   }
 
-  function drawLog(g, px, py, inWater, hollow) {
-    const y0 = py + (inWater ? 10 : 9);
-    const hgt = inWater ? 17 : 18;
-    const x0 = px + (inWater ? -1 : 2);
-    const len = inWater ? S + 2 : S - 4;
-    if (inWater) {
-      g.fillStyle = 'rgba(200,230,255,0.6)';
-      g.fillRect(px, y0 + hgt - 1, S, 2);
-    } else shadow(g, px + S / 2 + 2, py + S - 5, 16);
-    const grd = g.createLinearGradient(0, y0, 0, y0 + hgt);
-    grd.addColorStop(0, '#b07a3e');
-    grd.addColorStop(0.5, '#8a5826');
-    grd.addColorStop(1, '#5e3a16');
+  const LOG_H = 18;
+  function hedgeNudge(at, x, y) {
+    const l = at(x - 1, y) === 'H', r = at(x + 1, y) === 'H';
+    return l === r ? 0 : l ? 4 : -4;
+  }
+  function logEnd(g, cx, cy, rx, ry) {
+    blob(g, cx, cy, rx + 1, ry + 1, OUT);
+    blob(g, cx, cy, rx, ry, '#e0b878');
+    g.strokeStyle = '#9a6a30'; g.lineWidth = 1;
+    g.beginPath(); g.ellipse(cx, cy, rx * 0.6, ry * 0.6, 0, 0, Math.PI * 2); g.stroke();
+    blob(g, cx, cy, rx * 0.22, ry * 0.22, '#9a6a30');
+  }
+  function logBody(g, x, y, w, h, vertical, seed, wet) {
+    const grd = vertical ? g.createLinearGradient(x, 0, x + w, 0) : g.createLinearGradient(0, y, 0, y + h);
+    grd.addColorStop(0, '#9a6630');
+    grd.addColorStop(0.25, '#bd874a');
+    grd.addColorStop(0.6, '#8a5826');
+    grd.addColorStop(1, '#5a3614');
     g.fillStyle = grd;
-    g.fillRect(x0, y0, len, hgt);
-    // кора
-    g.strokeStyle = 'rgba(50,25,8,0.7)';
-    g.lineWidth = 1;
-    for (let i = 0; i < 5; i++) {
-      g.beginPath();
-      g.moveTo(x0 + 4 + i * 6, y0 + 3 + (i % 2) * 4);
-      g.lineTo(x0 + 11 + i * 6, y0 + 3 + (i % 2) * 4);
-      g.stroke();
+    g.fillRect(x, y, w, h);
+    const r = rnd(seed % 9973 + 1);
+    const long = vertical ? h : w, wide = vertical ? w : h;
+    for (let i = 0; i < long / 2.4; i++) {
+      const a = r() * Math.max(1, long - 7), c = 2 + r() * (wide - 5), n = 3 + r() * 5;
+      g.fillStyle = i % 3 ? 'rgba(50,25,8,0.5)' : 'rgba(255,220,160,0.35)';
+      if (vertical) g.fillRect(x + c, y + a, 1, n); else g.fillRect(x + a, y + c, n, 1);
     }
-    g.strokeStyle = OUT;
-    g.lineWidth = 1.5;
-    g.strokeRect(x0 + 0.5, y0 + 0.5, len - 1, hgt - 1);
-    // торец с кольцами
-    if (!inWater) {
-      blob(g, x0 + len, y0 + hgt / 2, 5, hgt / 2, '#e0b878');
-      g.strokeStyle = '#9a6a30';
-      g.beginPath(); g.ellipse(x0 + len, y0 + hgt / 2, 3, hgt / 4, 0, 0, Math.PI * 2); g.stroke();
-      g.strokeStyle = OUT;
-      g.beginPath(); g.ellipse(x0 + len, y0 + hgt / 2, 5, hgt / 2, 0, 0, Math.PI * 2); g.stroke();
+    if (wet) {
+      g.fillStyle = 'rgba(30,80,140,0.35)';
+      if (vertical) { g.fillRect(x, y, 2, h); g.fillRect(x + w - 3, y, 3, h); } else g.fillRect(x, y + h - 5, w, 5);
     }
-    if (hollow) {
-      blob(g, x0 + len - 2, y0 + hgt / 2, 6, hgt / 2 + 1, OUT);
-      blob(g, x0 + len - 2, y0 + hgt / 2, 4.5, hgt / 2 - 1, '#e0b878');
-      blob(g, x0 + len - 2, y0 + hgt / 2, 3, hgt / 2 - 3.5, '#1a0e06');
+  }
+  function logFoam(g, x, y, n, vertical, seed) {
+    const r = rnd(seed % 9973 + 3);
+    for (let i = 0; i < n - 3; i += 6 + r() * 4) {
+      const k = Math.min(3 + r() * 4, n - i);
+      g.fillStyle = vertical ? 'rgba(215,238,255,0.45)' : r() < 0.6 ? 'rgba(235,248,255,0.85)' : 'rgba(190,225,250,0.6)';
+      if (vertical) g.fillRect(x, y + i, 1, k); else g.fillRect(x + i, y + (r() < 0.5 ? 0 : 1), k, 1);
     }
+  }
+
+  const LOG_WATER = 'WkuhIJMNDrqK{}';
+  const logLand = (c) => c !== 'H' && c !== 'B' && !LOG_WATER.includes(c);
+  function logVertical(at, x, y) {
+    const n = (dx, dy) => { const c = at(x + dx, y + dy); return c === 'B' ? 3 : logLand(c) ? 2 : 0; };
+    return n(0, -1) + n(0, 1) > n(-1, 0) + n(1, 0);
+  }
+  function drawLogBridge(g, px, py, at, x, y) {
+    const v = logVertical(at, x, y), sd = hash(x, y);
+    const side = (d) => {
+      const nx = v ? x : x + d, ny = v ? y + d : y, c = at(nx, ny);
+      if (c === 'B') return logVertical(at, nx, ny) === v ? 'join' : 'end';
+      return c === 'H' ? 'hedge' : logLand(c) ? 'bank' : 'end';
+    };
+    const PAD = { join: 0, bank: 0, end: 2, hedge: 9 };
+    const s0 = side(-1), s1 = side(1);
+    const a = PAD[s0], b = S - PAD[s1], off = (S - LOG_H) / 2;
+    const face = s1 !== 'join';
+    if (v) {
+      const x0 = px + off, y0 = py + a, len = b - a - (face ? 5 : 0);
+      g.fillStyle = 'rgba(0,25,60,0.35)'; g.fillRect(x0 + 2, y0 + 2, LOG_H + 2, len + (face ? 4 : -2));
+      logFoam(g, x0 - 2, y0 + 2, len - 2, true, sd);
+      logFoam(g, x0 + LOG_H + 1, y0 + 2, len - 2, true, sd + 5);
+      logBody(g, x0, y0, LOG_H, len, true, sd, true);
+      g.fillStyle = OUT;
+      g.fillRect(x0 - 1, y0, 1.5, len); g.fillRect(x0 + LOG_H - 0.5, y0, 1.5, len);
+      if (s0 !== 'join') g.fillRect(x0, y0 - 0.5, LOG_H, 1.5);
+      if (face) logEnd(g, x0 + LOG_H / 2, y0 + len, LOG_H / 2, 4);
+    } else {
+      const x0 = px + a, y0 = py + off, len = b - a - (face ? 5 : 0);
+      g.fillStyle = 'rgba(0,25,60,0.35)'; g.fillRect(x0, y0 + LOG_H, len + (face ? 2 : 0), 4);
+      logFoam(g, x0 + 1, y0 + LOG_H + 1, len - 2, false, sd);
+      logBody(g, x0, y0, len, LOG_H, false, sd, true);
+      g.fillStyle = OUT;
+      g.fillRect(x0, y0 - 1, len, 1.5); g.fillRect(x0, y0 + LOG_H - 0.5, len, 1.5);
+      if (s0 !== 'join') g.fillRect(x0 - 0.5, y0, 1.5, LOG_H);
+      if (face) logEnd(g, x0 + len, y0 + LOG_H / 2, 4, LOG_H / 2);
+    }
+  }
+
+  function drawLog(g, px, py, inWater, hollow) {
+    const x0 = px + 4, len = 24, y0 = py + 9, cy = y0 + LOG_H / 2;
+    if (inWater) {
+      g.fillStyle = 'rgba(0,25,60,0.35)'; g.fillRect(x0, y0 + LOG_H, len + 2, 4);
+      logFoam(g, x0 - 1, y0 + LOG_H + 1, len + 4, false, 5);
+    } else shadow(g, px + S / 2, py + S - 6, 14);
+    logBody(g, x0, y0, len, LOG_H, false, 7, inWater);
+    g.fillStyle = OUT;
+    g.fillRect(x0, y0 - 1, len, 1.5); g.fillRect(x0, y0 + LOG_H - 0.5, len, 1.5); g.fillRect(x0 - 0.5, y0, 1.5, LOG_H);
+    logEnd(g, x0 + len, cy, 4, LOG_H / 2);
+    if (hollow) blob(g, x0 + len, cy, 3, LOG_H / 2 - 2.5, '#1a0e06');
   }
 
   function drawCoin(g, px, py) {
@@ -2250,7 +2301,7 @@
   function fenceKind(ch) { return FENCE_KINDS[chapterIndex(ch)]; }
 
   window.Terrain = { S, OUT, sp, render, PALETTES, palette, chapterIndex, drawBrick, drawStone, drawRubble, rnd, drawHatch, drawRope, drawPrisonWall, drawStick, drawRemote, drawDoor, MARK, drawLantern, drawLamppost, drawSpot, drawSand, drawRails, drawScree, drawBoulder, drawBasalt, drawChunk, drawCart, drawBarrel, drawLily, drawReeds, drawPool, drawCurrent, currentFrom, drawDam, drawDry, seeded, hash, canvas, addNoise, tint, blob, shadow,
-    drawIronCage, drawGate, drawFence, drawCritter, drawLog, drawRaft, drawCoin, drawGem, drawBush,
+    drawIronCage, drawGate, drawFence, drawCritter, drawLog, hedgeNudge, drawRaft, drawCoin, drawGem, drawBush,
     drawDetonator, drawEntrance, drawBranch, drawPlate, drawArrow, drawCrate,
     drawBrokenBranch, drawBrokenBrick, drawWireAny, drawLavaAny, wireLinks, currentLinks: wireLinks, drawLava, drawElectric, drawLavaDeath, drawShockDeath, drawFenceKind, fenceKind, fenceLinks, drawWoodGate };
 })();
