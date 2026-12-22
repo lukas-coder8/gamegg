@@ -33,7 +33,7 @@ struct Sim{ const Lv&L; vector<char> t; vector<Obj> o; int hero; bool lost=false
   Sim(const Lv&l,const St&s):L(l),t(l.t),o(s.o),hero(s.hero),freed(s.left),sticks(s.sticks),singles(s.singles){for(auto&p:s.chg)t[p.first]=p.second;}
   int objAt(int c)const{for(size_t i=0;i<o.size();i++)if(o[i].c==c&&o[i].t!='x')return i;for(short s:singles)if(s==c)return 1000;return -1;}
   bool pressed(char p)const{for(auto&q:o)if((q.t=='c'||q.t=='Z')&&t[q.c]==p)return true;return false;}
-  bool dopen(int c)const{return pressed(t[c]=='U'?'P':'Q')||objAt(c)>=0||hero==c;}
+  bool dopen(int c)const{return pressed(t[c]=='U'?'P':'Q')||(getenv("NOPROP")?false:objAt(c)>=0)||hero==c;}
   bool walk(int c)const{char k=t[c];if(k=='U'||k=='V')return dopen(c);return k=='.'||k=='R'||k=='P'||k=='Q'||k=='_'||k=='X';}
   bool stand(int c)const{return walk(c)||t[c]=='S';}
   bool canPush(char ty,int c)const{if(objAt(c)>=0)return false;if(ty=='m')return t[c]=='R';return walk(c)||t[c]=='S';}
@@ -109,7 +109,7 @@ Res solve(const Lv&L,int cap,bool wantDead=false,string ban=""){
     auto pth=[&](int c){string p;while(pv[c]>=0){p+=DC[pv[c]&3];c=pv[c]>>2;}reverse(p.begin(),p.end());return p;};
     auto add=[&](Sim&Z,string act)->bool{ if(Z.lost)return false; 
       St n=Z.out();
-      { int m=reach(Z,n.hero);u64 k=hs(n,m);
+      { int m=reach(Z,n.hero);if((Z.t[n.hero]=='U'&&!Z.pressed('P'))||(Z.t[n.hero]=='V'&&!Z.pressed('Q')))m=W*H+n.hero;u64 k=hs(n,m);
         if(n.left==all){win=N.size();N.push_back({n,(int)i,act,0,0});return true;}
         if(!seen.insert(k).second)return false;
         N.push_back({n,(int)i,act,0,0});}
