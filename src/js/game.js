@@ -545,11 +545,14 @@
   }
 
   function undo(s) {
-    const saved = s.history.pop();
-    if (!saved) return false;
-    Object.assign(s, JSON.parse(saved));
-    s.tilesVersion++;
-    return true;
+    let steps = 0;
+    while (s.history.length) {
+      Object.assign(s, JSON.parse(s.history.pop()));
+      steps++;
+      if (!hasLitDynamite(s) && !isStuck(s)) break;
+    }
+    if (steps) s.tilesVersion++;
+    return steps;
   }
 
   // Куда можно закатить предмет: на пол, а шашку и бревно — ещё и в воду.

@@ -484,8 +484,9 @@
 
   function doUndo() {
     if (screen !== 'game') return;
-    if (Game.undo(state)) {
-      rec.undo(Game.hasLitDynamite(state));
+    const steps = Game.undo(state);
+    if (steps) {
+      for (let i = 0; i < steps; i++) rec.undo(Game.hasLitDynamite(state));
       platesKey = null;
       wiresKey = null;
       finished = false;
