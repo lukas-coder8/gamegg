@@ -37,7 +37,6 @@
     UI.drawMedal(c.getContext('2d'), 30, 52, 24, m);
     document.documentElement.style.setProperty('--medal' + m, `url(${c.toDataURL()})`);
   }
-  const MEDAL_NAME = ['', 'Бронзовая медаль', 'Серебряная медаль', 'Золотая медаль'];
   function showMedal(m) {
     const c = $('overlayMedal');
     c.hidden = !m;
@@ -410,10 +409,10 @@
       Sfx.win();
       if (medal && Sfx.medal) Sfx.medal(medal);
       autoVerify().then((line) => {
-        showOverlay(state.sandbox ? 'Пройдено!' : 'Ура!', winText() + medalLine(medal) + line, [
+        showWin(medal, [line], [
           ['В редактор', backToEditor],
           ['Заново', restart],
-        ], medal);
+        ]);
       });
     } else {
       const medal = Progress.medalFor(state);
@@ -422,7 +421,7 @@
       const res = Progress.markDone(levelIndex, state.moves, medal, state.gems);
       const next = Progress.nextAfter(levelIndex);
       const last = Progress.isLastOfGame(levelIndex);
-      const keyLine = res.key ? `\n🔑 Получен ключ главы «${LEVELS[levelIndex].chapter}»!` : '';
+      const keyLine = res.key ? `🔑 Получен ключ главы «${LEVELS[levelIndex].chapter}»!` : '';
       const toLevels = ['Уровни', () => openLevels(Progress.chapterOf(levelIndex))];
       const toMenu = ['Меню', () => showScreen('menu')];
       const again = ['Переиграть', restart];
@@ -430,12 +429,7 @@
       const buttons = next != null ? [['Дальше', () => startLevel(next)], ...(gold ? [toLevels, toMenu] : [again, toLevels])]
         : last ? [toMenu, ...(gold ? [toLevels] : [again, toLevels])]
         : [toLevels, ...(gold ? [toMenu] : [again, toMenu])];
-      showOverlay(
-        state.sandbox ? 'Пройдено!' : 'Ура!',
-        winText() + (last ? '\nЭто последний уровень — новые скоро будут!' : '') + medalLine(medal) + keyLine,
-        buttons,
-        medal
-      );
+      showWin(medal, [last ? 'Это последний уровень — новые скоро будут!' : '', keyLine], buttons);
     }
   }
 
@@ -453,24 +447,47 @@
   function winText() {
     const rescue = state.goals.includes('rescue');
     const collect = state.goals.includes('collect');
-    if (state.sandbox) return '⭐ Задание выполнено.';
-    if (state.goals.includes('exit')) return 'Реликвия поднята наверх!' + treasureText();
-    const text = rescue && collect ? 'Все друзья на свободе, всё собрано!' : collect ? 'Всё собрано!' : rescue ? 'Все друзья на свободе!' : 'Цель выполнена!';
-    return text + (collect ? '' : treasureText());
+    if (state.sandbox) return '⭐ Задание выполнено!';
+    if (state.goals.includes('exit')) return 'Реликвия поднята наверх!';
+    return rescue ? 'Все друзья на свободе!' : collect ? 'Задание выполнено!' : 'Цель выполнена!';
   }
 
-  function medalLine(medal) {
-    return medal ? '\n' + MEDAL_NAME[medal] + '.' : '';
+  function treasures() {
+    return [
+      ['coin', 'Монетки', state.coins, state.coinsTotal],
+      ['gem', 'Кристаллы', state.gems, state.gemsTotal],
+      ['fossil', 'Окаменелости', state.loot.fossil, state.lootTotal.fossil],
+      ['nugget', 'Самородки', state.loot.nugget, state.lootTotal.nugget],
+    ].filter((t) => t[3]);
   }
 
-  // Сколько собрано монеток и кристаллов — для сообщения о победе.
-  function treasureText() {
-    const parts = [];
-    if (state.coinsTotal) parts.push(`монетки: ${state.coins} из ${state.coinsTotal}`);
-    if (state.gemsTotal) parts.push(`кристаллы: ${state.gems} из ${state.gemsTotal}`);
-    if (state.lootTotal.fossil) parts.push(`окаменелости: ${state.loot.fossil} из ${state.lootTotal.fossil}`);
-    if (state.lootTotal.nugget) parts.push(`самородки: ${state.loot.nugget} из ${state.lootTotal.nugget}`);
-    return parts.length ? '\nСобрано ' + parts.join(', ') + '.' : '';
+  function showWin(medal, notes, buttons) {
+    showOverlay(state.sandbox ? 'Пройдено!' : 'Победа!', '', buttons, medal);
+    const box = $('overlayText');
+    const add = (parent, cls, text) => {
+      const el = document.createElement('div');
+      el.className = cls;
+      if (text) el.textContent = text;
+      parent.appendChild(el);
+      return el;
+    };
+    const list = treasures();
+    const all = list.every((t) => t[2] >= t[3]);
+    add(box, 'winHead', winText());
+    if (list.length && all) {
+      add(box, 'winAll', 'На уровне собрано всё!');
+      const row = add(box, 'winIcons');
+      for (const [kind] of list) add(row, 'icon ' + kind);
+    } else if (list.length) {
+      const grid = add(box, 'winList');
+      for (const [kind, name, got, total] of list) {
+        add(grid, 'icon ' + kind);
+        add(grid, 'name', name);
+        add(grid, 'num', `${got} из ${total}`);
+        add(grid, 'mark ' + (got >= total ? 'yes' : 'no'), got >= total ? '✔' : '✘');
+      }
+    }
+    for (const n of notes) if (n) add(box, 'winNote', n.trim());
   }
 
   // ---------- Управление ----------
