@@ -461,6 +461,26 @@
     ].filter((t) => t[3]);
   }
 
+  const winIcons = {};
+  function winIcon(kind) {
+    if (winIcons[kind]) return winIcons[kind];
+    const S = Terrain.S;
+    const c = Terrain.canvas(S, S);
+    const g = c.getContext('2d');
+    ({ coin: Terrain.drawCoin, gem: Terrain.drawGem, fossil: Terrain.drawFossil, nugget: Terrain.drawNugget })[kind](g, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height).data;
+    let x0 = c.width, y0 = c.height, x1 = 0, y1 = 0;
+    for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
+      if (d[(y * c.width + x) * 4 + 3] < 200) continue;
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1);
+      y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1);
+    }
+    const w = x1 - x0, h = y1 - y0, k = 68 / Math.max(w, h);
+    const o = Terrain.canvas(72, 72);
+    o.getContext('2d').drawImage(c, x0, y0, w, h, 36 - (w * k) / 2, 36 - (h * k) / 2, w * k, h * k);
+    return (winIcons[kind] = o.toDataURL());
+  }
+
   function showWin(medal, notes, buttons) {
     showOverlay(state.sandbox ? 'Пройдено!' : 'Победа!', '', buttons, medal);
     const box = $('overlayText');
@@ -475,13 +495,11 @@
     const all = list.every((t) => t[2] >= t[3]);
     add(box, 'winHead', winText());
     if (list.length && all) {
-      add(box, 'winAll', 'На уровне собрано всё!');
-      const row = add(box, 'winIcons');
-      for (const [kind] of list) add(row, 'icon ' + kind);
+      add(box, 'winAll', state.goals.includes('exit') ? 'Все сокровища теперь твои!' : 'И ни одно сокровище не забыто!');
     } else if (list.length) {
       const grid = add(box, 'winList');
       for (const [kind, name, got, total] of list) {
-        add(grid, 'icon ' + kind);
+        add(grid, 'winIcon').style.backgroundImage = `url(${winIcon(kind)})`;
         add(grid, 'name', name);
         add(grid, 'num', `${got} из ${total}`);
         add(grid, 'mark ' + (got >= total ? 'yes' : 'no'), got >= total ? '✔' : '✘');
