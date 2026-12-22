@@ -45,6 +45,7 @@
       this.hold = new Map();
       this.doors = new Map();
       this.buried = new Set((state.items || []).filter((i) => i.type !== 'stick' && (Game.coversItem(Game.tileAt(state, i.x, i.y)) || state.objects.some((o) => o.type !== 'cart' && o.x === i.x && o.y === i.y))).map((i) => i.id));
+      this.torch = null;
       this.introT = state.entrance && !state.moves ? this.time : null;
       this.intro = state.entrance;
     }
@@ -117,7 +118,7 @@
       }
       for (const b of ev.bricks) this.debris(b.x, b.y, 6, b.stone ? ['#8a8e96', '#5c6068', '#b4b8c0'] : ['#c4572a', '#8e3a18', '#e08850'], wait(b.x, b.y));
       for (const b of ev.gates || []) this.debris(b.x, b.y, 8, ['#4a4c54', '#b8bcc6', '#e0b020']);
-      for (const c of ev.destroyed) this.debris(c.x, c.y, 8, c.type === 'cart' ? ['#9aa0ac', '#4a4e58', '#6a6e78'] : ['#a86e34', '#6b3f15', '#7d7f84'], wait(c.x, c.y));
+      for (const c of ev.destroyed) this.debris(c.x, c.y, 8, c.type === 'mirror' ? ['#bfe6fa', '#ffffff', '#d8a52a'] : c.type === 'cart' ? ['#9aa0ac', '#4a4e58', '#6a6e78'] : ['#a86e34', '#6b3f15', '#7d7f84'], wait(c.x, c.y));
       for (const f of ev.freed) {
         this.debris(f.x, f.y, 6, ['#6c7079', '#b9bdc6', '#e0b020']);
         this.effects.push({ kind: 'freed', x: f.x, y: f.y, friend: f.friend, t: 0, life: 2 });
@@ -296,6 +297,11 @@
         p.y = approach(p.y, go.y, left);
         if (id === 'hero' && (p.x !== t.x || p.y !== t.y)) heroMoving = true;
       }
+      const face = Game.DIRS[state.hero.dir] || { x: 0, y: 1 };
+      if (!this.torch) this.torch = { x: face.x, y: face.y };
+      const turn = Math.min(1, dt * 14);
+      this.torch.x += (face.x - this.torch.x) * turn;
+      this.torch.y += (face.y - this.torch.y) * turn;
       this.walkPhase = heroMoving ? this.walkPhase + dt * 13 : 0;
 
       for (const e of this.effects) {
@@ -450,6 +456,14 @@
           inCell36(g, px, py, (gg) => Terrain.drawMetal(gg, 0, 0));
           continue;
         }
+        if (o.type === 'mirror') {
+          inCell36(g, px, py, (gg) => Terrain.drawMirror(gg, 0, 0, o.face));
+          continue;
+        }
+        if (o.type === 'guard') {
+          inCell36(g, px, py, (gg) => Terrain.drawGuard(gg, 0, 0, !!o.awake, this.time));
+          continue;
+        }
         if (o.type === 'single') {
           if (o.ride != null) continue;
           const last = Game.lastPlaced(state);
@@ -501,7 +515,12 @@
     drawLight(g, state, ox, oy, vw, vh) {
       const t = this.time;
       for (const sp of state.spots) {
-        const cells = Game.beam(state, sp);
+        const way = Game.ray(state, sp);
+        const cells = way.cells;
+        if (way.turns.length || way.eye || sp.dir) {
+          this.drawRay(g, state, sp, way, ox, oy);
+          continue;
+        }
         if (!cells.length) continue;
         const [lx, ly] = cells[cells.length - 1];
         const ax = ox + sp.x * T + T / 2, ay = oy + sp.y * T + T / 2;
@@ -524,7 +543,7 @@
         g.ellipse(bx, by, wv, wv * 0.8, 0, 0, Math.PI * 2);
         g.fill();
       }
-      if (!state.dark || Renderer.lightsOff) return;
+      if (!state.dark || Renderer.lightsOff) return this.drawGlows(g, state, ox, oy);
       if (!this.dark || this.dark.width !== this.viewW || this.dark.height !== this.viewH) {
         this.dark = document.createElement('canvas');
         this.dark.width = this.viewW;
@@ -535,22 +554,32 @@
       d.setTransform(1, 0, 0, 1, 0, 0);
       d.globalCompositeOperation = 'source-over';
       d.clearRect(0, 0, this.viewW, this.viewH);
-      d.fillStyle = 'rgba(4,6,18,0.93)';
+      d.fillStyle = `rgba(4,5,18,${[0.96, 0.9, 0.93][Renderer.torchMode]})`;
       d.fillRect(0, 0, this.viewW, this.viewH);
       d.scale(k, k);
       d.globalCompositeOperation = 'destination-out';
-      const hole = (x, y, r, a) => {
-        const gr = d.createRadialGradient(x, y, r * 0.35, x, y, r);
+      const hole = (x, y, r, a, core = 0.35) => {
+        const gr = d.createRadialGradient(x, y, r * core, x, y, r);
         gr.addColorStop(0, `rgba(0,0,0,${a})`);
         gr.addColorStop(1, 'rgba(0,0,0,0)');
         d.fillStyle = gr;
         d.fillRect(x - r, y - r, r * 2, r * 2);
       };
       const hp = this.pos.get('hero') || state.hero;
-      hole(ox + hp.x * T + T / 2, oy + hp.y * T + T / 2, T * 3.2 * (1 + Math.sin(t * 11) * 0.015), 1);
+      const hx = ox + hp.x * T + T / 2, hy = oy + hp.y * T + T / 2;
+      const f = this.torch || Game.DIRS[state.hero.dir] || { x: 0, y: 1 };
+      const fl = 1 + Math.sin(t * 11) * 0.015;
+      if (Renderer.torchMode === 2) hole(hx, hy, T * 3.2 * fl, 1);
+      else {
+        const wide = Renderer.torchMode;
+        hole(hx, hy, T * (wide ? 1.5 : 0.95) * fl, 0.9);
+        hole(hx + f.x * T, hy + f.y * T, T * (wide ? 1.35 : 1) * fl, 1, 0.5);
+        hole(hx + f.x * T * 1.5, hy + f.y * T * 1.5, T * (wide ? 2.7 : 2) * fl, wide ? 0.5 : 0.35, 0.2);
+      }
       for (const l of Game.litLamps(state)) {
         const flick = !l.big && l.left <= 3 ? 0.5 + Math.random() * 0.4 : 1;
-        hole(ox + l.x * T + T / 2, oy + l.y * T + T / 2, T * (l.big ? 2.6 : 2) * flick, l.big ? 0.95 : 0.8);
+        hole(ox + l.x * T + T / 2, oy + l.y * T + T / 2, T * 2.1, flick, 0.72);
+        hole(ox + l.x * T + T / 2, oy + l.y * T + T / 2, T * 3.2, 0.25 * flick, 0.4);
       }
       for (let yy = 0; yy < state.h; yy++) for (let xx = 0; xx < state.w; xx++) {
         if (state.tiles[yy][xx] === 'lava') hole(ox + xx * T + T / 2, oy + yy * T + T / 2, T * 1.5, 0.75);
@@ -566,6 +595,73 @@
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.drawImage(this.dark, 0, 0);
       g.restore();
+      this.drawGlows(g, state, ox, oy);
+    }
+
+    drawRay(g, state, sp, way, ox, oy) {
+      const mid = (x, y) => [ox + x * T + T / 2, oy + y * T + T / 2];
+      const d0 = Game.DIRS[Game.spotDir(state, sp)];
+      const d1 = Game.DIRS[way.dir];
+      const last = way.cells[way.cells.length - 1] || [sp.x, sp.y];
+      const end = way.eye ? way.eye.split(',').map(Number) : way.stop ? last : [last[0] + d1.x * 0.45, last[1] + d1.y * 0.45];
+      const pts = [mid(sp.x + d0.x * 0.4, sp.y + d0.y * 0.4), ...way.turns.map(([x, y]) => mid(x, y)), mid(end[0], end[1])];
+      g.save();
+      g.lineCap = 'round';
+      g.lineJoin = 'round';
+      for (const [w, c] of [[0.62, 'rgba(255,244,170,0.3)'], [0.34, 'rgba(255,248,190,0.3)'], [0.14, 'rgba(255,253,230,0.6)']]) {
+        g.strokeStyle = c;
+        g.lineWidth = T * w;
+        g.beginPath();
+        pts.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y));
+        g.stroke();
+      }
+      g.restore();
+      for (const [x, y] of way.turns) {
+        const o = Game.objectAt(state, x, y);
+        const p = o && (this.pos.get(o.id) || o);
+        if (o) inCell36(g, ox + p.x * T, oy + p.y * T, (gg) => Terrain.drawMirror(gg, 0, 0, o.face));
+      }
+    }
+
+    drawGlows(g, state, ox, oy) {
+      const t = this.time;
+      const text = (s, x, y, size, color) => {
+        g.save();
+        g.textAlign = 'center';
+        g.lineJoin = 'round';
+        g.font = `900 ${size}px "Arial Black", Arial, sans-serif`;
+        g.lineWidth = size / 4;
+        g.strokeStyle = '#120a06';
+        g.strokeText(s, x, y);
+        g.fillStyle = color;
+        g.fillText(s, x, y);
+        g.restore();
+      };
+      const lit = new Set(Game.litEyes(state).map((e) => e.x + ',' + e.y));
+      if (state.dark && !Renderer.lightsOff) for (const e of state.eyes) {
+        inCell36(g, ox + e.x * T, oy + e.y * T, (gg) => {
+          gg.globalAlpha = lit.has(e.x + ',' + e.y) ? 1 : 0.55;
+          Terrain.drawEye(gg, 0, 0, lit.has(e.x + ',' + e.y));
+        });
+      }
+      for (const l of state.lamps) {
+        if (!l.big && l.left > 0) text(String(l.left), ox + l.x * T + T / 2, oy + l.y * T - T * 0.02, T * 0.42, l.left <= 3 ? '#ff6a3a' : '#ffd23a');
+      }
+      for (const o of state.objects) {
+        if (o.type !== 'guard') continue;
+        const x = ox + o.x * T + T / 2, y = oy + o.y * T;
+        if (o.awake) {
+          text('!', x + T * 0.05, y - T * 0.12, T * 0.7, '#ff4030');
+          continue;
+        }
+        for (let i = 0; i < 3; i++) {
+          const k = (t * 0.45 + i / 3) % 1;
+          g.save();
+          g.globalAlpha = 0.75 * Math.sin(k * Math.PI);
+          text('z', x + T * (0.2 + k * 0.4), y + T * (0.15 - k * 0.6), T * (0.2 + k * 0.16), '#a8c8ff');
+          g.restore();
+        }
+      }
     }
 
     drawDynamite(g, px, py, o) {
@@ -656,6 +752,7 @@
       }
       const loads = new Map(Game.plates(state).map((p) => [p.x + ',' + p.y, p.load]));
       const lit = new Set(Game.litLamps(state).map((l) => l.x + ',' + l.y));
+      const eyesOn = new Set(Game.litEyes(state).map((e) => e.x + ',' + e.y));
       const lampAt = new Map(state.lamps.map((l) => [l.x + ',' + l.y, l]));
       for (let y = 0; y < state.h; y++) {
         for (let x = 0; x < state.w; x++) {
@@ -682,7 +779,7 @@
             const cur = this.doors.has(key) ? this.doors.get(key) : want;
             const nv = cur + Math.sign(want - cur) * Math.min(Math.abs(want - cur), 0.06);
             this.doors.set(key, nv);
-            const at = (xx, yy) => (state.tiles[yy] && ['hedge', 'edge', 'stone', 'brick', 'fence', 'bush', 'pwall', 'pcrack', 'spot', 'lamppost'].includes(state.tiles[yy][xx]) ? 'H' : '.');
+            const at = (xx, yy) => (state.tiles[yy] && ['hedge', 'edge', 'stone', 'brick', 'fence', 'bush', 'pwall', 'pcrack', 'spot', 'lamppost', 'spotF', 'eye'].includes(state.tiles[yy][xx]) ? 'H' : '.');
             inCell36(g, px, py, (gg) => Terrain.drawDoor(gg, 0, 0, nv, Game.DOOR_COLOR[tile], at, x, y));
           } else if (tile === 'lever') {
             const k = this.leverT != null ? Math.max(0, 1 - (t - this.leverT) * 2.5) : 0;
@@ -705,8 +802,11 @@
           } else if (tile === 'lamppost') {
             const l = lampAt.get(x + ',' + y);
             inCell36(g, px, py, (gg) => Terrain.drawLamppost(gg, 0, 0, lit.has(x + ',' + y), l.color || null));
-          } else if (tile === 'spot') {
-            inCell36(g, px, py, (gg) => Terrain.drawSpot(gg, 0, 0, Game.spotDir(state)));
+          } else if (tile === 'spot' || tile === 'spotF') {
+            const sp = state.spots.find((q) => q.x === x && q.y === y);
+            inCell36(g, px, py, (gg) => Terrain.drawSpot(gg, 0, 0, Game.spotDir(state, sp)));
+          } else if (tile === 'eye') {
+            inCell36(g, px, py, (gg) => Terrain.drawEye(gg, 0, 0, eyesOn.has(x + ',' + y)));
           } else if (tile === 'sand') {
             const hero = state.hero.x === x && state.hero.y === y;
             if (hero) inCell36(g, px, py, (gg) => Terrain.drawSand(gg, 0, 0, hash(x, y) % 9973 + 1, 0.5 + Math.sin(t * 6) * 0.2));
@@ -829,7 +929,7 @@
         look,
         helmet: true,
         walk: this.walkPhase,
-        armsUp: by === 'caught',
+        armsUp: by === 'caught' || by === 'guard',
         wave: this.time * 10,
       });
       g.restore();
@@ -974,6 +1074,7 @@
             const draw = e.type === 'raft' ? (gg) => Terrain.drawRaft(gg, 0, 0, true)
               : e.type === 'log' ? (gg) => Terrain.drawLog(gg, 0, 0, true)
               : e.type === 'crate' ? (gg) => Terrain.drawCrate(gg, 0, 0)
+              : e.type === 'mirror' ? (gg) => Terrain.drawMirror(gg, 0, 0, '/')
               : e.type === 'barrel' ? (gg) => Terrain.drawBarrel(gg, 0, 0)
               : e.type === 'chunk' ? (gg) => Terrain.drawChunk(gg, 0, 0, 1)
               : null;
@@ -1071,5 +1172,6 @@
     return v === 7 ? 3 : v % 3;
   }
 
+  Renderer.torchMode = 0;
   window.Renderer = Renderer;
 })();

@@ -150,6 +150,7 @@
     state = s;
     platesKey = null;
     wiresKey = null;
+    eyesKey = null;
     finished = false;
     endTimer = 0;
     rec.reset();
@@ -283,6 +284,7 @@
         cart: 'Фитиля переехала вагонетка. Не стой на рельсах!',
         rock: 'На Фитиля упал камень с осыпи.',
         caught: 'Фитиля поймал прожектор! Прячься за стенами и ящиками.',
+        guard: 'Свет попал на сторожа, и он проснулся!',
       }[state.lostBy] || 'Фитиль попал в беду.';
       showOverlay('Ещё раз!', why + '\nR — начать заново.', [
         ['Отменить ход', doUndo],
@@ -445,6 +447,11 @@
       case 'KeyL':
         if (Progress.dev) Renderer.lightsOff = !Renderer.lightsOff;
         break;
+      case 'Digit1':
+      case 'Digit2':
+      case 'Digit3':
+        if (Progress.dev) Renderer.torchMode = Number(code.slice(-1)) - 1;
+        break;
       case 'KeyC':
         queued = 'place';
         break;
@@ -489,6 +496,7 @@
       for (let i = 0; i < steps; i++) rec.undo(Game.hasLitDynamite(state));
       platesKey = null;
       wiresKey = null;
+      eyesKey = null;
       finished = false;
       endTimer = 0;
       hideOverlay();
@@ -531,7 +539,7 @@
     if (res.lever) {
       rec.add('r', Game.hasLitDynamite(state));
       Sfx.lampClick();
-      Sfx.cart();
+      if (!res.lamp) Sfx.cart();
       renderer.leverPulled(res.lever);
       ramSound(res.ev);
       renderer.spawn(res.ev);
@@ -619,6 +627,7 @@
   // Плита щёлкнула (ящик встал или ушёл).
   let platesKey = null; // null — уровень только начался, щелчка не нужно
   let wiresKey = null;
+  let eyesKey = null;
   function checkPlates() {
     const key = Game.plates(state).map((p) => (p.pressed ? 1 : 0)).join('');
     const wires = ['bolt', 'diamond', 'tri'].map((k) => (Game.wireOn(state, k) ? 1 : 0)).join('');
@@ -627,6 +636,12 @@
       else Sfx.zapOff();
     }
     wiresKey = wires;
+    const eyes = Game.litEyes(state).length;
+    if (eyesKey !== null && eyes !== eyesKey) {
+      Sfx.lampClick();
+      if (state.tiles.some((r) => r.includes('doorL'))) Sfx.gate();
+    }
+    eyesKey = eyes;
     if (platesKey !== null && key !== platesKey) {
       Sfx.plate();
       if (state.tiles.some((r) => r.some((t) => Game.DOOR_COLOR[t]))) Sfx.gate();

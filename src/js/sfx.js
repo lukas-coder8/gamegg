@@ -178,6 +178,11 @@
       tone({ freq: 180, to: 90, dur: 0.15, type: 'square', vol: 0.25 });
       noiseBurst({ dur: 0.08, from: 2500, to: 1000, type: 'bandpass', vol: 0.6, q: 4 });
     },
+    dieGuard() {
+      noiseBurst({ dur: 0.25, from: 500, to: 1400, type: 'bandpass', vol: 0.7, q: 2 });
+      tone({ freq: 330, to: 660, dur: 0.16, type: 'sawtooth', vol: 0.16, delay: 0.2 });
+      for (let i = 0; i < 3; i++) tone({ freq: 2100, to: 2250, dur: 0.12, type: 'square', vol: 0.08, delay: 0.42 + i * 0.16 });
+    },
     dieBlast() {
       tone({ freq: 600, to: 120, dur: 0.5, type: 'sawtooth', vol: 0.12 });
       tone({ freq: 1800, to: 1700, dur: 0.6, type: 'sine', vol: 0.05, delay: 0.1 });
@@ -239,7 +244,7 @@
       tone({ freq: 260, to: 340, dur: 0.08, type: 'triangle', vol: 0.12 });
     },
     die(by) {
-      const f = { blast: 'dieBlast', drown: 'dieDrown', lava: 'dieLava', shock: 'dieShock', sand: 'dieSand', cart: 'dieCrush', rock: 'dieCrush' }[by];
+      const f = { guard: 'dieGuard', blast: 'dieBlast', drown: 'dieDrown', lava: 'dieLava', shock: 'dieShock', sand: 'dieSand', cart: 'dieCrush', rock: 'dieCrush' }[by];
       if (f) this[f]();
     },
     medal(kind) {

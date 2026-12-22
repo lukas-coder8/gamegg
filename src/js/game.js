@@ -105,6 +105,9 @@
     ')': 'plateY2',
     ']': 'plateY3',
     'Ч': 'lever',
+    'Э': 'eye',
+    'П': 'spotF',
+    'Д': 'doorL',
   };
   // Обратно: клетка → символ (для рисования поля новых уровней).
   const CHAR_BY_TILE = {};
@@ -123,27 +126,31 @@
   const DRAINS = { ...WATERY, bridge: true, branch: true, snapped: true };
   // Клетки, которые рисуются поверх воды или пола отдельно (с анимацией) — в карте поля их нет.
   const DRAWN_APART = {
-    lever: '.', branch: 'W', snapped: 'W', pool: 'W', plate: '.', lantern: '.', lamppost: '.', spot: '.', hatch: '.', hatchShut: '.', rope: '.', plateB: '.', plateY: '.', plateY2: '.', plateY3: '.', wire: '.', wire2: '.', wire3: '.', lava: '.', doorR: 'U', doorB: 'V', curU: 'W', curR: 'W', curD: 'W', curL: 'W', arrowU: '.', arrowR: '.', arrowD: '.', arrowL: '.',
+    eye: 'w', spotF: 'w', doorL: 'Д', lever: '.', branch: 'W', snapped: 'W', pool: 'W', plate: '.', lantern: '.', lamppost: '.', spot: '.', hatch: '.', hatchShut: '.', rope: '.', plateB: '.', plateY: '.', plateY2: '.', plateY3: '.', wire: '.', wire2: '.', wire3: '.', lava: '.', doorR: 'U', doorB: 'V', curU: 'W', curR: 'W', curD: 'W', curL: 'W', arrowU: '.', arrowR: '.', arrowD: '.', arrowL: '.',
   };
 
   // Что герой может двигать.
-  const PUSHABLE = { crate: true, dynamite: true, log: true, cart: true, barrel: true, chunk: true, raft: true };
+  const PUSHABLE = { crate: true, dynamite: true, log: true, cart: true, barrel: true, chunk: true, raft: true, mirror: true };
   const RIDES = { crate: true, dynamite: true, log: true, barrel: true, chunk: true };
   const FUSED = { dynamite: true, barrel: true, single: true };
   const REMOTE_DELAY = 0.55;
-  const LANTERN_MOVES = 14;
+  const LANTERN_MOVES = 10;
   const SPOT_TURN = ['down', 'left', 'up', 'right'];
   const PLATE_COLOR = { plate: 'red', plateB: 'blue', plateY: 'bolt', plateY2: 'diamond', plateY3: 'tri' };
   const WIRE_KIND = { wire: 'bolt', wire2: 'diamond', wire3: 'tri' };
   const isWireKind = (c) => c === 'bolt' || c === 'diamond' || c === 'tri';
-  const DOOR_COLOR = { doorR: 'red', doorB: 'blue' };
+  const DOOR_COLOR = { doorR: 'red', doorB: 'blue', doorL: 'light' };
+  const MIRROR_TURN = {
+    '/': { right: 'up', up: 'right', left: 'down', down: 'left' },
+    '\\': { right: 'down', down: 'right', left: 'up', up: 'left' },
+  };
   const TOP_TYPES = { $: 'coin', o: 'gem', 'Г': 'nugget', 'Ф': 'fossil', 'Ю': 'relic' };
   const LOOT = ['nugget', 'fossil', 'relic'];
   const CART_HITS = 4;
   const CART_RUN = 2;
   const CART_SPEED = 8.5;
   const WALL_HP = { brick: 2, stone: 1 };
-  const OPAQUE_OBJ = { metal: true, crate: true, barrel: true, cart: true, detonator: true, cage: true, log: true, chunk: true };
+  const OPAQUE_OBJ = { metal: true, crate: true, barrel: true, cart: true, detonator: true, cage: true, log: true, chunk: true, guard: true };
 
   const DETONATE_DELAY = 0.45; // секунд от нажатия до взрыва (по проводам бежит искра)
   const CHAIN_TIME = 0.25; // через сколько взрывается динамит, задетый соседним взрывом
@@ -166,7 +173,7 @@
     }).join(''));
     return { map: map.map((r) => String(r).replace(/[$oГФЮ]/g, '.').replace(/[{}]/g, 'u')), top: t };
   }
-  const COVER_CHARS = 'ЖcdLbm&|qAT123456789#%H/Y*OwesyrDFZ0';
+  const COVER_CHARS = 'ЖИЛШЭПcdLbm&|qAT123456789#%H/Y*OwesyrDFZ0';
   const COVER_TILES = new Set(Array.from(COVER_CHARS, (c) => TILE_BY_CHAR[c]).filter(Boolean));
   const coversItem = (tile) => COVER_TILES.has(tile);
   function joinTop(map, top) {
@@ -255,6 +262,8 @@
             objects.push({ id: nextId++, type: 'cart', x, y });
           }
           else if (ch === 'Ж' && !classic) objects.push({ id: nextId++, type: 'metal', x, y });
+          else if ((ch === 'И' || ch === 'Л') && !classic) objects.push({ id: nextId++, type: 'mirror', face: ch === 'И' ? '/' : '\\', x, y });
+          else if (ch === 'Ш' && !classic) objects.push({ id: nextId++, type: 'guard', x, y });
           else if (TOP_TYPES[ch] && !classic) items.push({ id: nextId++, type: TOP_TYPES[ch], x, y });
           else if (ch === 'T') objects.push({ id: nextId++, type: 'detonator', x, y, pressed: false });
           else if (ch === '$' && !classic) items.push({ id: nextId++, type: 'coin', x, y });
@@ -327,10 +336,33 @@
     const spots = [];
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
-        if (tiles[y][x] === 'lantern') lamps.push({ x, y, big: false, left: LANTERN_MOVES });
+        if (tiles[y][x] === 'lantern') lamps.push({ x, y, big: false, left: 0 });
         else if (tiles[y][x] === 'lamppost') lamps.push({ x, y, big: true });
         else if (tiles[y][x] === 'spot') spots.push({ x, y });
+        else if (tiles[y][x] === 'spotF') {
+          const dir = ['right', 'left', 'down', 'up'].find((k) => {
+            const t = (tiles[y + DIRS[k].y] || [])[x + DIRS[k].x];
+            return WALKABLE[t] || WATERY[t] || DOOR_COLOR[t] || t === 'sand' || t === 'lava';
+          });
+          spots.push({ x, y, dir: dir || 'down' });
+        }
       }
+    }
+    const railsNear = (x, y) => Object.values(DIRS).some((d) => (tiles[y + d.y] || [])[x + d.x] === 'rails');
+    const eyes = [];
+    const levers = [];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (tiles[y][x] === 'eye') eyes.push({ x, y });
+      else if (tiles[y][x] === 'lever' && !railsNear(x, y)) levers.push({ x, y });
+    }
+    for (const l of lamps) {
+      if (l.big) continue;
+      let best = null;
+      for (const v of levers) {
+        const dd = Math.abs(v.x - l.x) + Math.abs(v.y - l.y);
+        if (!best || dd < best.dd) best = { dd, key: v.x + ',' + v.y };
+      }
+      l.lever = best ? best.key : null;
     }
     const plateCells = [];
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (PLATE_COLOR[tiles[y][x]]) plateCells.push({ x, y, color: PLATE_COLOR[tiles[y][x]] });
@@ -428,6 +460,7 @@
       dark: !classic && (def.dark != null ? !!def.dark : chapterNo === 2),
       lamps,
       spots,
+      eyes,
       plateCells,
       lost: false,
       lostBy: null,
@@ -471,8 +504,22 @@
   }
 
   function doorOpen(s, x, y) {
+    if (s.tiles[y][x] === 'doorL') return occupied(s, x, y) || eyesLit(s);
     if (colorPressed(s, DOOR_COLOR[s.tiles[y][x]])) return true;
+    return occupied(s, x, y);
+  }
+
+  function occupied(s, x, y) {
     return !!objectAt(s, x, y) || (s.hero.x === x && s.hero.y === y);
+  }
+
+  function litEyes(s) {
+    const hit = new Set(s.spots.map((sp) => ray(s, sp, true).eye).filter(Boolean));
+    return s.eyes.filter((e) => hit.has(e.x + ',' + e.y));
+  }
+
+  function eyesLit(s) {
+    return s.eyes.length > 0 && litEyes(s).length === s.eyes.length;
   }
 
   // Герой ходит ещё и по суку (предметы — нет).
@@ -740,6 +787,24 @@
       s.sandSteps++;
       if (s.sandSteps >= 2) lose(s, 'sand', res);
     } else s.sandSteps = 0;
+    checkGuards(s, res);
+  }
+
+  function lampLights(l, x, y) {
+    return Math.max(Math.abs(l.x - x), Math.abs(l.y - y)) <= 1;
+  }
+
+  function checkGuards(s, res) {
+    if (s.lost) return;
+    const guards = s.objects.filter((o) => o.type === 'guard');
+    if (!guards.length) return;
+    const lamps = litLamps(s);
+    const cells = new Set(s.spots.flatMap((sp) => beam(s, sp).map(([x, y]) => x + ',' + y)));
+    for (const o of guards) {
+      if (!cells.has(o.x + ',' + o.y) && !lamps.some((l) => lampLights(l, o.x, o.y))) continue;
+      o.awake = true;
+      lose(s, 'guard', res);
+    }
   }
 
   // Один шаг конвейера: всех, кто стоит на стрелках (героя и предметы), сдвигает на клетку
@@ -836,6 +901,7 @@
       if (!conveyor(s).moved.length) {
         settle(s);
         checkShock(s);
+        checkGuards(s);
         return true;
       }
     }
@@ -985,7 +1051,16 @@
     if (s.lost || s.left) return false;
     const lv = leverNear(s, true) || leverNear(s);
     const c = lv && leverCart(s, lv);
-    if (!c) return false;
+    if (!c) {
+      const lamps = lv ? s.lamps.filter((l) => l.lever === lv.x + ',' + lv.y) : [];
+      if (!lamps.length) return false;
+      saveHistory(s);
+      for (const l of lamps) l.left = LANTERN_MOVES + 1;
+      s.moves++;
+      const res = { lever: lv, lamp: true, ev: newEvents() };
+      afterTurn(s, res);
+      return res;
+    }
     saveHistory(s);
     const ev = newEvents();
     roll(s, c.cart, c.dir, ev, 0, c.stop);
@@ -1089,6 +1164,7 @@
   function tick(s, dt) {
     const ev = newEvents();
     checkShock(s);
+    checkGuards(s);
     if (s.lost) return ev;
     for (const o of s.objects) {
       if (FUSED[o.type] && o.fuse != null) o.fuse -= dt;
@@ -1186,7 +1262,7 @@
       }
       const obj = objectAt(s, x, y);
       if (obj) {
-        if (obj.type === 'crate') {
+        if (obj.type === 'crate' || obj.type === 'mirror') {
           s.objects = s.objects.filter((o) => o !== obj);
           ev.destroyed.push(obj);
         } else if (obj.type === 'cage') {
@@ -1208,25 +1284,37 @@
     for (const [x, y] of falls) rockfall(s, x, y, ev);
   }
 
-  function spotDir(s) {
-    return SPOT_TURN[s.turn % 4];
+  function spotDir(s, sp) {
+    return (sp && sp.dir) || SPOT_TURN[s.turn % 4];
+  }
+
+  function ray(s, sp, shut) {
+    let dir = spotDir(s, sp);
+    const cells = [];
+    const turns = [];
+    let x = sp.x;
+    let y = sp.y;
+    for (let i = 0; i < 200; i++) {
+      x += DIRS[dir].x;
+      y += DIRS[dir].y;
+      const t = tileAt(s, x, y);
+      if (t === 'eye') return { cells, turns, dir, eye: x + ',' + y };
+      if (t === 'void') break;
+      if (shut && t === 'doorL') {
+        if (!occupied(s, x, y)) break;
+      } else if (!(heroCanStand(s, x, y) || WATERY[t] || t === 'snapped' || t === 'reed')) break;
+      cells.push([x, y]);
+      const o = objectAt(s, x, y);
+      if (o && o.type === 'mirror') {
+        dir = MIRROR_TURN[o.face][dir];
+        turns.push([x, y]);
+      } else if (o && OPAQUE_OBJ[o.type]) return { cells, turns, dir, eye: null, stop: true };
+    }
+    return { cells, turns, dir, eye: null };
   }
 
   function beam(s, sp) {
-    const d = DIRS[spotDir(s)];
-    const cells = [];
-    let x = sp.x + d.x;
-    let y = sp.y + d.y;
-    for (let i = 0; i < 40; i++) {
-      const t = tileAt(s, x, y);
-      if (t === 'void' || !(heroCanStand(s, x, y) || WATERY[t] || t === 'snapped' || t === 'reed')) break;
-      cells.push([x, y]);
-      const o = objectAt(s, x, y);
-      if (o && OPAQUE_OBJ[o.type]) break;
-      x += d.x;
-      y += d.y;
-    }
-    return cells;
+    return ray(s, sp).cells;
   }
 
   function litLamps(s) {
@@ -1244,7 +1332,7 @@
     const t = tileAt(s, x, y);
     if (!isWalkableTile(s, x, y) && t !== 'sand') return;
     const o = objectAt(s, x, y);
-    if (o && (o.type === 'cage' || o.type === 'detonator')) return;
+    if (o && (o.type === 'cage' || o.type === 'detonator' || o.type === 'guard')) return;
     if (o) {
       s.objects = s.objects.filter((q) => q !== o);
       ev.destroyed.push(o);
@@ -1290,6 +1378,8 @@
     boomsLeft,
     lastPlaced,
     beam,
+    ray,
+    litEyes,
     doorOpen,
     DOOR_COLOR,
     spotDir,

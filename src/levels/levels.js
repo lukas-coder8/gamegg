@@ -1,12 +1,12 @@
-window.LEVELS_FORMAT = 3;
+window.LEVELS_FORMAT = 4;
 
 window.CHAPTERS = [
   { name: "Сборник", from: 0, prefix: "sb", dev: true },
-  { name: "Луг", from: 4, prefix: "lug" },
-  { name: "Карьер", from: 28, prefix: "kar" },
-  { name: "Ночная тюрьма", from: 43, prefix: "tur" },
-  { name: "Вулкан", from: 44, prefix: "vul", menu: 4 },
-  { name: "Мастерская", from: 59, prefix: "gla", menu: 6 },
+  { name: "Луг", from: 5, prefix: "lug" },
+  { name: "Карьер", from: 29, prefix: "kar" },
+  { name: "Ночная тюрьма", from: 44, prefix: "tur" },
+  { name: "Вулкан", from: 45, prefix: "vul", menu: 4 },
+  { name: "Мастерская", from: 60, prefix: "gla", menu: 6 },
 ];
 
 window.LEVELS = [
@@ -90,6 +90,30 @@ window.LEVELS = [
       "H..................H",
       "H..................H",
       "HHHHHHHHHHHHHHHHHHHH",
+    ],
+  },
+  {
+    id: "sb-14",
+    name: "Пробная комната: свет в тюрьме",
+    chapter: "Сборник",
+    goals: ["collect"],
+    look: "Ночная тюрьма",
+    status: "verified",
+    solution: "RRUUUUrDDRRLLDDRRRRRRRUULURUURRRDDDLLLDDRRRRRRUUUUURRRRDDDLLLLDDLLLLLLLLLLDDLDRDRRRRLLLUULUURRRRRRRRRRRRDDDDDRR",
+    map: [
+      "wwwwwwwwwwwwwwwwwwwwwww",
+      "w......w.....$w.....$.w",
+      "w.Ч..i.w....F.w..Z....w",
+      "w......w..cP..w....c..w",
+      "w#...$.w%.....w.......w",
+      "www.wwwwww.wwwww.wwwwww",
+      "w@....................w",
+      "wwwwww.wwwwwwwwwww.wwww",
+      "w..#....w...w.........w",
+      "w....Л..w...w#..Ч.i...w",
+      "П.......Д.$.w......Ш..w",
+      "w.#...%.w#..w%......$.w",
+      "wwwwwЭwwwwwwwwwwwwwwwww",
     ],
   },
   {
