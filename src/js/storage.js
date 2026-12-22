@@ -95,6 +95,7 @@
     o.chapter = lv.chapter;
     if (lv.section === 'tutorial' || lv.section === 'bonus') o.section = lv.section;
     if (lv.sandbox) o.sandbox = true;
+    if (lv.trash) o.trash = true;
     if (Array.isArray(lv.goals) && lv.goals.length && !(lv.goals.length === 1 && lv.goals[0] === 'rescue')) o.goals = lv.goals.map(String);
     if (typeof lv.need === 'number' && lv.need >= 0) o.need = lv.need;
     if (Array.isArray(lv.quests)) o.quests = lv.quests.slice();
@@ -226,9 +227,13 @@
     isElectron: !!bridge,
     drafts: () => drafts,
     levels: () => LEVELS,
-    saveDraft: (level) => change({ file: 'chernoviki', action: 'put', level: entry(level) }),
+    saveDraft: (level) => {
+      const was = drafts.find((d) => d.id === level.id);
+      const trash = level.trash === undefined ? !!(was && was.trash) : level.trash;
+      return change({ file: 'chernoviki', action: 'put', level: entry({ ...level, trash }) });
+    },
     deleteDraft: (id, name) => change({ file: 'chernoviki', action: 'delete', id, name }),
-    record: (level) => change({ file: 'levels', action: 'put', level: entry(level) }),
+    record: (level) => change({ file: 'levels', action: 'put', level: entry({ ...level, trash: false }) }),
     saveOrder: (ids) => change({ file: 'levels', action: 'order', ids }),
   };
 })();

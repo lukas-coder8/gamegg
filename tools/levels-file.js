@@ -12,6 +12,7 @@ function normalize(lv) {
   o.chapter = lv.chapter;
   if (lv.section === 'tutorial' || lv.section === 'bonus') o.section = lv.section;
   if (lv.sandbox) o.sandbox = true;
+  if (lv.trash) o.trash = true;
   if (Array.isArray(lv.goals) && lv.goals.length && !(lv.goals.length === 1 && lv.goals[0] === 'rescue')) o.goals = lv.goals.map(String);
   if (typeof lv.need === 'number' && lv.need >= 0) o.need = lv.need;
   if (Array.isArray(lv.quests)) o.quests = lv.quests;

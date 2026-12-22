@@ -976,6 +976,8 @@
         for (const lv of items) g.appendChild(this.listItem(lv, kind, canDrag));
         return g;
       };
+      const trash = kind === 'draft' ? list.filter((lv) => lv.trash) : [];
+      if (trash.length) list = list.filter((lv) => !lv.trash);
       const known = new Set(CHAPTERS.map((c) => c.name));
       const chapters = CHAPTERS.filter((c) => dev || !c.dev).map((c) => c.name);
       if (list.some((lv) => !known.has(lv.chapter))) chapters.push('?');
@@ -1003,6 +1005,16 @@
           }
         }
         box.appendChild(chEl);
+      }
+      if (trash.length) {
+        const el = fold('trash', 'edCh edTrash', '🗑 На удаление', trash.length, !q);
+        for (const name of [...new Set(trash.map((lv) => lv.chapter))]) {
+          const inCh = trash.filter((lv) => lv.chapter === name);
+          const sEl = fold('trash:' + name, 'edSec', name, inCh.length, false);
+          sEl.querySelector('.edBody').appendChild(grid(inCh));
+          el.querySelector('.edBody').appendChild(sEl);
+        }
+        box.appendChild(el);
       }
       if (!box.children.length) box.innerHTML = `<span class="empty">${q || st.st ? 'Нет подходящих' : 'Пока пусто'}</span>`;
     }
@@ -1075,7 +1087,7 @@
       const open = this.mode && this.mode.kind === kind && this.mode.id === lv.id;
       d.className = 'edDraft' + (open ? ' open' : '') + (lv.status === 'verified' ? ' verified' : '');
       d.title = 'Открыть на поле';
-      d.innerHTML = (kind === 'level' && canDrag ? '<i class="grip" title="Тащи, чтобы поменять порядок">⠿</i>' : '') + '<b></b><span></span>' + (kind === 'draft' ? '<button title="Удалить черновик">×</button>' : '');
+      d.innerHTML = (kind === 'level' && canDrag ? '<i class="grip" title="Тащи, чтобы поменять порядок">⠿</i>' : '') + '<b></b><span></span>' + (kind === 'draft' ? `<button data-trash title="${lv.trash ? 'Вернуть в свою главу' : 'Отложить в «На удаление»'}">${lv.trash ? '↩' : '🗑'}</button><button data-del title="Удалить черновик">×</button>` : '');
       d.querySelector('b').textContent = (lv.status === 'verified' ? '✓ ' : '') + lv.name;
       d.querySelector('span').textContent = `${Math.max(...lv.map.map((r) => r.length))}×${lv.map.length}`;
       d.onclick = () => this.openLevel(lv, kind);
@@ -1102,7 +1114,12 @@
         d.ondragend = () => { this.dragId = null; d.classList.remove('dragging'); };
       }
       if (kind === 'draft') {
-        d.querySelector('button').onclick = (e) => {
+        d.querySelector('[data-trash]').onclick = async (e) => {
+          e.stopPropagation();
+          const ok = await this.send(() => LevelStore.saveDraft({ ...lv, trash: !lv.trash }), lv.trash ? `«${lv.name}» возвращён в черновики` : `«${lv.name}» отложен в «На удаление»`, true);
+          if (ok) this.showDrafts();
+        };
+        d.querySelector('[data-del]').onclick = (e) => {
           e.stopPropagation();
           this.deleteDraft(lv.id, lv.name);
         };

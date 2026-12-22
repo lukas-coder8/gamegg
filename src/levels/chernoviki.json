@@ -116,6 +116,7 @@
     "id": "lug-07",
     "name": "Один раз",
     "chapter": "Луг",
+    "trash": true,
     "map": [
       "HHHHHHHHHHHHHHHHHHHH",
       "H*Y*Y**Y*Y*Y*Y*Y*YYH",
@@ -138,6 +139,7 @@
     "id": "lug-08",
     "name": "Течение",
     "chapter": "Луг",
+    "trash": true,
     "map": [
       "HHHHHHHHHEHHHHHHHHHH",
       "H*Y*Y**Y*.*Y*Y*Y*YYH",
@@ -199,6 +201,7 @@
     "id": "lug-10",
     "name": "Конвейер и поток",
     "chapter": "Луг",
+    "trash": true,
     "map": [
       "HHHHHHHHHEHHHHHHHHHH",
       "H*Y*Y**Y*.*Y*Y*Y*YYH",
@@ -243,6 +246,7 @@
     "id": "lug-14",
     "name": "Запруда на порогах",
     "chapter": "Луг",
+    "trash": true,
     "map": [
       "HHHHHHHHHEHHHHHHHHHH",
       "H*Y*Y**Y*.*Y*Y*Y*YYH",
@@ -349,6 +353,7 @@
     "id": "lug-18",
     "name": "Большой сад",
     "chapter": "Луг",
+    "trash": true,
     "map": [
       "HHHHHHHHHHHHHHHHHHHH",
       "H*Y*Y**Y*Y*Y*Y*Y*YYH",
@@ -371,6 +376,7 @@
     "id": "lug-19",
     "name": "Омут на быстрине",
     "chapter": "Луг",
+    "trash": true,
     "map": [
       "HHHHHHHHHEHHHHHHHHHH",
       "H*Y*Y**Y*.*Y*Y*Y*YYH",
@@ -393,6 +399,7 @@
     "id": "lug-20",
     "name": "Вся вода",
     "chapter": "Луг",
+    "trash": true,
     "map": [
       "HHHHHHHHHHHHHHHHHHHH",
       "H*Y*Y**Y*Y*Y*Y*Y*YYH",
@@ -415,6 +422,7 @@
     "id": "lug-21",
     "name": "Финал Луга",
     "chapter": "Луг",
+    "trash": true,
     "map": [
       "HHHHHHHHHHHHHHHHHHHH",
       "H*Y*Y**Y*Y*Y*Y*Y*YYH",
@@ -521,6 +529,7 @@
     "name": "Первая шахта",
     "chapter": "Карьер",
     "section": "tutorial",
+    "trash": true,
     "map": [
       "####################",
       "##SS#####%#S#O##SS##",
@@ -627,6 +636,7 @@
     "name": "Побег из камеры",
     "chapter": "Ночная тюрьма",
     "section": "tutorial",
+    "trash": true,
     "map": [
       "####################",
       "####w#####w#######w#",
@@ -721,6 +731,7 @@
     "name": "Склад динамита",
     "chapter": "Ночная тюрьма",
     "section": "bonus",
+    "trash": true,
     "map": [
       "####################",
       "#########www#G###wG#",
@@ -744,6 +755,7 @@
     "name": "Последняя камера",
     "chapter": "Ночная тюрьма",
     "section": "bonus",
+    "trash": true,
     "map": [
       "####################",
       "#ww####w###G#ww#####",
@@ -767,6 +779,7 @@
     "name": "Кристальная долина",
     "chapter": "Луг",
     "section": "bonus",
+    "trash": true,
     "goals": ["collect"],
     "need": 20,
     "map": [
@@ -815,6 +828,7 @@
     "id": "kar-10",
     "name": "Тропа через песок",
     "chapter": "Карьер",
+    "trash": true,
     "map": [
       "####################",
       "####%####%####%#####",
@@ -837,6 +851,7 @@
     "id": "kar-11",
     "name": "Завал",
     "chapter": "Карьер",
+    "trash": true,
     "map": [
       "####################",
       "####%####%####%#####",
@@ -859,6 +874,7 @@
     "id": "kar-12",
     "name": "Цепной взрыв",
     "chapter": "Карьер",
+    "trash": true,
     "map": [
       "####################",
       "####%####%####%#####",
@@ -881,6 +897,7 @@
     "id": "kar-13",
     "name": "Порядок",
     "chapter": "Карьер",
+    "trash": true,
     "map": [
       "####################",
       "####%####%####%#####",
@@ -903,6 +920,7 @@
     "id": "tur-11",
     "name": "Тёмные ворота",
     "chapter": "Ночная тюрьма",
+    "trash": true,
     "map": [
       "####################",
       "#w#www######w##w#w##",
@@ -925,6 +943,7 @@
     "id": "tur-12",
     "name": "Фонарик",
     "chapter": "Ночная тюрьма",
+    "trash": true,
     "map": [
       "####################",
       "##w##wGw#ww#www##w##",
@@ -991,6 +1010,7 @@
     "id": "tur-15",
     "name": "Свет прожектора",
     "chapter": "Ночная тюрьма",
+    "trash": true,
     "map": [
       "####################",
       "##GGw#w#w##G#ww#GG##",
@@ -1013,6 +1033,7 @@
     "id": "tur-16",
     "name": "Стена",
     "chapter": "Ночная тюрьма",
+    "trash": true,
     "map": [
       "####################",
       "##ww###Gw#ww#G##w###",
@@ -1035,6 +1056,7 @@
     "id": "tur-17",
     "name": "Каждый стик на счету",
     "chapter": "Ночная тюрьма",
+    "trash": true,
     "map": [
       "####################",
       "##w#w#wG##ww#wGw##w#",
@@ -1057,6 +1079,7 @@
     "id": "tur-18",
     "name": "Свет и огонь",
     "chapter": "Ночная тюрьма",
+    "trash": true,
     "map": [
       "####################",
       "#G#####wG#w#####G###",
@@ -1079,6 +1102,7 @@
     "id": "tur-19",
     "name": "Фонари",
     "chapter": "Ночная тюрьма",
+    "trash": true,
     "map": [
       "####################",
       "####w##w####www###G#",
@@ -1101,6 +1125,7 @@
     "id": "tur-20",
     "name": "Старые знакомые",
     "chapter": "Ночная тюрьма",
+    "trash": true,
     "map": [
       "####################",
       "####w#####w#######w#",
@@ -1123,6 +1148,7 @@
     "id": "tur-21",
     "name": "Два прожектора",
     "chapter": "Ночная тюрьма",
+    "trash": true,
     "map": [
       "####################",
       "#ww#G#wG#wG#Gw##G###",
@@ -1145,6 +1171,7 @@
     "id": "tur-22",
     "name": "Толстые стены",
     "chapter": "Ночная тюрьма",
+    "trash": true,
     "map": [
       "####################",
       "###ww#wG###ww##w####",
@@ -1167,6 +1194,7 @@
     "id": "tur-23",
     "name": "Тьма, луч и плиты",
     "chapter": "Ночная тюрьма",
+    "trash": true,
     "map": [
       "####################",
       "#######G#Gw###w###w#",
@@ -1189,6 +1217,7 @@
     "id": "tur-24",
     "name": "Ворота и вагонетка",
     "chapter": "Ночная тюрьма",
+    "trash": true,
     "map": [
       "####################",
       "#w######G#w#G##w#G##",
@@ -1211,6 +1240,7 @@
     "id": "tur-25",
     "name": "Большая тюрьма I",
     "chapter": "Ночная тюрьма",
+    "trash": true,
     "map": [
       "####################",
       "##G#G#w#G##wG#######",
@@ -1233,6 +1263,7 @@
     "id": "tur-26",
     "name": "Большая тюрьма II",
     "chapter": "Ночная тюрьма",
+    "trash": true,
     "map": [
       "####################",
       "##wG####G######w##w#",
@@ -1255,6 +1286,7 @@
     "id": "tur-27",
     "name": "Перед финалом",
     "chapter": "Ночная тюрьма",
+    "trash": true,
     "map": [
       "####################",
       "##########wwG#w#w###",
@@ -1277,6 +1309,7 @@
     "id": "tur-28",
     "name": "Финал игры",
     "chapter": "Ночная тюрьма",
+    "trash": true,
     "map": [
       "####################",
       "#########www#G###wG#",
@@ -1299,6 +1332,7 @@
     "id": "kar-14",
     "name": "Расчистка",
     "chapter": "Карьер",
+    "trash": true,
     "map": [
       "####################",
       "####%####%####%#####",
@@ -1321,6 +1355,7 @@
     "id": "kar-15",
     "name": "Не стой на месте",
     "chapter": "Карьер",
+    "trash": true,
     "map": [
       "####################",
       "####%####%####%#####",
@@ -1365,6 +1400,7 @@
     "id": "kar-17",
     "name": "Пульт в карьере",
     "chapter": "Карьер",
+    "trash": true,
     "map": [
       "####################",
       "####%####%####%#####",
@@ -1387,6 +1423,7 @@
     "id": "kar-18",
     "name": "Стик и бочка",
     "chapter": "Карьер",
+    "trash": true,
     "map": [
       "####################",
       "####%####%####%#####",
@@ -1409,6 +1446,7 @@
     "id": "kar-19",
     "name": "Толчок",
     "chapter": "Карьер",
+    "trash": true,
     "map": [
       "####################",
       "####%####%####%#####",
@@ -1431,6 +1469,7 @@
     "id": "kar-20",
     "name": "Песок и пульт",
     "chapter": "Карьер",
+    "trash": true,
     "map": [
       "####################",
       "####%####%####%#####",
@@ -1475,6 +1514,7 @@
     "id": "kar-22",
     "name": "Две вагонетки",
     "chapter": "Карьер",
+    "trash": true,
     "map": [
       "####################",
       "####%####%####%#####",
@@ -1497,6 +1537,7 @@
     "id": "kar-23",
     "name": "Риск",
     "chapter": "Карьер",
+    "trash": true,
     "map": [
       "####################",
       "####%####%####%#####",
@@ -1519,6 +1560,7 @@
     "id": "kar-24",
     "name": "Большой карьер",
     "chapter": "Карьер",
+    "trash": true,
     "map": [
       "####################",
       "####%####%####%#####",
@@ -1541,6 +1583,7 @@
     "id": "kar-25",
     "name": "Финал Карьера",
     "chapter": "Карьер",
+    "trash": true,
     "map": [
       "####################",
       "####%####%####%#####",
@@ -1563,6 +1606,7 @@
     "id": "lug-42",
     "name": "Мостик",
     "chapter": "Луг",
+    "trash": true,
     "solution": "UUUUURULLDLLDDRULURRRDRUUUDDLLLDRURRDDLUULURDRULURLUURDLDRRRRRLLLLDDDLL!",
     "ground": [
       ",,,,,,,,,,,,,,,,,,,,",
@@ -1603,6 +1647,7 @@
     "id": "lug-44",
     "name": "Тяжёлый ящик",
     "chapter": "Луг",
+    "trash": true,
     "solution": "RRRRRLLURRRLDDRULURRRDRULLLDDLLLLDDLDDRUUUUUDDDDRRRRULLLDLUUULURRRDRUURRRDR!",
     "ground": [
       ",,,,,,,,,,,,,,,,,,,,",
@@ -1643,6 +1688,7 @@
     "id": "lug-45",
     "name": "Течение",
     "chapter": "Луг",
+    "trash": true,
     "solution": "DRRRRURRRURDDULLLLDLLLLDURRRRURRRDRDDDUULLULLLRRDRRRDDLDRUUUUUULLDLDRRDRDDRRDLLUUULUURDDDDLDRLLDDRULUURRDLLLLLURRRRRUUULLLL!",
     "ground": [
       ",,,,,,,,,,,,,,,,,,,,",
@@ -1723,6 +1769,7 @@
     "id": "kar-41",
     "name": "Зыбкая тропа",
     "chapter": "Карьер",
+    "trash": true,
     "solution": "RRRRUUUUDDDLLLLLLLDLUUUULURDRULDDDDDLLURDRUUUURULDDDDRR!",
     "ground": [
       "====================",
