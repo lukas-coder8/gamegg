@@ -7,7 +7,7 @@
   const SECTIONS = ['tutorial', 'main', 'bonus'];
 
   function fresh() {
-    return { best: {}, medals: {}, gems: {}, done: {}, keys: {}, quests: {} };
+    return { best: {}, medals: {}, gems: {}, done: {}, keys: {}, quests: {}, skip: {}, tries: {}, time: {}, at: null };
   }
 
   function load() {
@@ -122,6 +122,48 @@
     return { key: hasKey(ch), gems, need, open: hasKey(ch) && gems >= need };
   }
 
+  const chapterKey = (ch) => (CHAPTERS[ch] ? CHAPTERS[ch].prefix || CHAPTERS[ch].name : '');
+  const isSkipped = (ch) => !!data.skip[chapterKey(ch)];
+
+  function canSkip(ch) {
+    const c = CHAPTERS[ch];
+    if (!c || !c.skip || isSkipped(ch)) return false;
+    const chs = campaignChapters();
+    if (chs.indexOf(ch) === chs.length - 1) return false;
+    const first = campaign().find((i) => chapterOf(i) === ch);
+    return first != null && isUnlocked(first);
+  }
+
+  function trySkip(ch, word) {
+    const norm = (t) => String(t).trim().toLowerCase().replace(/ё/g, 'е');
+    if (!canSkip(ch) || norm(word) !== norm(CHAPTERS[ch].skip)) return false;
+    data.skip[chapterKey(ch)] = true;
+    const chs = campaignChapters();
+    data.at = chapterKey(chs[chs.indexOf(ch) + 1]);
+    save();
+    return true;
+  }
+
+  function visit(i) {
+    if (!lvl(i) || isDevChapter(chapterOf(i)) || sectionOf(i) === 'bonus') return;
+    data.at = chapterKey(chapterOf(i));
+    save();
+  }
+
+  const HINT_TRIES = 5;
+  const HINT_TIME = 15 * 60;
+  function addTry(i) {
+    const k = keyOf(i);
+    data.tries[k] = (data.tries[k] || 0) + 1;
+    save();
+  }
+  function addTime(i, sec) {
+    const k = keyOf(i);
+    data.time[k] = (data.time[k] || 0) + sec;
+    save();
+  }
+  const hintReady = (i) => (data.tries[keyOf(i)] || 0) >= HINT_TRIES || (data.time[keyOf(i)] || 0) >= HINT_TIME;
+
   function isUnlocked(i) {
     if (!lvl(i)) return false;
     if (DEV_ALL_OPEN) return true;
@@ -135,7 +177,8 @@
     }
     const seq = campaign();
     const at = seq.indexOf(i);
-    return at === 0 || isDone(i) || (at > 0 && isDone(seq[at - 1]));
+    if (at === 0 || isDone(i) || (at > 0 && isDone(seq[at - 1]))) return true;
+    return at > 0 && chapterOf(seq[at - 1]) !== ch && isSkipped(chapterOf(seq[at - 1]));
   }
 
   // Что открывать после уровня: следующее место цепочки; у бонусов и Сборника — ничего.
@@ -153,13 +196,15 @@
     }
     const seq = campaign();
     const at = seq.indexOf(i);
-    return at >= 0 && at + 1 < seq.length ? seq[at + 1] : null;
+    if (at >= 0 && at + 1 < seq.length) return seq[at + 1];
+    const left = seq.find((j) => j !== i && isSkipped(chapterOf(j)) && !isDone(j));
+    return left == null ? null : left;
   }
 
   // Последний уровень игры — последний основной уровень последней главы.
   function isLastOfGame(i) {
     const seq = campaign();
-    return seq.length > 0 && seq[seq.length - 1] === i;
+    return seq.length > 0 && seq[seq.length - 1] === i && nextAfter(i) == null;
   }
 
   // Результат прохождения. Возвращает { key: true }, если выдан ключ главы.
@@ -199,7 +244,10 @@
   function current() {
     const seq = campaign();
     if (!seq.length) return null;
-    for (const i of seq) if (isUnlocked(i) && !isDone(i)) return i;
+    const free = seq.filter((i) => isUnlocked(i) && !isDone(i));
+    const same = Object.keys(data.skip).length ? free.find((i) => chapterKey(chapterOf(i)) === data.at) : null;
+    if (same != null) return same;
+    if (free.length) return free[0];
     return seq[seq.length - 1];
   }
 
@@ -237,6 +285,13 @@
   window.Progress = {
     isDone,
     isUnlocked,
+    canSkip,
+    trySkip,
+    isSkipped,
+    visit,
+    addTry,
+    addTime,
+    hintReady,
     markDone,
     current,
     chapterOf,

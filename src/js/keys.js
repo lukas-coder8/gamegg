@@ -5,7 +5,7 @@ const Keys = (() => {
     м: 'KeyV', и: 'KeyB', т: 'KeyN', ь: 'KeyM', д: 'KeyL', а: 'KeyF', п: 'KeyG',
     w: 'KeyW', a: 'KeyA', s: 'KeyS', d: 'KeyD', e: 'KeyE', r: 'KeyR', z: 'KeyZ',
     c: 'KeyC', m: 'KeyM', l: 'KeyL', b: 'KeyB', f: 'KeyF', g: 'KeyG', y: 'KeyY',
-    x: 'KeyX', t: 'KeyT', v: 'KeyV', n: 'KeyN',
+    р: 'KeyH', h: 'KeyH', x: 'KeyX', t: 'KeyT', v: 'KeyV', n: 'KeyN',
     '1': 'Digit1', '2': 'Digit2', '3': 'Digit3', ' ': 'Space',
   };
 

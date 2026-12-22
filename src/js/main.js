@@ -11,7 +11,7 @@
   const renderer = new Renderer($('board'));
   const menu = new Menu($('menuCanvas'), $('menuButtons'), onMenuAction, $('tntSecret'));
   let fromLevels = false;
-  const levelSelect = new LevelSelect((i) => { fromLevels = true; startLevel(i); }, (name) => openInEditor(name));
+  const levelSelect = new LevelSelect((i) => { fromLevels = true; startLevel(i); }, (name) => openInEditor(name), (ch) => askCode(ch));
 
   let screen = null;
   let levelIndex = 0;
@@ -130,7 +130,12 @@
 
   function startLevel(i) {
     testLevel = null;
+    const prev = levelIndex;
     levelIndex = Math.max(0, Math.min(LEVELS.length - 1, i));
+    if (playTime > 1) Progress.addTime(prev, playTime);
+    playTime = 0;
+    lastKey = performance.now();
+    Progress.visit(levelIndex);
     begin(Game.createState(LEVELS[levelIndex]));
   }
 
@@ -165,8 +170,9 @@
   }
 
   function restart() {
-    if (testLevel) startTest(testLevel);
-    else startLevel(levelIndex);
+    if (testLevel) return startTest(testLevel);
+    if (!finished && state.moves >= 5) Progress.addTry(levelIndex);
+    startLevel(levelIndex);
   }
 
   async function openInEditor(id) {
@@ -198,7 +204,7 @@
     $('stickRow').hidden = !sticks;
     $('sticks').textContent = `${state.sticks}`;
     $('btnSound').textContent = soundLabel();
-    $('btnHint').hidden = !hintText();
+    refreshHint();
     refreshLight();
     menu.refreshSound();
   }
@@ -208,8 +214,67 @@
     return (def && def.hint) || '';
   }
 
-  function showHint() {
-    if (hintText() && $('overlay').hidden) showOverlay('Подсказка', hintText(), [['Понятно', hideOverlay]]);
+  const HOLD_TIME = 1.2;
+  const RING = 2 * Math.PI * 27;
+  let hintHeld = false;
+  let hintK = 0;
+  let playTime = 0;
+  let lastKey = 0;
+
+  const hintLit = () => !!hintText() && (testLevel ? true : Progress.hintReady(levelIndex));
+
+  function refreshHint() {
+    $('btnHint').hidden = !hintLit() && !hintK;
+  }
+
+  function holdHint(on) {
+    hintHeld = on && screen === 'game' && $('overlay').hidden && !!hintText() && (hintLit() || Progress.dev);
+  }
+
+  function hintFrame(dt) {
+    if (!testLevel && !finished && $('overlay').hidden && performance.now() - lastKey < 60000) {
+      playTime += dt;
+      if (playTime >= 10) {
+        Progress.addTime(levelIndex, playTime);
+        playTime = 0;
+        refreshHint();
+      }
+    }
+    const was = hintK;
+    hintK = hintHeld ? hintK + dt / HOLD_TIME : Math.max(0, hintK - dt * 3);
+    if (hintK >= 1) {
+      hintK = 0;
+      hintHeld = false;
+      Sfx.lampClick();
+      showOverlay('Подсказка', hintText(), [['Понятно', hideOverlay]]);
+    }
+    if (hintK !== was) {
+      $('hintRing').style.strokeDashoffset = RING * (1 - hintK);
+      refreshHint();
+    }
+  }
+
+  function askCode(ch) {
+    const input = $('overlayCode');
+    const check = () => {
+      if (Progress.trySkip(ch, input.value)) {
+        hideOverlay();
+        Sfx.gate();
+        const real = CHAPTERS.map((c, i) => i).filter((i) => !Progress.isDevChapter(i));
+        levelSelect.go(real[real.indexOf(ch) + 1]);
+        return;
+      }
+      Sfx.bump();
+      input.classList.remove('wrong');
+      void input.offsetWidth;
+      input.classList.add('wrong');
+      input.select();
+    };
+    showOverlay('Кодовое слово', 'Откроет следующую главу. Сюда можно вернуться когда угодно.', [['Ввести', check], ['Назад', hideOverlay]]);
+    input.value = '';
+    input.classList.remove('wrong');
+    input.hidden = false;
+    input.focus();
   }
 
   function refreshLight() {
@@ -256,6 +321,8 @@
   function hideOverlay() {
     $('overlay').hidden = true;
     $('overlayVolume').hidden = true;
+    if (!$('overlayCode').hidden) $('overlayCode').blur();
+    $('overlayCode').hidden = true;
   }
 
   function showSound() {
@@ -295,6 +362,10 @@
     if (endTimer < 0.4) return;
 
     finished = true;
+    if (!won && !testLevel) {
+      Progress.addTry(levelIndex);
+      refreshHint();
+    }
     if (state.lost) {
       Sfx.die(state.lostBy);
       Sfx.lose();
@@ -416,8 +487,11 @@
 
   window.addEventListener('keydown', (e) => {
     const code = Keys.codeOf(e);
+    lastKey = performance.now();
     // Сообщение на экране: Enter/пробел — главная кнопка, Esc — закрыть справку.
     if (!$('overlay').hidden) {
+      if (!$('overlayCode').hidden && code !== 'Enter' && code !== 'Escape') return;
+      if (code === 'Escape' && !$('overlayCode').hidden) hideOverlay();
       if (code === 'Enter' || code === 'Space') {
         e.preventDefault();
         if (!e.repeat) $('overlayBtn').click();
@@ -471,6 +545,9 @@
         e.preventDefault();
         queued = 'use';
         break;
+      case 'KeyH':
+        holdHint(true);
+        break;
       case 'KeyL':
         toggleLight();
         break;
@@ -505,6 +582,7 @@
 
   window.addEventListener('keyup', (e) => {
     const code = Keys.codeOf(e);
+    if (code === 'KeyH') holdHint(false);
     const dir = KEY_DIRS[code];
     if (!dir) return;
     const i = held.indexOf(dir);
@@ -515,6 +593,7 @@
   window.addEventListener('blur', () => {
     held.length = 0;
     queued = null;
+    holdHint(false);
   });
 
   function doUndo() {
@@ -706,7 +785,10 @@
   $('btnLevels').onclick = () => openLevels(Progress.chapterOf(levelIndex));
   $('btnMenu').onclick = () => (testLevel ? backToEditor() : showScreen('menu'));
   $('btnSound').onclick = toggleSound;
-  $('btnHint').onclick = showHint;
+  $('hintRing').style.strokeDasharray = RING;
+  $('hintRing').style.strokeDashoffset = RING;
+  $('btnHint').onpointerdown = () => holdHint(true);
+  for (const e of ['pointerup', 'pointerleave', 'pointercancel']) $('btnHint').addEventListener(e, () => holdHint(false));
   $('btnLight').onclick = toggleLight;
   $('btnBackToMenu').onclick = () => showScreen('menu');
   // Кнопки не должны забирать фокус клавиатуры (пробел нажимал бы их снова).
@@ -730,6 +812,7 @@
     last = now;
 
     if (screen === 'game') {
+      hintFrame(dt);
       if (renderer.isIdle(state)) {
         settleWater();
         runConveyor();

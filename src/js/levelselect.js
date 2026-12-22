@@ -2,8 +2,13 @@
   const PAGE = 27;
   const gemsIn = (i) => ((LEVELS[i].map || []).concat(LEVELS[i].top || []).join('').match(/[o}]/g) || []).length;
 
+  const triangle = (dir, size) =>
+    `<svg class="tri" width="${size}" height="${size}" viewBox="-12 -12 24 24"><path d="${dir < 0 ? 'M5 -9V9L-9 0Z' : 'M-5 -9V9L9 0Z'}" transform="translate(${dir < 0 ? 2 : -2} 0)"/></svg>`;
+
   class LevelSelect {
-    constructor(onPick, onEdit) {
+    constructor(onPick, onEdit, onSkip) {
+      this.onSkip = onSkip;
+      this.peek = false;
       this.onPick = onPick;
       this.onEdit = onEdit;
       this.chapter = 0;
@@ -23,12 +28,14 @@
     show(chapter) {
       const to = Progress.visibleChapter(chapter) ? chapter : this.real()[0];
       if (to !== this.chapter) this.page = 0;
+      this.peek = false;
       this.chapter = to;
       this.render();
     }
 
     go(ch) {
       this.chapter = ch;
+      this.peek = false;
       this.page = 0;
       this.render();
     }
@@ -73,7 +80,7 @@
         const b = document.createElement('button');
         const to = real[pos + dir];
         b.className = 'chapArrow' + (dev || to == null ? ' off' : '');
-        b.textContent = dir < 0 ? '◀' : '▶';
+        b.innerHTML = triangle(dir, 24);
         if (!dev && to != null) b.onclick = () => this.go(to);
         return b;
       };
@@ -82,6 +89,13 @@
       name.innerHTML = `<span class="n">${dev ? 'ДЛЯ РАЗРАБОТЧИКА' : `ГЛАВА ${pos + 1} ИЗ ${real.length}`}</span><span class="t"></span>`;
       name.querySelector('.t').textContent = c.name;
       nav.append(arrow(-1), name, arrow(1));
+      if (this.onSkip && Progress.canSkip(this.chapter)) {
+        const k = document.createElement('button');
+        k.id = 'btnSkip';
+        k.setAttribute('aria-label', 'Кодовое слово');
+        k.onclick = () => this.onSkip(this.chapter);
+        nav.appendChild(k);
+      }
       const t = name.querySelector('.t');
       let s = 27;
       t.style.fontSize = s + 'px';
@@ -121,7 +135,7 @@
         const btn = (dir) => {
           const b = document.createElement('button');
           const to = this.page + dir;
-          b.textContent = dir < 0 ? '◀' : '▶';
+          b.innerHTML = triangle(dir, 11);
           b.className = to < 0 || to >= pages ? 'off' : '';
           if (!b.className) b.onclick = () => { this.page = to; this.render(); };
           return b;
@@ -149,12 +163,12 @@
       const sh = this.shelf('lsBonus', '--iconChest', 'Бонус');
       const st = Progress.bonusState(list[0]);
       const need = st.need;
-      const open = st.key && st.gems >= need;
+      const open = (st.key && st.gems >= need) || this.peek;
       const wrap = document.createElement('div');
       wrap.className = 'lsBonusWrap ' + (open ? 'open' : 'shut');
       const row = document.createElement('div');
       row.className = 'lsBonusRow';
-      for (const i of list) {
+      if (open) for (const i of list) {
         const cell = document.createElement('div');
         cell.className = 'lsCell';
         cell.appendChild(this.tile(i));
@@ -163,12 +177,18 @@
         row.appendChild(cell);
       }
       wrap.appendChild(row);
-      if (open) wrap.insertAdjacentHTML('beforeend', '<span class="lsOpen">ОТКРЫТО!</span>');
+      if (this.peek) wrap.classList.add('peek');
+      else if (open) wrap.insertAdjacentHTML('beforeend', '<span class="lsOpen">ОТКРЫТО!</span>');
       else {
         const pct = need ? Math.min(100, (st.gems / need) * 100) : 100;
         wrap.insertAdjacentHTML('beforeend', `<div class="lsPlaque"><span class="lock"></span><span class="lab">Закрыто</span>
           <div class="cond"><i style="background-image:var(--iconPass)"></i><span class="tx">Пропуск${st.key ? '' : ' <em>— пройди ФИНАЛ</em>'}</span><span class="ok ${st.key ? 'y' : 'n'}">${st.key ? '✓' : '✕'}</span></div>
           ${need ? `<div class="cond"><i class="gem"></i><span class="tx">${Math.min(st.gems, need)} / ${need}</span><span class="bar"><span style="width:${pct}%"></span></span><span class="ok ${st.gems >= need ? 'y' : 'n'}">${st.gems >= need ? '✓' : '✕'}</span></div>` : ''}</div>`);
+      }
+      if (!open && Progress.dev) {
+        const plaque = wrap.querySelector('.lsPlaque');
+        plaque.classList.add('dev');
+        plaque.onclick = () => { this.peek = true; this.render(); };
       }
       sh.appendChild(wrap);
       return sh;

@@ -118,15 +118,17 @@ html, body {
 #btnDevChapter { position: absolute; right: 14px; top: 14px; width: 120px; height: 36px; font-size: 13px; filter: brightness(0.7); }
 #btnDevChapter.active { filter: none; }
 #btnDevChapter[hidden] { display: none; }
-#chapNav { position: absolute; left: 0; right: 0; top: 92px; height: 70px; display: flex; justify-content: center; align-items: center; gap: 10px; }
-.chapArrow { width: 62px; height: 54px; border: none; cursor: pointer; background: var(--plankSq) center / 100% 100%; color: #fff3d0;
+#chapNav { position: absolute; left: 0; right: 0; top: 84px; height: 80px; display: flex; justify-content: center; align-items: center; gap: 10px; }
+.tri { display: block; overflow: visible; }
+.tri path { fill: #fff3d0; stroke: #2a1404; stroke-width: 4; stroke-linejoin: round; paint-order: stroke; }
+.chapArrow { width: 62px; height: 54px; padding: 0; display: flex; align-items: center; justify-content: center; border: none; cursor: pointer; background: var(--plankSq) center / 100% 100%; color: #fff3d0;
   font: 900 26px "Arial Black", Arial, sans-serif; text-shadow: -2px -2px 0 #2a1404, 2px -2px 0 #2a1404, -2px 2px 0 #2a1404, 2px 2px 0 #2a1404, 0 -2px 0 #2a1404, 0 2px 0 #2a1404, -2px 0 0 #2a1404, 2px 0 0 #2a1404, 0 4px 0 rgba(0,0,0,.45); }
 .chapArrow:hover { filter: brightness(1.15); }
 .chapArrow.off { filter: brightness(0.4) saturate(0.6); cursor: default; }
-.chapName { position: relative; width: 430px; height: 68px; background: var(--plank) center / 100% 100%; display: flex; flex-direction: column;
-  align-items: center; justify-content: center; padding-bottom: 6px; }
-.chapName .n { font: 900 13px "Arial Black", Arial, sans-serif; letter-spacing: 3px; color: #ffd890; text-shadow: 0 2px 0 #2a1404, -1px 0 0 #2a1404, 1px 0 0 #2a1404; }
-.chapName .t { font: 900 27px "Arial Black", Arial, sans-serif; white-space: nowrap; color: #fff3d0; text-transform: uppercase; text-shadow: -2px -2px 0 #2a1404, 2px -2px 0 #2a1404, -2px 2px 0 #2a1404, 2px 2px 0 #2a1404, 0 -2px 0 #2a1404, 0 2px 0 #2a1404, -2px 0 0 #2a1404, 2px 0 0 #2a1404, 0 4px 0 rgba(0,0,0,.45); }
+.chapName { position: relative; width: 450px; height: 80px; background: var(--plank) center / 100% 100%; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 6px; padding-bottom: 4px; }
+.chapName .n { font: 900 12px/14px "Arial Black", Arial, sans-serif; letter-spacing: 3px; color: #ffd890; text-shadow: 0 2px 0 #2a1404, -1px 0 0 #2a1404, 1px 0 0 #2a1404; }
+.chapName .t { line-height: 28px !important; font: 900 27px/28px "Arial Black", Arial, sans-serif; white-space: nowrap; color: #fff3d0; text-transform: uppercase; text-shadow: -2px -2px 0 #2a1404, 2px -2px 0 #2a1404, -2px 2px 0 #2a1404, 2px 2px 0 #2a1404, 0 -2px 0 #2a1404, 0 2px 0 #2a1404, -2px 0 0 #2a1404, 2px 0 0 #2a1404, 0 4px 0 rgba(0,0,0,.45); }
 #chapDots { position: absolute; left: 0; right: 0; top: 164px; display: flex; justify-content: center; gap: 8px; }
 #chapDots .dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #1a0e05; background: #8a5a26; cursor: pointer; }
 #chapDots .dot.cur { background: #ffd040; transform: scale(1.35); }
@@ -144,7 +146,7 @@ html, body {
 .lsHead b { font: 900 15px "Arial Black", Arial, sans-serif; color: #f0b040; text-transform: uppercase; white-space: nowrap; text-shadow: -2px -2px 0 #2a1404, 2px -2px 0 #2a1404, -2px 2px 0 #2a1404, 2px 2px 0 #2a1404, 0 -2px 0 #2a1404, 0 2px 0 #2a1404, -2px 0 0 #2a1404, 2px 0 0 #2a1404, 0 4px 0 rgba(0,0,0,.45); }
 .lsHead small { font: 900 12px "Arial Black", Arial, sans-serif; color: #ffe0a8; text-shadow: 0 2px 0 #000; }
 .lsPager { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
-.lsPager button { width: 26px; height: 24px; border: 2px solid #1a0e05; border-radius: 4px; background: #c08048; color: #fff3d0; font: 900 11px Arial;
+.lsPager button { padding: 0; display: flex; align-items: center; justify-content: center; width: 26px; height: 24px; border: 2px solid #1a0e05; border-radius: 4px; background: #c08048; color: #fff3d0; font: 900 11px Arial;
   box-shadow: inset 0 2px 0 rgba(255,230,180,.4); cursor: pointer; }
 .lsPager button.off { filter: brightness(0.45); cursor: default; }
 .lsPager span { font: 900 12px "Arial Black", Arial, sans-serif; color: #fff3d0; text-shadow: 0 2px 0 #2a1404; }
@@ -170,6 +172,10 @@ html, body {
 .lsPlaque { position: absolute; left: -6px; right: 0; top: 50%; transform: translateY(-50%); height: 52px; display: flex; align-items: center; gap: 12px;
   padding: 0 16px; border: 3px solid #120a04; border-radius: 6px; background: linear-gradient(#6a6e78, #42464e 60%, #34373e);
   box-shadow: inset 0 2px 0 rgba(255,255,255,.3), 0 4px 0 rgba(0,0,0,.55); pointer-events: none; }
+.lsPlaque.dev { pointer-events: auto; cursor: pointer; }
+.lsBonusWrap.peek .lsBonusRow { opacity: 0.75; }
+#btnSkip { position: absolute; right: 78px; top: 24px; width: 46px; height: 35px; padding: 0; border: none; cursor: pointer; background: var(--iconPass) center / 100% 100% no-repeat; filter: brightness(0.75); }
+#btnSkip:hover { filter: none; }
 .lsPlaque::before, .lsPlaque::after { content: ""; position: absolute; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: #9aa0aa; border: 2px solid #1a1c20; }
 .lsPlaque::before { left: 6px; }
 .lsPlaque::after { right: 6px; }
@@ -378,6 +384,20 @@ kbd {
   font: 900 13px "Arial Black", Arial, sans-serif;
   text-align: center;
 }
+#btnHint { position: relative; align-self: center; width: 64px; height: 64px; margin-top: 4px; padding: 0; border: none; background: none; cursor: pointer; touch-action: none; filter: drop-shadow(0 0 9px rgba(255,214,70,.75)); animation: hintOn 0.7s ease-out 3; }
+#btnHint[hidden] { display: none; }
+#btnHint svg { display: block; }
+#btnHint .back { fill: rgba(20,10,4,.75); stroke: #1a0e05; stroke-width: 9; }
+#btnHint .ring { fill: none; stroke: #ffd23a; stroke-width: 5; }
+#btnHint .bulb { fill: #ffe06a; stroke: #1a0e05; stroke-width: 2.5; }
+#btnHint .shine { fill: none; stroke: #fffbe0; stroke-width: 3; stroke-linecap: round; }
+#btnHint .base { fill: #a8adb8; stroke: #1a0e05; stroke-width: 2; }
+#btnHint kbd { position: absolute; right: -14px; bottom: 0; color: #fff3d0; background: #5a3414; }
+@keyframes hintOn { 50% { transform: scale(1.12); } }
+#overlayCode { display: block; width: 300px; height: 46px; margin: 4px auto 16px; padding: 0 12px; box-sizing: border-box; text-align: center; text-transform: uppercase; font: 900 22px "Arial Black", Arial, sans-serif; letter-spacing: 3px; }
+#overlayCode[hidden] { display: none; }
+#overlayCode.wrong { animation: codeWrong 0.35s; border-color: #d83a20; }
+@keyframes codeWrong { 20%, 60% { transform: translateX(-9px); } 40%, 80% { transform: translateX(9px); } }
 #panelLogo {
   margin-top: auto;
   width: 164px;
