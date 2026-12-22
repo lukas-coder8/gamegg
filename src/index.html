@@ -55,6 +55,8 @@
         <button id="btnLevels" class="plankBtn small">Уровни</button>
         <button id="btnMenu" class="plankBtn small">Меню</button>
         <button id="btnSound" class="plankBtn small">Звук: вкл</button>
+        <button id="btnHint" class="plankBtn small" hidden>Подсказка</button>
+        <button id="btnLight" class="plankBtn small" hidden><kbd>L</kbd>Свет</button>
 
         <canvas id="panelLogo" width="320" height="115"></canvas>
       </aside>
@@ -137,6 +139,7 @@
           </div>
           <label class="edMeta" id="edSandboxRow" title="Только в обучении: уровень для пробы, без медалей и кристаллов"><input type="checkbox" id="edSandbox"> Песочница (без медалей и кристаллов)</label>
           <label class="edMeta" id="edNeedRow">Кристаллов для открытия <input id="edNeed" class="edField" type="number" min="0" max="999"><small id="edNeedHint"></small></label>
+          <label class="edMeta" id="edHintRow">Подсказка <input id="edHint" class="edField" maxlength="140" spellcheck="false"></label>
           <label class="edMeta" id="edLookRow">Вид поля <select id="edLook" class="edField"></select></label>
           <div class="edMeta">Цели
             <div id="edGoals"></div>

@@ -198,7 +198,29 @@
     $('stickRow').hidden = !sticks;
     $('sticks').textContent = `${state.sticks}`;
     $('btnSound').textContent = soundLabel();
+    $('btnHint').hidden = !hintText();
+    refreshLight();
     menu.refreshSound();
+  }
+
+  function hintText() {
+    const def = testLevel || LEVELS[levelIndex];
+    return (def && def.hint) || '';
+  }
+
+  function showHint() {
+    if (hintText() && $('overlay').hidden) showOverlay('Подсказка', hintText(), [['Понятно', hideOverlay]]);
+  }
+
+  function refreshLight() {
+    $('btnLight').hidden = !(Progress.dev && state && state.dark);
+    $('btnLight').style.filter = Renderer.lightsOff ? '' : 'brightness(0.65)';
+  }
+
+  function toggleLight() {
+    if (!Progress.dev) return;
+    Renderer.lightsOff = !Renderer.lightsOff;
+    refreshLight();
   }
 
   function soundLabel() {
@@ -450,7 +472,7 @@
         queued = 'use';
         break;
       case 'KeyL':
-        if (Progress.dev) Renderer.lightsOff = !Renderer.lightsOff;
+        toggleLight();
         break;
       case 'Digit1':
       case 'Digit2':
@@ -684,6 +706,8 @@
   $('btnLevels').onclick = () => openLevels(Progress.chapterOf(levelIndex));
   $('btnMenu').onclick = () => (testLevel ? backToEditor() : showScreen('menu'));
   $('btnSound').onclick = toggleSound;
+  $('btnHint').onclick = showHint;
+  $('btnLight').onclick = toggleLight;
   $('btnBackToMenu').onclick = () => showScreen('menu');
   // Кнопки не должны забирать фокус клавиатуры (пробел нажимал бы их снова).
   document.addEventListener('mousedown', (e) => {

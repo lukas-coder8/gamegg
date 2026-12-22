@@ -605,6 +605,7 @@
       $('edChapter').onchange = () => { this.metaChanged(); this.status(); };
       $('edSection').onchange = () => this.metaChanged();
       $('edLook').onchange = () => { this.dirty = true; };
+      $('edHint').oninput = () => { this.dirty = true; };
       $('edGoalAdd').onclick = () => {
         const used = this.goals;
         const next = Object.keys(Game.GOALS).find((t) => !used.includes(t)) || 'rescue';
@@ -684,6 +685,7 @@
       if (this.goals.length && !(this.goals.length === 1 && this.goals[0] === 'rescue')) lv.goals = this.goals.slice();
       if (this.quests) lv.quests = this.quests;
       if ($('edLook').value) lv.look = $('edLook').value;
+      if ($('edHint').value.trim()) lv.hint = $('edHint').value.trim();
       if (this.solution) lv.solution = this.solution;
       if (this.verifiedNow()) lv.status = 'verified';
       return lv;
@@ -729,6 +731,7 @@
       $('edSection').value = lv.section || 'main';
       $('edSandbox').checked = !!lv.sandbox;
       $('edNeed').value = typeof lv.need === 'number' ? lv.need : 0;
+      $('edHint').value = lv.hint || '';
       $('edLook').value = Game.BIOMES.includes(lv.look) ? lv.look : '';
       this.metaChanged();
     }
