@@ -512,7 +512,7 @@
       const again = ['Переиграть', restart];
       const gold = medal === 3;
       const buttons = next != null ? [['Дальше', () => startLevel(next)], ...(gold ? [toLevels, toMenu] : [again, toLevels])]
-        : last ? [['Дальше', () => showComic('tok', () => showScreen('menu'))], ...(gold ? [toLevels] : [again, toLevels])]
+        : last ? [['Дальше', () => { const book = Komiks.NEXT[Progress.chapterKey(Progress.chapterOf(levelIndex))]; if (book) showComic(book, () => showScreen('menu')); else showScreen('menu'); }], ...(gold ? [toLevels] : [again, toLevels])]
         : [toLevels, ...(gold ? [toMenu] : [again, toMenu])];
       showWin(medal, [], buttons, prize);
     }
