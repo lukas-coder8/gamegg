@@ -2254,5 +2254,28 @@
       "/ff1ffff2ff/",
       "////////////"
     ]
+  },
+  {
+    "id": "lug-27",
+    "name": "Проба: портовый кот",
+    "chapter": "Луг",
+    "status": "verified",
+    "solution": "RRDRULLDURRRDLDRRRRLD!",
+    "ground": [
+      "..............",
+      "..............",
+      "..........,,,.",
+      "..........,,,.",
+      "..........,,,.",
+      ".............."
+    ],
+    "map": [
+      "HHHHHHHHHHHHHH",
+      "H@....HHHHHHHH",
+      "H.ю.d.H...fffH",
+      "H.....Я...G1fH",
+      "H.....H.T.fffH",
+      "HHHHHHHHHHHHHH"
+    ]
   }
 ]

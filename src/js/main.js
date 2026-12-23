@@ -955,11 +955,18 @@
     return true;
   }
 
+  function runCats() {
+    const list = Game.runCats(state);
+    if (!list.length) return false;
+    Sfx.purr();
+    return true;
+  }
+
   function finishConveyor() {
     renderer.waypoint(state);
     for (let i = 0; i < 200; i++) {
       settleWater();
-      if (!runConveyor()) break;
+      if (!runConveyor() && !runCats()) break;
       renderer.waypoint(state);
     }
     settleWater();
@@ -1066,7 +1073,7 @@
       refreshTips();
       if (renderer.isIdle(state)) {
         settleWater();
-        runConveyor();
+        if (!runConveyor()) runCats();
         checkPlates();
       }
       if (!finished && !state.lost && renderer.heroIdle(state) && (!Game.beltAt(state, state.hero.x, state.hero.y) || Game.heroStuck(state) || renderer.isIdle(state))) {
@@ -1081,6 +1088,7 @@
       const ev = Game.tick(state, dt);
       rec.advance(dt);
       if (ev.drained.length) { Sfx.drain(); award('dam'); }
+      if (ev.scared) Sfx.hiss();
       if (ev.rocks.length) { Sfx.rock(); award('rock'); }
       if (ev.rolled.length) { Sfx.cart(); award('cart'); }
       if (ev.explosions.length) {

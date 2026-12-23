@@ -68,6 +68,7 @@
     let used = 0;
     for (const t of parsed.tokens) {
       if (s.lost) break;
+      if (s.objects.some((o) => o.type === 'cat')) G.resolve(s);
       apply(G, s, t);
       used++;
       if (PRESS.includes(t.c)) {

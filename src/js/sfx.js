@@ -221,6 +221,14 @@
       tone({ freq: 520, to: 1150, dur: 0.11, type: 'square', vol: 0.16 });
       tone({ freq: 1150, to: 700, dur: 0.16, type: 'square', vol: 0.14, delay: 0.11 });
     },
+    purr() {
+      tone({ freq: 620, to: 980, dur: 0.14, type: 'triangle', vol: 0.3 });
+      tone({ freq: 980, to: 560, dur: 0.24, type: 'triangle', vol: 0.3, delay: 0.14 });
+    },
+    hiss() {
+      noiseBurst({ dur: 0.35, from: 5200, to: 3000, type: 'bandpass', vol: 0.6 });
+      tone({ freq: 1300, to: 700, dur: 0.3, type: 'sawtooth', vol: 0.12, delay: 0.05 });
+    },
     chomp() {
       noiseBurst({ dur: 0.07, from: 2600, to: 500, vol: 0.8 });
       noiseBurst({ dur: 0.08, from: 2000, to: 400, vol: 0.6, delay: 0.13 });

@@ -191,7 +191,7 @@
     }).join(''));
     return { map: map.map((r) => String(r).replace(/[$oГФЮ]/g, '.').replace(/[{}]/g, 'u')), top: t };
   }
-  const COVER_CHARS = 'ЦцЖИЛШЭПcdLbm&|qAT123456789#%H/Y*OwesyrDFZ0';
+  const COVER_CHARS = 'ЯюЦцЖИЛШЭПcdLbm&|qAT123456789#%H/Y*OwesyrDFZ0';
   const COVER_TILES = new Set(Array.from(COVER_CHARS, (c) => TILE_BY_CHAR[c]).filter(Boolean));
   const coversItem = (tile) => COVER_TILES.has(tile);
   function joinTop(map, top) {
@@ -257,7 +257,7 @@
     const at = (x, y) => (rows[y] || '')[x] || ' ';
 
     const railsUnder = (x, y) => {
-      const on = classic ? '' : 'cdLb&Ж%#';
+      const on = classic ? '' : 'cюdLb&Ж%#';
       if (!on.includes(at(x, y))) return false;
       const end = (dx, dy) => {
         let a = x + dx, b = y + dy;
@@ -289,6 +289,8 @@
           }
           else if (ch === 'Ж' && !classic) objects.push({ id: nextId++, type: 'metal', x, y });
           else if ((ch === 'И' || ch === 'Л') && !classic) objects.push({ id: nextId++, type: 'mirror', face: ch === 'И' ? '/' : '\\', x, y });
+          else if (ch === 'ю' && !classic) objects.push({ id: nextId++, type: 'crate', fish: true, x, y });
+          else if (ch === 'Я' && !classic) objects.push({ id: nextId++, type: 'cat', x, y });
           else if ((ch === 'Ц' || ch === 'ц') && !classic) objects.push({ id: nextId++, type: ch === 'Ц' ? 'flower' : 'zubastik', x, y });
           else if (ch === 'Ш' && !classic) objects.push({ id: nextId++, type: 'guard', x, y });
           else if (TOP_TYPES[ch] && !classic) items.push({ id: nextId++, type: TOP_TYPES[ch], x, y });
@@ -990,12 +992,59 @@
     return list;
   }
 
+  function catFree(s, x, y) {
+    return isWalkableTile(s, x, y) && !objectAt(s, x, y) && !(s.hero.x === x && s.hero.y === y);
+  }
+
+  function fishKey(s) {
+    return s.objects.filter((o) => o.fish && !o.sinking).map((o) => o.x + ',' + o.y).sort().join(';');
+  }
+
+  function runCats(s) {
+    const moved = [];
+    for (const c of s.objects) {
+      if (c.type !== 'cat') continue;
+      const key = fishKey(s);
+      if (c.fear != null && c.fear === key) continue;
+      delete c.fear;
+      let best = null;
+      for (const d of Object.values(DIRS)) {
+        let n = 0;
+        while (catFree(s, c.x + d.x * (n + 1), c.y + d.y * (n + 1))) n++;
+        const o = objectAt(s, c.x + d.x * (n + 1), c.y + d.y * (n + 1));
+        if (o && o.fish && !o.sinking && (!best || n < best.n)) best = { n, d };
+      }
+      if (!best || !best.n) continue;
+      const from = { x: c.x, y: c.y };
+      c.x += best.d.x * best.n;
+      c.y += best.d.y * best.n;
+      moved.push({ cat: c, from });
+    }
+    return moved;
+  }
+
+  function scareCats(s, dyn, cells, ev) {
+    for (const c of s.objects) {
+      if (c.type !== 'cat' || !cells.some(([x, y]) => x === c.x && y === c.y)) continue;
+      const dx = Math.sign(c.x - dyn.x), dy = Math.sign(c.y - dyn.y);
+      const from = { x: c.x, y: c.y };
+      for (const [ax, ay] of [[dx, 0], [0, dy]]) {
+        if (!ax && !ay) continue;
+        while (catFree(s, c.x + ax, c.y + ay)) { c.x += ax; c.y += ay; }
+        if (c.x !== from.x || c.y !== from.y) break;
+      }
+      c.fear = fishKey(s);
+      (ev.scared = ev.scared || []).push({ cat: c, from });
+    }
+  }
+
   // Довести всё до покоя: вода и конвейер (для проверки уровней, без анимации).
   function resolve(s) {
     for (let i = 0; i < 200; i++) {
       settle(s);
       if (!conveyor(s).moved.length) {
         settle(s);
+        if (runCats(s).length) continue;
         checkShock(s);
         checkGuards(s);
         return true;
@@ -1448,6 +1497,7 @@
       }
     }
     for (const [x, y] of falls) rockfall(s, x, y, ev);
+    scareCats(s, dyn, blastCells(s, dyn.x, dyn.y, shape), ev);
   }
 
   function spotDir(s, sp) {
@@ -1498,7 +1548,7 @@
     const t = tileAt(s, x, y);
     if (!isWalkableTile(s, x, y) && t !== 'sand') return;
     const o = objectAt(s, x, y);
-    if (o && (o.type === 'cage' || o.type === 'detonator' || o.type === 'guard' || FLOWERS[o.type])) return;
+    if (o && (o.type === 'cage' || o.type === 'detonator' || o.type === 'guard' || o.type === 'cat' || FLOWERS[o.type])) return;
     if (o) {
       s.objects = s.objects.filter((q) => q !== o);
       ev.destroyed.push(o);
@@ -1529,6 +1579,7 @@
   window.Game = {
     gift,
     FLOWERS,
+    runCats,
     lever,
     leverNear,
     leverCart,

@@ -311,7 +311,7 @@
           if (this.time < this.hold.get(id)) continue;
           this.hold.delete(id);
         }
-        let left = t.type === 'cart' ? Game.CART_SPEED * dt : step;
+        let left = t.type === 'cart' || t.type === 'cat' ? Game.CART_SPEED * dt : step;
         let go = t;
         while (q && q.length) {
           go = q[0];
@@ -413,6 +413,16 @@
       this.shaken = { id: flower.id, t: this.time };
     }
 
+    drawCat(g, state, px, py, o, p) {
+      if (!this.faces) this.faces = new Map();
+      const run = !this.arrived(o);
+      const fish = state.objects.find((f) => f.fish && Math.abs(f.x - o.x) + Math.abs(f.y - o.y) === 1);
+      if (run && o.x !== p.x) this.faces.set(o.id, Math.sign(o.x - p.x));
+      else if (!run && fish && fish.x !== o.x) this.faces.set(o.id, fish.x - o.x);
+      const jump = run ? Math.abs(Math.sin(this.time * 18)) * 5 : 0;
+      inCell36(g, px, py - jump, (gg) => Terrain.drawCat(gg, 0, 0, { d: this.faces.get(o.id) || -1, run, scared: o.fear != null, happy: !run && !!fish && o.fear == null, t: this.time + o.id }));
+    }
+
     drawFlower(g, px, py, o) {
       const waits = (this.adrift || []).some((h) => h.flower === o.id);
       const age = this.time - (this.chewed.has(o.id) ? this.chewed.get(o.id) : -9);
@@ -424,7 +434,7 @@
     }
 
     heroIdle(state) {
-      if (this.hopping()) return false;
+      if (this.hopping() || state.objects.some((o) => o.type === 'cat' && !this.arrived(o))) return false;
       if (this.introK() < 1) return false;
       const h = this.pos.get('hero');
       return !!h && h.x === state.hero.x && h.y === state.hero.y;
@@ -531,6 +541,10 @@
           else lift = Math.round((0.35 * (1 - k) + Math.sin(k * Math.PI) * 0.8) * T);
         }
         const py = Math.round(oy + p.y * T) - rideBob - lift;
+        if (o.type === 'cat') {
+          this.drawCat(g, state, px, py, o, p);
+          continue;
+        }
         if (Game.FLOWERS[o.type]) {
           this.drawFlower(g, px, py, o);
           continue;
@@ -616,7 +630,8 @@
         }
         const onBridge = !state.classic && Game.tileAt(state, Math.round(p.x), Math.round(p.y)) === 'bridge';
         if (!onBridge) drawShadow(g, px + T / 2, py + T - 5, o.type === 'hero' ? 15 : 18);
-        if (o.type === 'crate') g.drawImage(sp.crate, px, py);
+        if (o.fish) inCell36(g, px, py, (gg) => Terrain.drawFishCrate(gg, 0, 0));
+        else if (o.type === 'crate') g.drawImage(sp.crate, px, py);
         else if (o.type === 'dynamite') {
           const onLog = o.ride == null && Game.tileAt(state, Math.round(p.x), Math.round(p.y)) === 'bridge';
           if (onLog) {

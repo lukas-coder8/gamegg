@@ -2,9 +2,9 @@
   const G = () => (typeof window !== 'undefined' && window.Game) || globalThis.Game;
   const DIR = [[0, -1, 'U'], [0, 1, 'D'], [-1, 0, 'L'], [1, 0, 'R']];
   const MECH = {
-    'шашки и ТНТ': /[dT]/, 'одиночный динамит': /x/, 'ящики': /c/, 'сук': /K/, 'стрелки': /[\^>v<]/, 'плиты и ворота': /[PQUV]/,
+    'шашки и ТНТ': /[dT]/, 'одиночный динамит': /x/, 'ящики': /[cю]/, 'сук': /K/, 'стрелки': /[\^>v<]/, 'плиты и ворота': /[PQUV]/,
     'кувшинки': /u/, 'течение и брёвна': /[IJMNq]/, 'плотина': /D/, 'омут': /h/, 'зыбучий песок': /S/, 'вагонетка': /[Rm]/,
-    'осыпь': /O/, 'бочка': /b/, 'фонари': /[iF]/, 'прожектор': /[ZП]/, 'зеркала и световой замок': /[ИЛЭ]/, 'сторож': /Ш/, 'зелье': /Б/, 'тюремная стена': /[wen]/, 'ток': /[C(\[p)\]]/, 'лава': /l/, 'глыбы': /&/, 'зубастые цветы': /[Цц]/,
+    'осыпь': /O/, 'бочка': /b/, 'фонари': /[iF]/, 'прожектор': /[ZП]/, 'зеркала и световой замок': /[ИЛЭ]/, 'сторож': /Ш/, 'зелье': /Б/, 'тюремная стена': /[wen]/, 'ток': /[C(\[p)\]]/, 'лава': /l/, 'глыбы': /&/, 'зубастые цветы': /[Цц]/, 'портовый кот': /Я/,
   };
 
 // Очередь с приоритетом (двоичная куча): достаёт состояние с наименьшей оценкой.
@@ -259,13 +259,15 @@ function* solveNew(def, limit, opts) {
   // «Простые» клетки: по ним герой ходит без последствий (не сук, не стрелка, без предмета).
   const PLAIN = { floor: 1, grass: 1, bridge: 1, broken: 1, plate: 1, rubble: 1 };
   const W = s0.w;
+  const shadesCat = (s) => s.objects.some((c) => c.type === 'cat' && s.objects.some((f) => f.fish &&
+    ((c.x === f.x && s.hero.x === c.x && (s.hero.y - c.y) * (s.hero.y - f.y) < 0) || (c.y === f.y && s.hero.y === c.y && (s.hero.x - c.x) * (s.hero.x - f.x) < 0))));
   function reach(s) {
     const occ = new Set(s.objects.map((o) => o.y * W + o.x));
     for (const i of s.items) if (i.type === 'stick') occ.add(i.y * W + i.x);
     const start = s.hero.y * W + s.hero.x;
     const seen = new Map([[start, null]]);
     // стоит на суке или на стрелке — любой шаг с последствиями, перебираем его отдельно
-    if (!PLAIN[s.tiles[s.hero.y][s.hero.x]] || s.spots.length || s.objects.some((o) => o.type === 'guard')) return seen;
+    if (!PLAIN[s.tiles[s.hero.y][s.hero.x]] || s.spots.length || s.objects.some((o) => o.type === 'guard') || shadesCat(s)) return seen;
     const q = [start];
     for (let i = 0; i < q.length; i++) {
       const c = q[i];
@@ -287,7 +289,7 @@ function* solveNew(def, limit, opts) {
   const hasLever = /[Ч←→↑↓щъыжзи]/.test(all);
   const key = (s, r) => {
     const objs = s.objects.filter((o) => o.type !== 'cage' && o.type !== 'detonator')
-      .map((o) => (o.type === 'mirror' ? o.face : o.type[0]) + o.x + ',' + o.y + (o.food ? '(' + o.food.type + (o.food.face || '') + ')' : '')).sort().join(';');
+      .map((o) => (o.type === 'mirror' ? o.face : o.fish ? 'r' : o.type === 'cat' ? 'k' + (o.fear != null ? 1 : 0) : o.type[0]) + o.x + ',' + o.y + (o.food ? '(' + o.food.type + (o.food.fish ? 'r' : '') + (o.food.face || '') + ')' : '')).sort().join(';');
     const tiles = [];
     for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) {
       const t = s.tiles[y][x];
