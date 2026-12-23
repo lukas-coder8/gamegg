@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><title>Важные друзья и подарки</title><style>body{margin:0;background:#1a120c}canvas{width:1280px}</style></head>
+<body><canvas id="c" data-w="1280" data-h="1060"></canvas>
+<script src="../src/js/sprites.js"></script><script src="../src/js/comics.js"></script><script src="../src/js/podarki.js"></script><script src="idei-obshee.js"></script>
+<script>
+g.fillStyle = lin(g, 0, 0, W, H, '#f6ead0', '#e0c894'); g.fillRect(0, 0, W, H);
+const big = Komiks.art.hero, H9 = Sprites.HEROES;
+const head = (t, x, y, c, s = 25) => { g.font = `900 ${s}px ${F}`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = c; g.fillText(t, x, y); };
+const text = (t, x, y, c = K, s = 17) => { g.font = `700 ${s}px "Trebuchet MS",sans-serif`; g.textAlign = 'center'; g.fillStyle = c; g.fillText(t, x, y); };
+const parrot2 = (x, y, d, sleep) => { parrot(x, y, d); if (sleep) say('z', x * S + 48, y * S + 6, 17); };
+const lava = (x, y) => cell(x, y, () => { g.fillStyle = '#e8481c'; g.fillRect(0, 0, S, S); for (const [a, b, r] of [[14, 14, 9], [40, 22, 12], [20, 42, 11], [46, 48, 8]]) { E(g, a, b, r, r * 0.7); g.fillStyle = '#ff9a2a'; g.fill(); E(g, a - 1, b - 1, r * 0.5, r * 0.32); g.fillStyle = '#ffe26a'; g.fill(); } });
+const ash = (x, y) => cell(x, y, () => { g.fillStyle = (x + y) % 2 ? '#6a5e62' : '#64585c'; g.fillRect(0, 0, S, S); g.fillStyle = 'rgba(20,12,14,0.35)'; for (let i = 0; i < 5; i++) g.fillRect((x * 31 + i * 17 + y * 7) % 50, (y * 23 + i * 29 + x * 5) % 50, 4, 3); });
+const pot = (x, y) => { g.save(); g.translate(x * S - 1, y * S - 5); g.scale(0.46, 0.46); Podarki.draw('ost', g); g.restore(); };
+const pipe = (x, y) => { g.save(); g.translate(x * S + 30, y * S + 18); g.scale(0.27, 0.27); Podarki.draw('por', g); g.restore(); };
+const FRD = (i) => Sprites.FRIENDS[i];
+head('ВАЖНЫЕ ДРУЗЬЯ И ПОДАРКИ', 640, 38, '#1a6a9a', 28);
+const T = [
+  ['ПОРТ', 'Боцман Свистун', 'por', 'Дудка', 'Слышит попугай на Острове', ['#8ad4f0', '#e8f8ff', '#b88a54'], (x) => big(g, x, 0, 1.36, { mood: 'happy', look: [0.5, 0], left: [-58, -34, 2.4], right: [60, -80, 0.6] }, H9[10])],
+  ['ОСТРОВ', 'Бабуля Лиана', 'ost', 'Зубастик в горшке', 'Плюётся ящиками через лаву', ['#ffe08a', '#c8f0a0', '#5aa83e'], (x) => big(g, x, 0, 1.36, { mood: 'happy', look: [0.5, 0], left: [-58, -34, 2.4], right: [60, -80, 0.6] }, H9[11])],
+  ['ВУЛКАН', 'Жена и сын', 'vul', 'Шапка', 'Лысина не мёрзнет. И на зиму!', ['#ffb06a', '#ffe0b0', '#8a5a4a'], (x) => { big(g, x - 24, 0, 1.2, { mood: 'happy', look: [0.5, 0], left: [-56, -34, 2.4], right: [56, -34, -2.4] }, FRD(1)); g.save(); g.translate(x - 24, -132); for (const k of [-1, 1]) { P(g, [[0, 0], [k * 26, -13], [k * 26, 13]]); sh(g, '#ffd23a', 3.4); } E(g, 0, 0, 6); sh(g, '#ffd23a', 3); g.restore(); big(g, x + 54, 6, 0.72, { mood: 'happy', look: [0.2, 0], left: [-60, -96, -0.5], right: [60, -96, 0.5] }, { ...Sprites.HERO, fur: '#8ac0f4', dark: '#3a72b0' }); }],
+];
+T.forEach(([place, name, key, gift, why, sky, who], i) => {
+  const X = 18 + i * 420, w = 404; g.beginPath(); g.roundRect(X, 56, w, 324, 10); g.fillStyle = 'rgba(255,252,240,0.92)'; g.fill(); g.lineWidth = 3; g.strokeStyle = K; g.stroke();
+  g.save(); g.beginPath(); g.rect(X + 12, 68, w - 24, 206); g.save(); g.clip(); g.fillStyle = lin(g, 0, 68, 0, 236, sky[0], sky[1]); g.fillRect(X, 68, w, 210); g.fillStyle = sky[2]; g.fillRect(X, 234, w, 50); g.translate(0, 258); who(X + 116); g.restore(); g.beginPath(); g.rect(X + 12, 68, w - 24, 206); g.lineWidth = 4; g.strokeStyle = K; g.stroke(); g.restore();
+  g.save(); g.translate(X + 232, 92); g.scale(1.08, 1.08); g.fillStyle = rad(g, 64, 64, 10, 74, 'rgba(255,255,220,0.95)', 'rgba(255,255,220,0)'); g.fillRect(-14, -14, 156, 156); Podarki.draw(key, g); g.restore();
+  say(place, X + 62, 88, 17); head(name, X + w / 2, 308, K, 21); head(gift, X + w / 2, 338, '#c8361c', 19); text(why, X + w / 2, 364);
+});
+head('КАК ПОДАРОК РАБОТАЕТ', 640, 424, '#1a6a9a', 25);
+card(18, 442, ['Дудка: Остров', 'Попугай спит. Дунул — он проснулся и повторяет шаги.', 'Дунул ещё раз — сел и сидит. Сам решаешь когда!', () => { field((x, y) => (y === 1 ? water : sand)); hero(1, 2); parrot2(4, 0, -1, true); crate(3, 0); plate(2, 0); rock(0, 0); }, () => { field((x, y) => (y === 1 ? water : sand)); hero(2, 2); pipe(2, 2); arrow(56, 142, 98, 142, '#3a9ae8'); parrot(3, 0, -1); arrow(270, 28, 232, 28); plate(2, 0); crate(2, 0); rock(0, 0); }]);
+card(654, 442, ['Зубастик: Вулкан', 'Толкнул на него ящик — проглотил. Нажал кнопку —', 'выплюнул вперёд через лаву. Сам Фитиль пройти не может!', () => { field((x) => (x === 3 ? lava : ash)); hero(0, 1); crate(1, 1); pot(2, 1); plate(4, 1); rock(0, 3); }, () => { field((x) => (x === 3 ? lava : ash)); hero(1, 1); pot(2, 1); crate(4, 1); g.beginPath(); g.moveTo(142, 58); g.quadraticCurveTo(190, 2, 244, 46); g.setLineDash([9, 8]); g.strokeStyle = K; g.lineWidth = 8; g.stroke(); g.strokeStyle = '#ffe24a'; g.lineWidth = 4; g.stroke(); g.setLineDash([]); rock(0, 3); }]);
+head('ВСЯ ЦЕПОЧКА', 640, 794, '#1a6a9a', 25);
+const C = [['lug', 'Луг'], ['kar', 'Карьер'], ['tur', 'Тюрьма'], ['tok', 'Станция'], ['por', 'Порт'], ['ost', 'Остров'], ['vul', 'Вулкан']], HH = [H9[6], H9[7], H9[8], H9[9], H9[10], H9[11], FRD(1)];
+C.forEach(([key, place], i) => { const X = 18 + i * 179; g.beginPath(); g.roundRect(X, 812, 170, 230, 10); g.fillStyle = 'rgba(255,252,240,0.92)'; g.fill(); g.lineWidth = 3; g.strokeStyle = K; g.stroke(); big(g, X + 85, 936, 0.74, { mood: 'happy', left: [-54, -34, 2.4], right: [54, -34, -2.4] }, HH[i]); g.save(); g.translate(X + 54, 946); g.scale(0.48, 0.48); Podarki.draw(key, g); g.restore(); text(place, X + 85, 1030, K, 17); if (i < 6) { P(g, [[X + 166, 916], [X + 182, 928], [X + 166, 940]]); sh(g, '#ffc83a', 3); } });
+</script></body></html>

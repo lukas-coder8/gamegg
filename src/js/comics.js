@@ -67,6 +67,7 @@
     if (c.specs && !o.back) { g.save(); g.translate(look[0] * 9, look[1] * 5); drawSpecs(g, c, cy); g.restore(); }
     if (c.beard && !o.back) { g.save(); g.translate(look[0] * 9, look[1] * 5); drawBeard(g, c, cy); g.restore(); }
     if (c.bulbs && !o.back) { g.save(); g.translate(look[0] * 7, look[1] * 4); drawBulbs(g, cy); g.restore(); }
+    if (c.extra) { if (!o.back) { g.save(); g.translate(look[0] * 9, look[1] * 5); Sprites.drawExtra(g, c.extra, cy, false, 'face'); g.restore(); } Sprites.drawExtra(g, c.extra, cy, false, 'top'); }
     if (c.skipper) drawSkipper(g, cy);
     if (o.helmet) hat(g, 0, cy - R + 8, 1, 0, o.back ? 'back' : o.lamp);
     if (o.front) { limb(g, c, 24, cy + 20, Q[0], Q[1], (Q[0] + 30) / 2 + 10, (Q[1] + cy + 34) / 2 + 12); if (o.item) o.item(g, Q[0], Q[1]); paw(g, Q[0], Q[1], Q[2] || 0, true); }
@@ -1016,5 +1017,5 @@
       else if (code === 'Escape') this.close();
     }
   }
-  window.Komiks = { art: { sh, P, E, lin, rad, lock, mix, puff, ship, harbor, plant, pylon, wires, bolt, ray, tufts, keg, hat }, hat, ComicView, has: (k) => !!BOOKS[k], shots: (k) => (BOOKS[k] || []).flat().length, PAGES, KAR, TUR, TOK, POR, NEXT: { tur: 'tok', tok: 'por' }, ZAPAS, page, villain, villainSheet };
+  window.Komiks = { art: { sh, P, E, lin, rad, lock, mix, puff, ship, harbor, plant, pylon, wires, bolt, ray, tufts, keg, hat, hero }, hat, ComicView, has: (k) => !!BOOKS[k], shots: (k) => (BOOKS[k] || []).flat().length, PAGES, KAR, TUR, TOK, POR, NEXT: { tur: 'tok', tok: 'por' }, ZAPAS, page, villain, villainSheet };
 })();
