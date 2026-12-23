@@ -336,7 +336,26 @@
           }
         }
         o.gates = [...gates];
+        if (o.kind === 'pen') o.room = [...seen].map((k) => k.split(',').map(Number));
       }
+    }
+    const pens = [];
+    for (const o of objects) {
+      if (classic || o.kind !== 'pen' || o.gates.length !== 1 || pens.some((p) => p.key === o.gates[0])) continue;
+      const key = o.gates[0], [gx, gy] = key.split(',').map(Number);
+      const own = objects.filter((q) => q.kind === 'pen' && q.gates.length === 1 && q.gates[0] === key).map((q) => [q.x, q.y]);
+      const core = [...o.room, [gx, gy]], xs = core.map((c) => c[0]), ys = core.map((c) => c[1]);
+      if (core.length > 7) continue;
+      let [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+      const all = (a, b, c, d, strict) => {
+        for (let y = c; y <= d; y++) for (let x = a; x <= b; x++) if (at(x, y) !== 'f' && (strict || !core.some((q) => q[0] === x && q[1] === y))) return false;
+        return true;
+      };
+      if (!all(x0, x1, y0, y1)) continue;
+      if (all(x0 - 1, x0 - 1, y0, y1, true)) x0--;
+      if (all(x1 + 1, x1 + 1, y0, y1, true)) x1++;
+      if (y0 === y1 && all(x0, x1, y0 - 1, y0 - 1, true)) y0--;
+      pens.push({ key, x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1, gx, gy, cells: own, core });
     }
 
     const lamps = [];
@@ -457,6 +476,7 @@
       tiles,
       tilesVersion: 0, // растёт, когда меняются клетки (мостик, сломанная решётка)
       penCells,
+      pens,
       objects,
       items,
       hero,

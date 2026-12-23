@@ -78,6 +78,7 @@
       for (let i = 1; i <= 9; i++) skip[String(i)] = () => {}; // друзей рисуем отдельно
       const map = Game.terrainMap(state);
       for (const h of hidden) map[h.o.y] = map[h.o.y].slice(0, h.o.x) + 'W' + map[h.o.y].slice(h.o.x + 1);
+      for (const p of this.pens) for (let y = p.y; y < p.y + p.h; y++) map[y] = map[y].slice(0, p.x) + '.'.repeat(p.w) + map[y].slice(p.x + p.w);
       Terrain.render(c, map, { draw: skip, chapter: state.chapter, ground: state.ground, doorsApart: true });
       this.terrain = c;
       this.terrainKey = key;
@@ -403,7 +404,7 @@
 
     draw(state) {
       Sprites.noHelmet = Terrain.chapterIndex(state.chapter) === 0;
-      this.lastState = state;
+      this.pens = Sprites.noHelmet && !state.classic ? state.pens || [] : [];
       const g = this.ctx;
       const sp = this.sprites;
       // Рисуем в родном разрешении, браузер растягивает поле под окно —
@@ -457,6 +458,11 @@
       }
 
       if (!state.classic) this.drawGhosts(g, state, ox, oy);
+      const shut = (p) => Game.tileAt(state, p.gx, p.gy) === 'gate';
+      for (const p of this.pens) inCell36(g, ox, oy, (gg) => {
+        Terrain.bigCage(gg, p, 'back');
+        if (!shut(p)) Terrain.bigCage(gg, p, 'front', true);
+      });
 
       // Объекты и герой — сверху вниз, чтобы нижние перекрывали верхние.
       const items = [...state.objects, ...(this.adrift || []).map((h) => h.o)].map((o) => ({ o, p: this.pos.get(o.id) || o }));
@@ -464,6 +470,7 @@
       for (const e of this.effects) {
         if (e.kind === 'freed') items.push({ o: e, p: e });
       }
+      for (const p of this.pens) if (shut(p)) items.push({ o: { type: 'pen', pen: p }, p: { x: p.x, y: p.y + p.h - 0.99 } });
       items.sort((a, b) => (a.p.y - b.p.y) || ((b.o.type === 'raft') - (a.o.type === 'raft')));
 
       for (const { o, p } of items) {
@@ -473,6 +480,10 @@
         const px = Math.round(ox + p.x * T + (logShift * T) / 36);
         const rideBob = o.ride != null ? Math.round(T * 0.12 - Math.sin(this.time * 3 + o.ride) * 1.5) : 0;
         const py = Math.round(oy + p.y * T) - rideBob;
+        if (o.type === 'pen') {
+          inCell36(g, ox, oy, (gg) => Terrain.bigCage(gg, o.pen, 'front'));
+          continue;
+        }
         if (o.kind === 'freed') {
           this.drawFreed(g, px, py, o);
           continue;
@@ -904,19 +915,23 @@
     drawFriend(g, px, py, o) {
       const friend = Sprites.FRIENDS[o.friend % Sprites.FRIENDS.length];
       const wave = this.time * 6 + o.id;
-      if (o.kind === 'iron') {
+      const pen = o.kind === 'pen' && this.pens.find((p) => p.cells.some((c) => c[0] === o.x && c[1] === o.y));
+      if (pen) {
+        const foot = py + (pen.h > 2 ? (o.y === pen.y ? 1.2 : 0.73) : pen.y + pen.h - o.y - 0.27) * T;
+        drawShadow(g, px + T / 2, foot, 15);
+        g.save();
+        g.translate(px + T / 2, foot);
+        g.scale(1.12, 1.12);
+        Sprites.drawFurball(g, 0, 0, friend, { armsUp: true, wave });
+        g.restore();
+        return;
+      }
+      if (o.kind === 'iron' || (o.kind === 'pen' && Sprites.noHelmet)) {
         inCell36(g, px, py, (gg) => Terrain.drawIronCage(gg, 0, 0, friend, wave));
         return;
       }
       drawShadow(g, px + T / 2, py + T - 5, 14);
       Sprites.drawFurball(g, px + T / 2, py + T - 4, friend, { armsUp: true, wave });
-      if (Sprites.noHelmet) inCell36(g, px, py, (gg) => {
-        const free = (dy) => {
-          const s = this.lastState, t = s && Game.tileAt(s, o.x, o.y + dy);
-          return !!s && !/^gate/.test(t) && !s.objects.some((q) => q.type === 'cage' && q.x === o.x && q.y === o.y + dy);
-        };
-        Terrain.drawPenFront(gg, 0, 0, free(-1), free(1));
-      });
     }
 
     // Освобождённый друг радостно прыгает и исчезает.
