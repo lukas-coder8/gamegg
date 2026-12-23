@@ -835,12 +835,22 @@
 
   // Шашка или бревно докатились до воды: бревно — мостик, шашка — тонет.
   function settleWater() {
+    const afloat = state.objects.filter((o) => renderer.travels(o.id)).map((o) => ({ ...o }));
     const ev = Game.settle(state);
     for (const p of [...ev.bridges, ...ev.sank]) {
+      const o = afloat.find((q) => q.x === p.x && q.y === p.y && !state.objects.some((z) => z.id === q.id));
+      if (o) renderer.ghost(o, () => landed(p));
+      else landed(p);
+    }
+    if (ev.sank.length) updateHud();
+  }
+
+  function landed(p) {
+    {
       if (p.lava) {
         renderer.debris(p.x, p.y, 8, ['#2e2422', '#ff7a2a', '#5a4740']);
         Sfx.sizzle();
-        continue;
+        return;
       }
       if (p.sand) renderer.debris(p.x, p.y, 6, ['#ddae66', '#a87436', '#c9934a']);
       else if (p.pool) renderer.whirl(p.x, p.y, p.type);
@@ -850,7 +860,6 @@
       else if (p.sand) Sfx.sand();
       else Sfx.splash();
     }
-    if (ev.sank.length) updateHud();
   }
 
   $('btnUndo').onclick = doUndo;

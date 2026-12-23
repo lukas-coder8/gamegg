@@ -36,6 +36,7 @@
     snap(state) {
       this.pos.clear();
       this.path = new Map();
+      this.adrift = [];
       this.pos.set('hero', { x: state.hero.x, y: state.hero.y });
       for (const o of state.objects) this.pos.set(o.id, { x: o.x, y: o.y });
       this.effects = [];
@@ -65,7 +66,8 @@
 
     // Поле нового уровня: земля, вода, изгородь, решётки — по текущим клеткам.
     terrainFor(state) {
-      const key = state.tilesVersion + '|' + state.w + 'x' + state.h;
+      const hidden = (this.adrift || []).filter((h) => h.o.type === 'log' && Game.tileAt(state, h.o.x, h.o.y) === 'bridge');
+      const key = state.tilesVersion + '|' + state.w + 'x' + state.h + '|' + hidden.map((h) => h.o.x + ',' + h.o.y).join(';');
       if (this.terrainKey === key && this.terrainState === state) return this.terrain;
       const S = Terrain.S;
       const c = this.terrain && this.terrain.width === state.w * S && this.terrain.height === state.h * S
@@ -74,7 +76,9 @@
       c.getContext('2d').clearRect(0, 0, c.width, c.height);
       const skip = {};
       for (let i = 1; i <= 9; i++) skip[String(i)] = () => {}; // друзей рисуем отдельно
-      Terrain.render(c, Game.terrainMap(state), { draw: skip, chapter: state.chapter, ground: state.ground, doorsApart: true });
+      const map = Game.terrainMap(state);
+      for (const h of hidden) map[h.o.y] = map[h.o.y].slice(0, h.o.x) + 'W' + map[h.o.y].slice(h.o.x + 1);
+      Terrain.render(c, map, { draw: skip, chapter: state.chapter, ground: state.ground, doorsApart: true });
       this.terrain = c;
       this.terrainKey = key;
       this.terrainState = state;
@@ -279,7 +283,7 @@
 
     // Идут ли ещё эффекты — чтобы не показывать «Ура!» посреди взрыва.
     isBusy() {
-      return this.effects.length > 0;
+      return this.effects.length > 0 || !!(this.adrift && this.adrift.length);
     }
 
     // ---------- Обновление ----------
@@ -287,8 +291,9 @@
     update(state, dt) {
       this.time += dt;
       const step = MOVE_SPEED * dt;
-      const targets = [['hero', state.hero], ...state.objects.map((o) => [o.id, o])];
-      if (this.path) for (const id of [...this.path.keys()]) if (!state.objects.some((o) => o.id === id)) this.path.delete(id);
+      const ghosts = this.adrift || (this.adrift = []);
+      const targets = [['hero', state.hero], ...state.objects.map((o) => [o.id, o]), ...ghosts.map((h) => [h.o.id, h.o])];
+      if (this.path) for (const id of [...this.path.keys()]) if (!state.objects.some((o) => o.id === id) && !ghosts.some((h) => h.o.id === id)) this.path.delete(id);
       let heroMoving = false;
       for (const [id, t] of targets) {
         let p = this.pos.get(id);
@@ -317,6 +322,19 @@
         p.x = approach(p.x, go.x, left);
         p.y = approach(p.y, go.y, left);
         if (id === 'hero' && (p.x !== t.x || p.y !== t.y)) heroMoving = true;
+      }
+      if (ghosts.length) {
+        const done = ghosts.filter((h) => {
+          const p = this.pos.get(h.o.id);
+          return !(this.path && this.path.has(h.o.id)) && p.x === h.o.x && p.y === h.o.y || (state.hero.x === h.o.x && state.hero.y === h.o.y);
+        });
+        if (done.length) {
+          this.adrift = ghosts.filter((h) => !done.includes(h));
+          for (const h of done) {
+            if (this.path) this.path.delete(h.o.id);
+            h.arrive();
+          }
+        }
       }
       const face = Game.DIRS[state.hero.dir] || { x: 0, y: 1 };
       if (!this.torch) this.torch = { x: face.x, y: face.y };
@@ -354,6 +372,14 @@
         q.push({ x: o.x, y: o.y });
         this.path.set(o.id, q);
       }
+    }
+
+    travels(id) {
+      return !!(this.path && this.path.get(id) && this.path.get(id).length);
+    }
+
+    ghost(o, arrive) {
+      this.adrift.push({ o: { ...o, sinking: false, floating: o.type === 'log' }, arrive });
     }
 
     heroIdle(state) {
@@ -431,7 +457,7 @@
       if (!state.classic) this.drawGhosts(g, state, ox, oy);
 
       // Объекты и герой — сверху вниз, чтобы нижние перекрывали верхние.
-      const items = state.objects.map((o) => ({ o, p: this.pos.get(o.id) || o }));
+      const items = [...state.objects, ...(this.adrift || []).map((h) => h.o)].map((o) => ({ o, p: this.pos.get(o.id) || o }));
       items.push({ o: { type: 'hero' }, p: this.pos.get('hero') || state.hero });
       for (const e of this.effects) {
         if (e.kind === 'freed') items.push({ o: e, p: e });
