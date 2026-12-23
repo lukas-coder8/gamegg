@@ -1107,3 +1107,4 @@ canvas.r4 { border-color: #d8fbff #5cd0f4 #35aee0 #a4f0ff !important; }
 .levelLabel { letter-spacing: 0; }
 #panel #btnUndo { font-size: 12px; gap: 6px; }
 #panel #btnUndo.off { filter: grayscale(.8) brightness(.45); cursor: default; transform: none; }
+.personBtn .nm { line-height: 25px; }

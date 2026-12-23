@@ -85,6 +85,10 @@ class Players {
         card.append(ed);
       }
       box.append(card);
+      const nm = main.querySelector('.nm');
+      nm.style.whiteSpace = 'nowrap';
+      let size = 25;
+      while (nm.scrollWidth > 204 && size > 14) nm.style.fontSize = --size + 'px';
     });
     this.$('playersBack').hidden = !Progress.slot();
     this.$('btnTrash').hidden = !Progress.trash().length;

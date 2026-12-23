@@ -660,10 +660,13 @@
     g.fillRect(-38, -48, 76, 70);
     g.restore();
     g.fillStyle = '#5a2010';
-    g.font = `900 12px ${UI.FONT}`;
-    g.fillText('ФИТИЛЬ', 0, 38);
     g.font = `900 9px ${UI.FONT}`;
     g.fillText('НАГРАДА: 100 МОНЕТ', 0, 54);
+    const room = g.measureText('НАГРАДА: 100 МОНЕ').width;
+    const who = ((Progress.slot() && Progress.slot().name) || 'Фитиль').toUpperCase();
+    let size = 13;
+    do g.font = `900 ${size}px ${UI.FONT}`; while (g.measureText(who).width > room && (size -= 0.5) > 7);
+    g.fillText(who, 0, 38);
     g.strokeStyle = OUTLINE;
     for (const [nx, ny] of [[-54, -70], [54, -70], [-54, 70], [54, 70]]) {
       g.fillStyle = '#8a8a90';
