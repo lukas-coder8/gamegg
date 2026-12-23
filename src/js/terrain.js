@@ -2581,12 +2581,7 @@
       g.fillStyle = '#ffe070'; g.fillRect(side < 0 ? lx - 2.6 : lx + 0.8, ey + 6, 1.8, 9);
       return;
     }
-    if (!low) {
-      g.fillStyle = OUT; g.fillRect(dx + 1, y0 - 1.5, S - 2, 12);
-      g.fillStyle = '#e2b070'; g.fillRect(dx + 2.5, y0, S - 5, 9); g.fillStyle = '#b87c40'; g.fillRect(dx + 2.5, y0 + 6, S - 5, 3);
-      for (const q of [dx + 7, dx + S - 13]) { g.fillStyle = OUT; g.fillRect(q - 1, y0 - 3, 8, 8); g.fillStyle = '#a4acb8'; g.fillRect(q, y0 - 2, 6, 6); }
-    }
-    const lx = dx + S / 2, ly = y1 - 8;
+    const lx = dx + S / 2, ly = low ? y1 - 8 : y0 + 3;
     g.strokeStyle = OUT; g.lineWidth = 4.4; g.beginPath(); g.arc(lx, ly - 1, 4.2, Math.PI, 0); g.stroke();
     g.strokeStyle = '#d4dae2'; g.lineWidth = 2; g.stroke();
     g.fillStyle = OUT; g.beginPath(); g.roundRect(lx - 7.5, ly - 2, 15, 11.5, 3); g.fill();
