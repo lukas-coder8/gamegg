@@ -237,7 +237,7 @@ class Players {
     box.innerHTML = '';
     for (const a of Ach.LIST.slice(this.page * 12, this.page * 12 + 12)) {
       const got = Ach.got(a);
-      const hide = a.secret && !got;
+      const hide = Ach.hidden(a);
       const card = this.el('div', 'ach' + (got ? '' : ' no'));
       const t = this.el('span');
       const goal = Ach.goalOf(a);

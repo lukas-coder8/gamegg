@@ -45,7 +45,7 @@ const Ach = (() => {
     g.restore();
     if (n) badge(g, px, n);
   };
-  const clock = (n) => (g, px) => {
+  const clock = (h, m, n) => (g, px) => {
     g.fillStyle = '#7a4a22';
     g.fillRect(0, 0, px, px);
     g.save();
@@ -69,15 +69,34 @@ const Ach = (() => {
     g.lineCap = 'round';
     g.lineWidth = 4;
     g.beginPath();
-    g.moveTo(0, 0);
-    g.lineTo(0, -13);
-    g.moveTo(0, 0);
-    g.lineTo(9, 4);
+    for (const [turn, len] of [[h / 12, 9], [m / 60, 15]]) {
+      g.moveTo(0, 0);
+      g.lineTo(Math.sin(turn * Math.PI * 2) * len, -Math.cos(turn * Math.PI * 2) * len);
+    }
     g.stroke();
     g.restore();
     if (n) badge(g, px, n);
   };
   const sign = (map, ch, n) => (g, px) => { tile(map, ch)(g, px); if (n) badge(g, px, n); };
+
+  const has = (chars) => () => Progress.campaign().some((i) => Progress.isDone(i) && [...(LEVELS[i].map || []).join('')].some((c) => chars.includes(c)));
+  const both = (a, b) => () => Progress.campaign().some((i) => Progress.isDone(i) && [a, b].every((c) => LEVELS[i].map.join('').includes(c)));
+  const beyondFirst = (i) => Progress.chapterOf(i) !== Progress.chapterOf(Progress.campaign()[0]);
+  const LATER = {
+    plate: has('PQ'),
+    branch: has('K'),
+    arrow: has('^>v<'),
+    log: has('L'),
+    dam: has('D'),
+    stick: has('x'),
+    cart: has('mЧ'),
+    barrels: has('b'),
+    ram: both('m', '%'),
+    rock: has('O'),
+    wire: has('C(['),
+    clean: () => Progress.campaign().some((i) => beyondFirst(i) && Progress.isDone(i)),
+  };
+  const hidden = (a) => !rank(a) && (a.secret || (LATER[a.id] ? !LATER[a.id]() : false));
 
   const pl = (n, one, few, many) => {
     const a = n % 10, b = n % 100;
@@ -87,41 +106,10 @@ const Ach = (() => {
   const LIST = [
     ['boom', 'Первый бабах', 'Взорвать первую шашку', 'Дальше будет только громче', tile(['...', '.d.', '...'], 0)],
     ['friend', 'Свободу лохматым!', 'Освободить первого друга', 'Один есть, остальные ждут', furball('#8fcc5a', 1, { armsUp: true, cheer: true })],
-    ['plate', 'Тяжёлый аргумент', 'Открыть ворота плитой', 'Ящик постоит, ему не трудно', tile(['...', '.P.', '...'], 0)],
-    ['branch', 'Легче пёрышка', 'Пройти по суку', 'Хрустнуло, но уже за спиной', tile(['WWW', '.K.', 'WWW'], 0)],
-    ['arrow', 'С ветерком', 'Прокатиться на стрелке', 'Ноги отдыхают', tile(['...', '.>.', '...'], 0)],
-    ['log', 'Бобёр', 'Построить мостик из бревна', 'Мост готов, зубы целы', tile(['WWW', 'WBW', 'WWW'], 0)],
-    ['dam', 'Сантехник', 'Взорвать плотину', 'Воду перекрыли. Навсегда', tile(['WWW', '.DW', 'WWW'], 0)],
-    ['treasure', 'Тайник', 'Найти то, что было спрятано', 'Нюх на сокровища', (g, px) => {
-      tile(['...', '.c.', '...'], 0)(g, px);
-      g.save();
-      g.scale(px / 48.6, px / 48.6);
-      g.translate(18, 17);
-      Terrain.drawCoin(g, 0, 0);
-      g.restore();
-    }],
-    ['stick', 'На расстоянии', 'Взорвать динамит пультом', 'Главное — отойти подальше', over(1, (g) => Terrain.drawStick(g, 0, 0, true, 0))],
-    ['cart', 'Машинист', 'Запустить вагонетку', 'Следующая остановка — стена', over(1, (g) => Terrain.drawCart(g, 0, 0, 0, 0))],
-    ['ram', 'Без тормозов', 'Пробить стену вагонеткой', 'А вот и остановка', tile(['...', '.%.', '...'], 1)],
-    ['barrels', 'Пороховая душа', 'Взорвать две бочки подряд', 'Одной было мало', tile(['...', '.b.', '...'], 1)],
-    ['rock', 'Каска пригодилась', 'Уронить камень с осыпи', 'Чур, не на голову', tile(['...', '.0.', '...'], 1)],
-    ['wire', 'Экономия света', 'Отключить ток', 'Счёт придёт поменьше', tile(['...', '.C.', '...'], 2)],
-    ['mirror', 'Солнечный зайчик', 'Открыть ворота лучом через зеркало', 'Поймали и пустили в дело', over(2, (g) => Terrain.drawMirror(g, 0, 0, 'И')), true],
-    ['potion', 'Светлячок', 'Выпить светящееся зелье', 'На вкус как лампочка', over(2, (g) => Terrain.drawPotion(g, 0, 0, 1)), true],
-    ['guard', 'Доброе утро!', 'Разбудить сторожа', 'Он не жаворонок', over(2, (g) => Terrain.drawGuard(g, 0, 0, false, 1)), true],
-    ['caught', 'Звезда сцены', 'Попасть в луч прожектора', 'Все смотрят на тебя', furball('#fff0a0', null, { helmet: true, armsUp: true }), true],
-    ['shock', 'Новая причёска', 'Попасть под ток', 'Объём держится весь день', furball('#4a6ad0', null, { helmet: true, armsUp: true }), true],
-    ['sink', 'Водолаз', 'Упасть в омут', 'Каска не плавает', tile(['WWW', 'WhW', 'WWW'], 0), true],
-    ['stubborn', 'Упрямство', 'Пройти уровень после 10 неудач', 'Уровень сдался первым', furball('#d8a050', null, { helmet: true, cheer: true })],
-    ['steps', 'Марафон', 'Сделать 1000 шагов на одном уровне и победить', 'Лапы гудят, зато победа', furball('#8fcc5a', null, { helmet: true, look: { x: 1, y: 0 }, walk: 1.6 })],
-    ['home', 'Как дома', '20 минут биться над одним уровнем', 'Можно прописываться', furball('#b88a5a', null, { helmet: true, look: { x: 0, y: 1 } })],
-    ['relic', 'Кладоискатель', 'Вынести первую реликвию', 'Ей место в музее. Или дома', over(1, (g) => Terrain.drawRelic(g, 0, 0))],
-    ['gold', 'Золотые руки', (n) => `Получить ${n} ${pl(n, 'золотую медаль', 'золотые медали', 'золотых медалей')}`, 'Собрано всё до крошки', medal(), false, [1, 15, 40, 80], () => Progress.golds(true)],
     ['levels', 'Дорога зовёт', (n) => `Пройти ${n} ${pl(n, 'уровень', 'уровня', 'уровней')}`, 'А впереди ещё интереснее', tile(['...', '.E.', '...'], 0), false, [5, 25, 50, 80], () => real().length],
+    ['gold', 'Золотые руки', (n) => `Получить ${n} ${pl(n, 'золотую медаль', 'золотые медали', 'золотых медалей')}`, 'Собрано всё до крошки', medal(), false, [1, 15, 40, 80], () => Progress.golds(true)],
     ['friends', 'Целая компания', (n) => `Освободить ${n} ${pl(n, 'друга', 'друзей', 'друзей')}`, 'Чаю на всех не хватит', furball('#8fcc5a', 3, { armsUp: true, cheer: true }), false, [10, 50, 120, 200], () => friends()],
     ['gems', 'Полные карманы', (n) => `Собрать ${n} ${pl(n, 'кристалл', 'кристалла', 'кристаллов')}`, 'Штаны сползают', tile(['...', '.o.', '...'], 0), false, [20, 60, 120, 200], () => gems()],
-    ['clean', 'Без ошибок', (n) => `${n} ${pl(n, 'уровень', 'уровня', 'уровней')} подряд без отмены и «Заново»`, 'Всё шло по плану', furball('#f4d070', null, { helmet: true, cheer: true }), false, [3, 5, 10, 15], () => (cnt().clean || []).length],
-    ['deaths', 'Семь жизней', (n) => `Попасть в ${n} ${pl(n, 'разную беду', 'разные беды', 'разных бед')}`, 'Любопытство — страшная сила', furball('#c06a50', null, { helmet: true, armsUp: true }), false, [2, 4, 6, 8], () => Object.keys(cnt().died || {}).length],
     ['ch:lug', 'Хозяин луга', 'Пройти главу «Луг»', 'Травка больше не хрустит', sign(['...', '.Y.', '...'], 0)],
     ['ch:kar', 'Гроза карьера', 'Пройти главу «Карьер»', 'Камня на камне не осталось', sign(['...', '.#.', '...'], 1)],
     ['ch:tur', 'На свободу!', 'Пройти главу «Ночная тюрьма»', 'Ключи можно оставить себе', (g, px) => {
@@ -131,8 +119,39 @@ const Ach = (() => {
       Sprites.drawFurball(g, 24, 44, Sprites.HERO, { helmet: true, cheer: true });
       g.restore();
     }],
-    ['day', 'Чай остыл', 'Играть час за один день', 'Ещё один уровень — и всё', clock(), false, [60], () => Math.floor(today().s / 60), 'мин'],
-    ['time', 'Почётный подрывник', 'Провести в игре 3 часа', 'Фитиль гордится знакомством', clock('3'), false, [180], () => Math.floor((cnt().time || 0) / 60), 'мин'],
+    ['relic', 'Кладоискатель', 'Вынести первую реликвию', 'Ей место в музее. Или дома', over(1, (g) => Terrain.drawRelic(g, 0, 0))],
+    ['stubborn', 'Упрямство', 'Победить на уровне после 10 проигрышей', 'Уровень сдался первым', furball('#d8a050', null, { helmet: true, cheer: true })],
+    ['deaths', 'Семь жизней', (n) => `Проиграть ${n} ${pl(n, 'разным способом', 'разными способами', 'разными способами')} за всю игру`, 'Любопытство — страшная сила', furball('#c06a50', null, { helmet: true, armsUp: true }), false, [2, 4, 6, 8], () => Object.keys(cnt().died || {}).length],
+    ['home', 'Как дома', '20 минут биться над одним уровнем', 'Можно прописываться', clock(0, 20)],
+    ['day', 'Чай остыл', 'Играть час за один день', 'Ещё один уровень — и всё', clock(1, 0), false, [60], () => Math.floor(today().s / 60), 'мин'],
+    ['time', 'Почётный подрывник', 'Провести в игре 3 часа', 'Фитиль гордится знакомством', clock(3, 0), false, [180], () => Math.floor((cnt().time || 0) / 60), 'мин'],
+    ['plate', 'Тяжёлый аргумент', 'Открыть ворота плитой', 'Ящик постоит, ему не трудно', tile(['...', '.P.', '...'], 0)],
+    ['branch', 'Легче пёрышка', 'Пройти по суку', 'Хрустнуло, но уже за спиной', tile(['WWW', '.K.', 'WWW'], 0)],
+    ['arrow', 'С ветерком', 'Прокатиться на стрелке', 'Ноги отдыхают', tile(['...', '.>.', '...'], 0)],
+    ['log', 'Бобёр', 'Построить мостик из бревна', 'Мост готов, зубы целы', tile(['WWW', 'WBW', 'WWW'], 0)],
+    ['dam', 'Сантехник', 'Взорвать плотину', 'Воду перекрыли. Навсегда', tile(['WWW', '.DW', 'WWW'], 0)],
+    ['stick', 'На расстоянии', 'Взорвать динамит пультом', 'Главное — отойти подальше', over(1, (g) => Terrain.drawStick(g, 0, 0, true, 0))],
+    ['cart', 'Машинист', 'Запустить вагонетку', 'Следующая остановка — стена', over(1, (g) => Terrain.drawCart(g, 0, 0, 0, 0))],
+    ['barrels', 'Пороховая душа', 'Взорвать две бочки подряд', 'Одной было мало', tile(['...', '.b.', '...'], 1)],
+    ['ram', 'Без тормозов', 'Пробить стену вагонеткой', 'А вот и остановка', tile(['...', '.%.', '...'], 1)],
+    ['rock', 'Каска пригодилась', 'Уронить камень с осыпи', 'Чур, не на голову', tile(['...', '.0.', '...'], 1)],
+    ['wire', 'Экономия света', 'Отключить ток', 'Счёт придёт поменьше', tile(['...', '.C.', '...'], 2)],
+    ['clean', 'Без ошибок', (n) => `${n} ${pl(n, 'уровень', 'уровня', 'уровней')} подряд без отмены и «Заново»`, 'Всё шло по плану', furball('#f4d070', null, { helmet: true, cheer: true }), false, [3, 5, 10, 15], () => cleanRow().length],
+    ['treasure', 'Тайник', 'Найти то, что было спрятано', 'Нюх на сокровища', (g, px) => {
+      tile(['...', '.c.', '...'], 0)(g, px);
+      g.save();
+      g.scale(px / 48.6, px / 48.6);
+      g.translate(18, 17);
+      Terrain.drawCoin(g, 0, 0);
+      g.restore();
+    }, true],
+    ['mirror', 'Солнечный зайчик', 'Открыть ворота лучом через зеркало', 'Поймали и пустили в дело', over(2, (g) => Terrain.drawMirror(g, 0, 0, 'И')), true],
+    ['potion', 'Светлячок', 'Выпить светящееся зелье', 'На вкус как лампочка', over(2, (g) => Terrain.drawPotion(g, 0, 0, 1)), true],
+    ['guard', 'Доброе утро!', 'Разбудить сторожа', 'Он не жаворонок', over(2, (g) => Terrain.drawGuard(g, 0, 0, false, 1)), true],
+    ['caught', 'Звезда сцены', 'Попасть в луч прожектора', 'Все смотрят на тебя', furball('#fff0a0', null, { helmet: true, armsUp: true }), true],
+    ['shock', 'Новая причёска', 'Попасть под ток', 'Объём держится весь день', furball('#4a6ad0', null, { helmet: true, armsUp: true }), true],
+    ['sink', 'Водолаз', 'Упасть в омут', 'Каска не плавает', tile(['WWW', 'WhW', 'WWW'], 0), true],
+    ['steps', 'Марафон', 'Сделать 1000 шагов на одном уровне и победить', 'Лапы гудят, зато победа', furball('#8fcc5a', null, { helmet: true, look: { x: 1, y: 0 }, walk: 1.6 }), true],
     ['owl', 'Сова', 'Играть после полуночи', 'Ночью подрывать веселее', furball('#1c2040', null, { helmet: true, look: { x: 0, y: 1 } }), true],
   ].map(([id, name, how, joke, draw, secret, goals, have, unit]) => ({ id, name, how, joke, draw, secret: !!secret, goals, have, unit: unit || '', ranks: !!goals && goals.length > 1 }));
   const BY = new Map(LIST.map((a) => [a.id, a]));
@@ -155,6 +174,7 @@ const Ach = (() => {
     }
     return penCache[i];
   }
+  const cleanRow = () => (cnt().clean || []).filter((id) => LEVELS.some((l, i) => l.id === id && beyondFirst(i)));
   const real = () => Progress.campaign().filter((i) => Progress.sectionOf(i) !== 'tutorial' && Progress.isDone(i));
   const friends = () => Math.max(cnt().friends || 0, sum(pens));
   const gems = () => sum((i) => Progress.gemsOf(i));
@@ -241,12 +261,22 @@ const Ach = (() => {
     Progress.save();
   }
 
-  function won(id, clean, stubborn, moves) {
+  function failed(id) {
     if (!slot()) return;
+    cnt().fails = { ...cnt().fails, [id]: ((cnt().fails && cnt().fails[id]) || 0) + 1 };
+    Progress.save();
+  }
+
+  function won(id, clean, moves) {
+    if (!slot()) return;
+    if (cnt().fails) {
+      if (cnt().fails[id] >= 10) give('stubborn');
+      delete cnt().fails[id];
+    }
     if (cnt().act) delete cnt().act[id];
     if (moves >= 1000) give('steps');
-    cnt().clean = clean ? [...new Set([...(cnt().clean || []), id])].slice(-20) : [];
-    if (stubborn) give('stubborn');
+    const at = LEVELS.findIndex((l) => l.id === id);
+    if (at < 0 || (beyondFirst(at) && Progress.sectionOf(at) !== 'tutorial')) cnt().clean = clean ? [...new Set([...(cnt().clean || []), id])].slice(-20) : [];
     check();
     Progress.save();
   }
@@ -283,7 +313,7 @@ const Ach = (() => {
 
   return {
     LIST, icon, give, check, sync, freed, time, died, won, date,
-    active, rank, goalOf, howOf, full, shortDate,
+    active, failed, hidden, rank, goalOf, howOf, full, shortDate,
     got: (a) => (rank(a) ? slot().ach[a.id] : 0),
     count: () => LIST.filter((a) => rank(a)).length,
     listen: (fn) => { onGet = fn; },

@@ -414,6 +414,7 @@
     finished = true;
     if (!won && !testLevel) {
       Progress.addTry(levelIndex);
+      if (counted()) Ach.failed(LEVELS[levelIndex].id);
       refreshHint();
     }
     if (state.lost) {
@@ -469,11 +470,10 @@
       Sfx.win();
       if (medal && Sfx.medal) Sfx.medal(medal);
       flushTime(levelIndex);
-      const hard = Progress.triesOf(levelIndex) >= 10 && !Progress.isDone(levelIndex);
       const res = Progress.markDone(levelIndex, state.moves, medal, state.gems);
       if (counted()) {
         if (state.loot && state.loot.relic) Ach.give('relic');
-        Ach.won(LEVELS[levelIndex].id, !dirty, hard, state.moves);
+        Ach.won(LEVELS[levelIndex].id, !dirty, state.moves);
       }
       const next = Progress.nextAfter(levelIndex);
       const last = Progress.isLastOfGame(levelIndex);
