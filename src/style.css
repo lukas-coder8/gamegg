@@ -457,6 +457,7 @@ kbd {
 .overlayButtons .plankBtn[hidden] { display: none; }
 .bigMessage:has(#overlayBtn3:not([hidden])) { width: 640px; }
 .overlayButtons:has(#overlayBtn3:not([hidden])) { gap: 12px; }
+.overlayButtons:has(#overlayBtn3:not([hidden])) #overlayBtn2 { order: -1; }
 .overlayButtons:has(#overlayBtn3:not([hidden])) .plankBtn { flex: 1 1 0; min-width: 0; font-size: 16px; padding: 0 4px 4px; white-space: nowrap; }
 @keyframes popIn {
   from { transform: scale(0.3) rotate(-6deg); opacity: 0; }
