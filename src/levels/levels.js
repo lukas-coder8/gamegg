@@ -4,6 +4,7 @@ window.CHAPTERS = [
   { name: "Сборник", from: 0, prefix: "sb", dev: true },
   { name: "Луг", from: 5, prefix: "lug" },
   { name: "Карьер", from: 32, prefix: "kar" },
+  { name: "Электростанция", from: 55, prefix: "tok", menu: 6, look: "Электростанция", soon: true },
   { name: "Ночная тюрьма", from: 55, prefix: "tur", menu: 2, look: "Ночная тюрьма", skip: "побег" },
   { name: "Вулкан", from: 79, prefix: "vul", menu: 4, look: "Вулкан", soon: true },
   { name: "Мастерская", from: 94, prefix: "gla", menu: 6, soon: true },
@@ -1474,6 +1475,7 @@ window.LEVELS = [
     id: "kar-08",
     name: "Депо",
     chapter: "Карьер",
+    hint: "Шашек столько же, сколько клеток. Какую повезти первой, чтобы она не загородила дорогу остальным?",
     status: "verified",
     solution: "UUULRRRRRRRRRUULURDDRDDLLLLLUULRUUUUDDDRRULDLUUDLLRLLLLDDLUUUURRRRRURRRLLLLLDLLLDDDRRRDRRRUUUURULLLRRDDDLLLDRRDRUUUUDDDDDD!",
     ground: [
@@ -1515,6 +1517,7 @@ window.LEVELS = [
     id: "kar-52",
     name: "Спуск в карьер",
     chapter: "Карьер",
+    hint: "Проход загородили ящики. Кто здесь сильнее их?",
     status: "verified",
     solution: "DLDDDDDRUUULUURDDDDLDRRRRRRRRRRRDRULURRRRDRUUUDDLLLLDLLLLLLLDDLDLLLUULURRRRRRRRRRRURDDLDRRULULLLLLLLDDLDL!",
     top: [
@@ -1556,6 +1559,7 @@ window.LEVELS = [
     id: "kar-51",
     name: "Старая шахта",
     chapter: "Карьер",
+    hint: "Воротам нужен ящик, а он заперт. Чем его выпустить? И не стоит ли что-нибудь на дороге?",
     status: "verified",
     solution: "LURUURRUUURRcLLL*RRRDLDLUUUDRRUULLLRDDDDDRDDRUDLLURRRURRRDRDRDRUUULLLLLLDLLURRRRRRRRRRRURDDULLLLLLLLLLDLLLLURRRRRRRRRDRUUUUUULURRRDLLDDDDDLLLLLLLUULLLDLDRRRRRRRRRRDRUUUUUUURULLDDRDDDDDDDDL!",
     top: [
@@ -1597,6 +1601,7 @@ window.LEVELS = [
     id: "kar-53",
     name: "Один ящик на двоих",
     chapter: "Карьер",
+    hint: "Ящик один, а плиты две. Где он нужен раньше? И что здесь ещё взрывается, кроме шашек?",
     status: "verified",
     solution: "RUUUUUUUUULLLLURRDDRRDDRDDLDRRRRRUURRDDRRRDDDRRUUUUULLLLLLLDDRRRRRRDRUUUUUUUULURRRRDLLDRRDRUDLLLLDDDDDDDRRRLLUULLLLLLLLLLLDLLLLDLULURRRRRRRRRRLLLLUUULLUUULLURRRLcDDD*DDLLLDRRDRUUUUUUUUULURRRRRRRRDDDDLL!",
     top: [
@@ -1640,6 +1645,7 @@ window.LEVELS = [
     id: "kar-54",
     name: "Рудная лента",
     chapter: "Карьер",
+    hint: "Лента везёт только в одну сторону. Сначала подумай, что будет справа, а потом толкай.",
     status: "verified",
     solution: "DLLLDDDDLDRRRRRRDRUUUUULURRDLLLLLLLLLLDLLDLDLDRRRRRURDDLDRLLLLLLLLLLDLLUULURRRRRRRDLDLLLLLLLLLLULLLL!",
     top: [
@@ -1681,6 +1687,7 @@ window.LEVELS = [
     id: "kar-57",
     name: "Рычаг",
     chapter: "Карьер",
+    hint: "Вагонетка пробивает стены, но и ящик на рельсах не пожалеет. Что сделать раньше?",
     status: "verified",
     solution: "RUDLDDLDDRRRDDRRURRUUDDLDLLLUULLLUUURUDDRRURDLLLLDDRRRRDULLLDRULLr~60RRDRRRRRRRRRRDRRULLLLLLLLLLULLLLUURRRRDDLDRRRRRRRRRRLLLLLLLLLLDDRULURRRRRRRRRURDDDDUUULLLLLLLDLLDDDDLUUUULURRRRRRRRRRDRUUUUULUULRDDRLURRLDDDDDLLLLLLLDLLDDDD!",
     top: [
@@ -1722,6 +1729,7 @@ window.LEVELS = [
     id: "kar-58",
     name: "Железный ящик",
     chapter: "Карьер",
+    hint: "Железный ящик руками не сдвинуть. Кто умеет бить сильнее? И хватит ли одного раза?",
     status: "verified",
     solution: "LRDDDRRUr~60DRRRRRRDRDRRDDLLDDDDDLLRRUUUUURRUULLULULLLLLULDDDDDLRDDLDRDRRULLLURUUUUUUUULLDDRLUr~60URRDDLRRRRRRRDRDRRDDLLLUUURULLLLLLULDDDDDDDLDRDRRULDLUUUUUUULURRRRRRRURDDLDRRRURDLDRRRDDDUUUUUURUUUDDDDDLDRURRDDLULURDRUUUDDDLLLLLDLLLDDDD!",
     top: [
@@ -1763,6 +1771,7 @@ window.LEVELS = [
     id: "kar-59",
     name: "Последний толчок",
     chapter: "Карьер",
+    hint: "До верхнего друга шашку не донести. Кого ещё может толкнуть взрыв?",
     status: "verified",
     solution: "ULLLDURRDRUUURULDLUUDDLLUUURRDDRRRDRRRRURRRRURRRRRRLLLLLLDDRULUURRDLULDRDLLLLRUULLDDULLDDLDDDRRRRUUULLLRRURRRRURDDULLLDLDDDLLLULUURULLLLULDDDLDRURRRRURRRURRRRDDRRRLLUULLLDLLLLLDLLDLDLUULURDRULURRRRDRRRUULLDLDRRRLLLDDDRRRRUUULURRRRDRUULURRDRUUDDLLDLLLDLLLLULLLLUUUULUUULLUDRRDDDRLUUURRDDRRRLLLUULLDDDRLURRRRLLLDDDDDDDDDRRRRRRRRRR!",
     top: [
@@ -1804,6 +1813,7 @@ window.LEVELS = [
     id: "kar-60",
     name: "Сквозняк",
     chapter: "Карьер",
+    hint: "Ворота открыты, пока на плите ящик. А если ему самому надо пройти, кто пойдёт первым?",
     status: "verified",
     solution: "DDDDLRUUUUDDRRRRRUULLDLLUURDDLDRRRLUURRDDLDDDRRUULULDDURRDDDLDDLLLULRDDLULUUUUUUDDDRRRRLLLLDDDRRULDLUUUUURUUULLDRRRDLDLURUULLDRRURDLDRRRLLUURDLDRUURRDDUULLDDRDDDLLLLDDDRRRRURURUUULRDDDLDDLLLULLUURRRRRLLLLLUUURRRRDDUULUURRDDLLLLDLDDDDDRRRRURUULLRRRRRRRURRRLLLDDDLLRRUUDDDDRRDULUUULUDRULUURRDLULDDDDDRDLUUUULLLLUULULDRRDDLLLLLRRRRRUULLDURRDDDLDDLLLULLUUUUUDDDRRRRUUULUULLLLDRRRURDLDRRLUURRDDLDDDLLLLDDDRRRRURURUUULULDULLLDLDDRRRRRLLLLLUUURRRDRDUULLLDLDDDDDRRRRURUULLRRRRRRRDRULUURRDLDLUUULUURDLDRRRDDLDLLLLLUULULLLLDLDDRRRRRRRRRRDRULUURRDLDLUUULUURDLDRDRRURRRRUUUDDDDDRDRRDUUULLLUDRUUDDDDDDRDD!",
     top: [
