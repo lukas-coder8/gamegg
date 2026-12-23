@@ -123,6 +123,7 @@
     'Ы': 'doorY3',
     'Й': 'crane',
     'й': 'mark',
+    'ш': 'wheel',
     'Ё': 'gangway',
   };
   // Обратно: клетка → символ (для рисования поля новых уровней).
@@ -143,6 +144,7 @@
   const DRAINS = { ...WATERY, gangway: true, bridge: true, branch: true, snapped: true };
   // Клетки, которые рисуются поверх воды или пола отдельно (с анимацией) — в карте поля их нет.
   const DRAWN_APART = {
+    wheel: '.',
     eye: 'w', spotF: 'w', doorL: 'Д', switchY: '.', switchY2: '.', switchY3: '.', doorY: 'U', doorY2: 'U', doorY3: 'U', lever: '.', branch: 'W', snapped: 'W', pool: 'W', plate: '.', lantern: '.', lamppost: '.', spot: '.', hatch: '.', hatchShut: '.', rope: '.', plateB: '.', plateY: '.', plateY2: '.', plateY3: '.', wire: '.', wire2: '.', wire3: '.', lava: '.', doorR: 'U', doorB: 'V', curU: 'W', curR: 'W', curD: 'W', curL: 'W', arrowU: '.', arrowR: '.', arrowD: '.', arrowL: '.',
   };
 
@@ -195,7 +197,7 @@
     }).join(''));
     return { map: map.map((r) => String(r).replace(/[$oГФЮ]/g, '.').replace(/[{}]/g, 'u')), top: t };
   }
-  const COVER_CHARS = 'ЙёЯюЦцЖИЛШЭПcdLbm&|qAT123456789#%H/Y*OwesyrDFZ0';
+  const COVER_CHARS = 'шЙёЯюЦцЖИЛШЭПcdLbm&|qAT123456789#%H/Y*OwesyrDFZ0';
   const COVER_TILES = new Set(Array.from(COVER_CHARS, (c) => TILE_BY_CHAR[c]).filter(Boolean));
   const coversItem = (tile) => COVER_TILES.has(tile);
   function joinTop(map, top) {
@@ -221,9 +223,9 @@
     return { map: m, ground: g };
   }
 
-  const BIOMES = ['Луг', 'Карьер', 'Ночная тюрьма', 'Вулкан', 'Электростанция'];
+  const BIOMES = ['Луг', 'Карьер', 'Ночная тюрьма', 'Вулкан', 'Электростанция', 'Порт', 'Остров'];
   const ENTRY = { kar: 'rope', tok: 'wire', por: 'cannon', ost: 'coconut', vul: 'vine', gla: 'bed' };
-  const ENTRY_LOOK = { 'Карьер': 'rope', 'Электростанция': 'wire', 'Вулкан': 'vine' };
+  const ENTRY_LOOK = { 'Карьер': 'rope', 'Электростанция': 'wire', 'Вулкан': 'vine', 'Порт': 'cannon', 'Остров': 'coconut' };
 
   function entryKind(def) {
     const c = ((globalThis.window && globalThis.window.CHAPTERS) || globalThis.CHAPTERS || []).find((x) => x.name === def.chapter);
@@ -231,7 +233,7 @@
   }
 
   function biomeIndex(look) {
-    if (typeof look === 'number') return Math.max(0, Math.min(4, look));
+    if (typeof look === 'number') return Math.max(0, Math.min(BIOMES.length - 1, look));
     const b = BIOMES.indexOf(look);
     if (b >= 0) return b;
     const list = ((globalThis.window && globalThis.window.CHAPTERS) || globalThis.CHAPTERS || []).filter((c) => !c.dev);
@@ -1256,6 +1258,49 @@
     return null;
   }
 
+  function wheelNear(s, facing) {
+    for (const name of facing ? [s.hero.dir] : [s.hero.dir, ...Object.keys(DIRS)]) {
+      const x = s.hero.x + DIRS[name].x, y = s.hero.y + DIRS[name].y;
+      if (tileAt(s, x, y) === 'wheel') return { x, y, dir: name };
+    }
+    return null;
+  }
+
+  function wheelFirst(s) {
+    if (s.lost || s.left || useDetonatorNear(s)) return null;
+    const at = wheelNear(s, true);
+    if (at) return at;
+    return leverNear(s) || switchNear(s) || lastPlaced(s) ? null : wheelNear(s);
+  }
+
+  function tilt(s, dirName) {
+    if (s.lost || s.left || hasLitDynamite(s) || !wheelNear(s)) return false;
+    const d = DIRS[dirName];
+    const loose = s.objects.filter((o) => (LIFTS[o.type] || o.type === 'single') && !o.sinking && !o.floating && o.ride == null)
+      .sort((a, b) => (b.x - a.x) * d.x + (b.y - a.y) * d.y);
+    const before = JSON.stringify(s.objects);
+    const plan = [];
+    const res = { tilt: dirName, slid: plan };
+    saveHistory(s);
+    for (const o of loose) {
+      const from = { x: o.x, y: o.y };
+      for (let i = 0; i < 200; i++) {
+        const x = o.x + d.x, y = o.y + d.y;
+        if ((s.hero.x === x && s.hero.y === y) || !canPushInto(s, o, x, y)) break;
+        pushInto(s, o, x, y, res);
+        if (o.sinking || o.ride != null || !s.objects.includes(o)) break;
+      }
+      if (o.x !== from.x || o.y !== from.y || !s.objects.includes(o)) plan.push({ o, from });
+    }
+    if (JSON.stringify(s.objects) === before) {
+      s.history.pop();
+      return { tilt: dirName, slid: plan, idle: true };
+    }
+    s.moves++;
+    afterTurn(s, res);
+    return res;
+  }
+
   function swing(s, crane, lv) {
     const a = crane.ends[crane.side], b = crane.ends[1 - crane.side];
     const o = objectAt(s, a.x, a.y);
@@ -1413,6 +1458,7 @@
       if (c.lost || snap(c) !== before) return false;
     }
     if (gift(copy()).spat) return false;
+    if (wheelNear(s) && Object.keys(DIRS).some((d) => { const t = tilt(copy(), d); return t && !t.idle; })) return false;
     const r = act(copy());
     return !r.detonated && !r.remote && !r.lever;
   }
@@ -1625,6 +1671,9 @@
 
   window.Game = {
     gift,
+    wheelNear,
+    wheelFirst,
+    tilt,
     FLOWERS,
     runCats,
     lever,

@@ -1,6 +1,9 @@
-const Biomy = (() => {
-  const S = 36, K = '#1e140c', T = Terrain, { sh, P, E, lin } = Komiks.art;
+window.Biomy = (() => {
+  const S = 36, K = '#1e140c';
+  const [sh, P, E, lin] = ['sh', 'P', 'E', 'lin'].map((k) => (...a) => Komiks.art[k](...a));
   const rnd = (s) => { let v = (s * 9301 + 49297) % 233280; return () => (v = (v * 9301 + 49297) % 233280) / 233280; };
+  const skins = {};
+  const skin = (kind) => { if (!skins[kind]) { const t = cv(720, 720); WALL[kind].body(t.getContext('2d'), 720, 720); skins[kind] = t; } return skins[kind]; };
   const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
   const R = (g, x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
   const L = (g, pts, w, c) => { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p))); g.lineWidth = w; g.strokeStyle = c; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(); };
@@ -75,7 +78,7 @@ const Biomy = (() => {
       if (!isWall(x, y)) continue;
       for (let i = 0; i < 3; i++) for (const [dx, dy, a, b] of [[0, -1, x * S + 6 + i * 12, y * S], [0, 1, x * S + 6 + i * 12, y * S + S], [-1, 0, x * S, y * S + 6 + i * 12], [1, 0, x * S + S, y * S + 6 + i * 12]]) if (!isWall(x + dx, y + dy)) { q.beginPath(); q.arc(a, b, kind === 'jungle' ? 7 : 3.4, 0, 7); q.fill(); }
     }
-    const fill = (c) => { const n = cv(w, h), z = n.getContext('2d'); z.drawImage(m, 0, 0); z.globalCompositeOperation = 'source-in'; if (typeof c === 'string') { z.fillStyle = c; z.fillRect(0, 0, w, h); } else { const t = cv(w, h); c(t.getContext('2d'), w, h); z.drawImage(t, 0, 0); } return n; };
+    const fill = (c) => { const n = cv(w, h), z = n.getContext('2d'); z.drawImage(m, 0, 0); z.globalCompositeOperation = 'source-in'; if (typeof c === 'string') { z.fillStyle = c; z.fillRect(0, 0, w, h); } else { for (let b = 0; b < h; b += 720) for (let a = 0; a < w; a += 720) z.drawImage(skin(kind), a, b); } return n; };
     const dep = kind === 'jungle' ? 6 : 11;
     g.globalAlpha = 0.3; g.drawImage(fill('#000'), 4, dep + 6); g.globalAlpha = 1;
     const dk = fill(def.dark), f1 = fill(def.face[1]), f0 = fill(def.face[0]);
@@ -116,52 +119,69 @@ const Biomy = (() => {
   };
 
   const post = (g, x, y0, y1, c, w = 6) => { R(g, x - w / 2 - 1, y0 - 1, w + 2, y1 - y0 + 2, K); g.fillStyle = lin(g, x - w / 2, 0, x + w / 2, 0, ...c); g.fillRect(x - w / 2, y0, w, y1 - y0); };
+  const flat = (g, k, ys, h, c) => { const a = k.l ? 0 : 18, b = k.r ? S : 18; if (a === b) return; for (const y of ys) { R(g, a, y - h / 2 - 1.2, b - a, h + 2.4, K); R(g, a, y - h / 2, b - a, h, c[0]); R(g, a, y - h / 2, b - a, 1.2, c[1]); } };
+  const tall = (g, k, xs, w, c) => { const a = k.u ? -3 : 14, b = k.d ? S + 3 : 24; if (!k.u && !k.d) return; for (const x of xs) { R(g, x - w / 2 - 1.2, a, w + 2.4, b - a, K); R(g, x - w / 2, a, w, b - a, c[0]); R(g, x - w / 2, a, 1.2, b - a, c[1]); } };
   const FENCE = {
-    quay(g, l, r) { if (l || r) { const a = l ? 0 : 18, b = r ? 36 : 18; for (const y of [15, 23]) { g.beginPath(); g.moveTo(a, y - 1); g.quadraticCurveTo((a + b) / 2, y + 5, b, y - 1); g.lineWidth = 4; g.strokeStyle = K; g.stroke(); g.lineWidth = 2; g.strokeStyle = '#d8b06a'; g.stroke(); } } post(g, 18, 8, 32, ['#f4f0e4', '#b8b2a2'], 7); R(g, 14.5, 13, 7, 4, '#e8402e'); E(g, 18, 8, 5, 3); sh(g, '#e8402e', 1.8); },
-    deck(g) { R(g, 0, 7, S, 8, K); R(g, 0, 8.4, S, 5.2, '#c8884a'); R(g, 0, 8.4, S, 1.4, '#eebc7c'); R(g, 0, 27, S, 6, K); R(g, 0, 28.2, S, 3.6, '#a86a32'); for (const x of [6, 18, 30]) { g.beginPath(); g.moveTo(x - 2, 15); g.quadraticCurveTo(x - 5, 21, x - 2, 27); g.lineTo(x + 2, 27); g.quadraticCurveTo(x + 5, 21, x + 2, 15); g.closePath(); sh(g, '#fff4dc', 1.6); } },
-    bamboo(g, l, r) { for (const y of [15, 25]) { R(g, l ? 0 : 4, y - 3, (r ? 36 : 32) - (l ? 0 : 4), 6, K); R(g, l ? 0 : 5, y - 2, (r ? 36 : 31) - (l ? 0 : 5), 4, '#c8b44a'); } for (const x of [6, 18, 30]) { post(g, x, 5, 33, ['#e8d878', '#8a9a34'], 6.4); for (const y of [13, 22]) R(g, x - 3.8, y, 7.6, 1.6, '#5a6420'); E(g, x, 5, 3.4, 1.6); sh(g, '#f8eca8', 1.2); } for (const x of [6, 18, 30]) L(g, [[x - 3, 17], [x + 3, 14]], 1.6, '#a8703a'); },
-    ash(g, l, r) { for (const y of [14, 25]) { R(g, l ? 0 : 5, y - 2.6, (r ? 36 : 31) - (l ? 0 : 5), 5.2, K); R(g, l ? 0 : 6, y - 1.4, (r ? 36 : 30) - (l ? 0 : 6), 2.8, '#7a5a56'); } for (const x of [7, 18, 29]) { P(g, [[x - 3, 33], [x - 3, 9], [x, 2], [x + 3, 9], [x + 3, 33]]); sh(g, lin(g, x - 3, 0, x + 3, 0, '#8a6a64', '#3a2a2c'), 1.6); } },
+    quay(g, k) {
+      const line = (a, b) => { for (const [w, c] of [[4, K], [2, '#d8b06a']]) { g.beginPath(); g.moveTo(...a); g.quadraticCurveTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + (a[1] === b[1] ? 3 : 0), ...b); g.lineWidth = w; g.strokeStyle = c; g.lineCap = 'butt'; g.stroke(); } };
+      if (k.u) for (const x of [15, 21]) line([x, -4], [x, 14]);
+      for (const y of [15, 23]) { if (k.l) line([0, y + 2], [18, y - 1]); if (k.r) line([18, y - 1], [S, y + 2]); }
+      post(g, 18, 8, 32, ['#f4f0e4', '#b8b2a2'], 7); R(g, 14.5, 13, 7, 4, '#e8402e'); E(g, 18, 8, 5, 3); sh(g, '#e8402e', 1.8);
+      if (k.d) for (const x of [15, 21]) line([x, 30], [x, S + 3]);
+    },
+    deck(g, k) {
+      const bal = (x) => { g.beginPath(); g.moveTo(x - 2, 13); g.quadraticCurveTo(x - 5, 20, x - 2, 27); g.lineTo(x + 2, 27); g.quadraticCurveTo(x + 5, 20, x + 2, 13); g.closePath(); sh(g, '#fff4dc', 1.6); };
+      if (k.l) for (const x of [1.5, 9.5]) bal(x); if (k.r) for (const x of [26.5, 34.5]) bal(x);
+      flat(g, k, [29], 4, ['#a86a32', '#c88a4a']); flat(g, k, [10.5], 5.4, ['#c8884a', '#eebc7c']);
+      if ((k.l || k.r) && !k.u && !k.d) { bal(18); flat(g, k, [10.5], 5.4, ['#c8884a', '#eebc7c']); if (k.l && k.r) return; }
+      tall(g, k, [18], 8, ['#c8884a', '#eebc7c']);
+      if ((k.u || k.d) && !(k.l || k.r) && k.u && k.d) return;
+      post(g, 18, 6, 32, ['#d89a58', '#8a5426'], 8); E(g, 18, 6, 5.4, 3.4); sh(g, '#eebc7c', 1.8);
+    },
+    bamboo(g, k) {
+      const c = ['#c8b44a', '#eee09a'], pole = (x) => { post(g, x, 5, 33, ['#e8d878', '#8a9a34'], 6.4); for (const y of [13, 22]) R(g, x - 3.8, y, 7.6, 1.6, '#5a6420'); E(g, x, 5, 3.4, 1.6); sh(g, '#f8eca8', 1.2); };
+      if (k.u) tall(g, { u: 1 }, [14.4, 21.6], 4.6, c); flat(g, k, [15, 25], 4, c);
+      if (k.l) pole(6); if (k.r) pole(30); if (k.d) tall(g, { d: 1 }, [14.4, 21.6], 4.6, c); pole(18);
+    },
+    ash(g, k) {
+      const c = ['#7a5a56', '#a08078'], pike = (x) => { P(g, [[x - 3, 33], [x - 3, 9], [x, 2], [x + 3, 9], [x + 3, 33]]); sh(g, lin(g, x - 3, 0, x + 3, 0, '#9a7a74', '#3a2a2c'), 1.6); };
+      if (k.u) tall(g, { u: 1 }, [14.4, 21.6], 3.4, c); flat(g, k, [14, 25], 2.8, c);
+      if (k.l) pike(6); if (k.r) pike(30); if (k.d) tall(g, { d: 1 }, [14.4, 21.6], 3.4, c); pike(18);
+    },
+  };
+  FENCE.sand = FENCE.jungle = FENCE.bamboo;
+
+  const SETS = {
+    quay: { Y: ['bollard', 'ring', 'sacks', 'anchor'], '*': ['net', 'coil'] },
+    deck: { Y: ['cannon', 'balls', 'mast', 'grate'], '*': ['sail', 'mop', 'coil', 'net'] },
+    sand: { Y: ['drift', 'boat', 'shell'], '*': ['star', 'crab', 'shell'] },
+    jungle: { Y: ['idol', 'stump', 'fern', 'shroom'], '*': ['bloom', 'fern', 'shroom'] },
+    ash: { Y: ['vent', 'glass', 'burnt', 'column'], '*': ['bones', 'column'] },
   };
 
-  const PC = { a: 'coil', b: 'bollard', e: 'anchor', i: 'ring', n: 'net', k: 'sacks', c: 'cannon', o: 'balls', h: 'grate', s: 'sail', m: 'mop', M: 'mast', q: 'shell', t: 'star', d: 'drift', r: 'crab', B: 'boat', p: 'fern', u: 'shroom', I: 'idol', l: 'bloom', S: 'stump', v: 'vent', g: 'glass', T: 'burnt', x: 'bones', C: 'column' };
-
-  function scene(map, floor, wall, fence, extra, shore) {
-    const H = map.length, W = map[0].length, k = 2, c = cv(W * S * k, H * S * k), g = c.getContext('2d');
-    const at = (x, y) => (map[y] || '')[x] || '/';
-    const base = cv(W * S, H * S), z = base.getContext('2d');
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) FLOOR[at(x, y) === 'W' ? 'water' : typeof floor === 'function' ? floor(x, y) : floor](z, x, y);
-    const id = z.getImageData(0, 0, base.width, base.height), r = rnd(77); for (let i = 0; i < id.data.length; i += 4) { const n = (r() - 0.5) * 9; id.data[i] += n; id.data[i + 1] += n; id.data[i + 2] += n; } z.putImageData(id, 0, 0);
-    g.scale(k, k); g.drawImage(base, 0, 0);
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (at(x, y) === 'W') {
-      const px = x * S, py = y * S, dry = (a, b) => at(a, b) !== 'W' && map[b] && map[b][a];
-      if (shore) {
-        const foam = (x0, y0, dx, dy) => { for (const [o, q, c] of [[0, 9, '#efd394'], [7, 4, '#fffdf4'], [12, 2, 'rgba(255,255,255,0.6)']]) { g.beginPath(); for (let i = 0; i <= 12; i++) { const v = Math.sin((x * 12 + y * 12 + i) * 1.05 + o) * 1.6 + o; g.lineTo(x0 + (dy ? i * 3 : v * dx), y0 + (dx ? i * 3 : v * dy)); } g.lineWidth = q; g.strokeStyle = c; g.stroke(); } };
-        g.save(); g.beginPath(); g.rect(px, py, S, S); g.clip();
-        if (dry(x, y - 1)) foam(px, py, 0, 1); if (dry(x, y + 1)) foam(px, py + S, 0, -1); if (dry(x - 1, y)) foam(px, py, 1, 0); if (dry(x + 1, y)) foam(px + S, py, -1, 0);
-        g.restore(); continue;
-      }
-      if (dry(x, y - 1)) { R(g, px, py, S, 9, '#5a3a20'); for (let i = 0; i < 4; i++) { R(g, px + i * 9, py, 8, 9, i % 2 ? '#8a5c34' : '#7a4e2a'); } R(g, px, py + 9, S, 2, K); R(g, px, py + 11, S, 4, 'rgba(8,30,60,0.35)'); for (let i = 0; i < 4; i++) { E(g, px + 4 + i * 9, py + 13, 4, 1.4); g.fillStyle = 'rgba(235,250,255,0.75)'; g.fill(); } }
-      for (const [d, bx] of [[-1, 0], [1, S - 4]]) if (dry(x + d, y)) { R(g, px + bx, py, 4, S, '#6a4426'); R(g, px + (d < 0 ? 4 : S - 5.4), py, 1.4, S, K); }
-    }
-    for (const k of [].concat(wall)) walls(g, W, H, (x, y) => at(x, y) === '/' && (!Array.isArray(wall) || (x < 5) === (k === 'quay')), k);
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const ch = at(x, y); g.save(); g.translate(x * S, y * S);
-      if (PC[ch]) PROP[PC[ch]](g);
-      else if (ch === 'f') FENCE[fence](g, 'fG'.includes(at(x - 1, y)), 'fG'.includes(at(x + 1, y)));
-      g.restore();
-    }
-    extra(g, (x, y, fn) => { g.save(); g.translate(x * S, y * S); fn(g); g.restore(); });
-    return c;
+  function prop(g, px, py, kind, ch, h) {
+    const list = SETS[kind][ch];
+    g.save(); g.translate(px, py); PROP[list[(h >> 5) % list.length]](g); g.restore();
   }
-  const hero = (g, helmet = true) => { E(g, 18, 33, 12, 3); g.fillStyle = 'rgba(0,0,0,0.25)'; g.fill(); g.save(); g.scale(0.75, 0.75); Sprites.drawFurball(g, 24, 44, Sprites.HERO, { helmet }); g.restore(); };
 
-  const LIST = [
-    ['Причал', 'Каменные плиты, синяя стена склада, сваи в воде', scene(['/////////////', '///a.n....k//', '//b.......i./', '/i....../....', '/.......///k.', '/b.ffff..n..b', 'WWWWWWWWWWWWW', 'WWWWWWWWWWWWW'], 'quay', 'quay', 'quay', (g, c) => { c(5, 3, hero); c(4, 3, (q) => T.drawFishCrate(q, 0, 0)); c(9, 2, (q) => T.drawCat(q, 0, 0, { t: 0 })); c(1, 5, () => {}); c(8, 4 - 1, () => {}); c(2, 4, (q) => T.drawCrate(q, 0, 0)); c(11, 3, (q) => T.drawBarrel(q, 0, 0, 0)); })],
-    ['Корабль', 'Палуба из досок, тёмный борт, белые перила', scene(['/////////////', '/c.s..M..a.c/', '/............', '/..h....//.o/', '/.....m.//../', '/a......s..n/', '/ffff...ffff/', '/////////////'], 'deck', 'deck', 'deck', (g, c) => { c(3, 4, hero); c(5, 2, (q) => T.drawCrate(q, 0, 0)); c(9, 5, (q) => T.drawBarrel(q, 0, 0, 0)); c(10, 2, (q) => T.drawPlate(q, 0, 0, 0, 0, 'red')); })],
-    ['Остров: берег', 'Светлый песок, обрывы с травой, обломки и ракушки', scene(['/////////////', '//q..B....r//', '/......t...d/', '/d....//....W', '/.t...//..qWW', '/..ffff...WWW', '//r.....tWWWW', '/////..WWWWWW'], 'sand', 'sand', 'bamboo', (g, c) => { c(4, 2, hero); c(8, 4, (q) => T.drawLog(q, 0, 0, false)); c(3, 4, (q) => T.drawCrate(q, 0, 0)); }, true)],
-    ['Остров: джунгли', 'Тёмная земля в листьях, стена из лиан, древние идолы', scene(['/////////////', '//p.I..I.pS//', '/u.........l/', '/p..//......p', '/...//.Ip..l/', '/S......ffff/', '//lp.u...pu//', '/////////////'], 'jungle', 'jungle', 'bamboo', (g, c) => { c(6, 3, hero); c(8, 2, (q) => T.drawFlower(q, 0, 0, {})); c(3, 2, (q) => T.drawCrate(q, 0, 0)); })],
-    ['Вулкан', 'Пепел с трещинами, стены из базальта, дымящие жерла', scene(['/////////////', '//v.g..C.T.//', '/T.........x/', '/..C....//..g', '/x......//v./', '/....ffff.../', '//g.v...C.T//', '/////////////'], 'ash', 'ash', 'ash', (g, c) => { const l = (x, y) => (y === 4 && x > 1 && x < 7 ? 'l' : '.'); for (let x = 2; x < 7; x++) T.drawLava(g, x * S, 4 * S, 0, l, x, 4); c(4, 2, hero); c(5, 3, (q) => T.drawFlower(q, 0, 0, { pot: true })); c(7, 2, (q) => T.drawChunk(q, 0, 0, 5)); })],
-    ['С причала на корабль', 'Тут видно, где кончается одно и начинается другое', scene(['////WWW//////', '/k..WWW...c.a', '/b..WWW......', '/...WWW..h..s', '/i..WWW......', '/...WWW.o..M.', '/n.bWWW....m.', '////WWW//////'], (x) => (x < 5 ? 'quay' : 'deck'), ['quay', 'deck'], 'quay', (g, c) => { c(2, 3, hero); c(3, 4, (q) => T.drawCrate(q, 0, 0)); c(8, 2, (q) => T.drawPlate(q, 0, 0, 0, 0, 'red')); })],
-  ];
-  return { LIST, scene, PROP, FLOOR, WALL, FENCE };
+  function water(g, x, y, dry, kindOf) {
+    const px = x * S, py = y * S;
+    g.save(); g.beginPath(); g.rect(px, py, S, S); g.clip(); FLOOR.water(g, x, y); g.restore();
+    const soft = (a, b) => dry(a, b) && 'sand jungle'.includes(kindOf(a, b));
+    const foam = (x0, y0, dx, dy, c0) => { for (const [o, q, c] of [[0, 9, c0], [7, 4, '#fffdf4'], [12, 2, 'rgba(255,255,255,0.6)']]) { g.beginPath(); for (let i = 0; i <= 12; i++) { const v = Math.sin((x * 12 + y * 12 + i) * 1.05 + o) * 1.6 + o; g.lineTo(x0 + (dy ? i * 3 : v * dx), y0 + (dx ? i * 3 : v * dy)); } g.lineWidth = q; g.strokeStyle = c; g.stroke(); } };
+    g.save(); g.beginPath(); g.rect(px, py, S, S); g.clip();
+    for (const [a, b, x0, y0, dx, dy] of [[x, y - 1, px, py, 0, 1], [x, y + 1, px, py + S, 0, -1], [x - 1, y, px, py, 1, 0], [x + 1, y, px + S, py, -1, 0]]) if (soft(a, b)) foam(x0, y0, dx, dy, kindOf(a, b) === 'sand' ? '#efd394' : '#8a6a42');
+    if (dry(x, y - 1) && !soft(x, y - 1)) { R(g, px, py, S, 9, '#5a3a20'); for (let i = 0; i < 4; i++) R(g, px + i * 9, py, 8, 9, i % 2 ? '#8a5c34' : '#7a4e2a'); R(g, px, py + 9, S, 2, K); R(g, px, py + 11, S, 4, 'rgba(8,30,60,0.35)'); for (let i = 0; i < 4; i++) { E(g, px + 4 + i * 9, py + 13, 4, 1.4); g.fillStyle = 'rgba(235,250,255,0.75)'; g.fill(); } }
+    if (dry(x, y + 1) && !soft(x, y + 1)) { R(g, px, py + S - 4, S, 4, '#6a4426'); R(g, px, py + S - 5.4, S, 1.4, K); }
+    for (const [d, bx] of [[-1, 0], [1, S - 4]]) if (dry(x + d, y) && !soft(x + d, y)) { R(g, px + bx, py, 4, S, '#6a4426'); R(g, px + (d < 0 ? 4 : S - 5.4), py, 1.4, S, K); }
+    g.restore();
+  }
+
+  let sea = null;
+  function seaTile(v) {
+    if (!sea) sea = [0, 1, 2, 3].map((i) => { const c = cv(S, S); FLOOR.water(c.getContext('2d'), 0, 0); const n = cv(S, S), q = n.getContext('2d'); q.translate(-i * S, 0); FLOOR.water(q, i, 0); return n; });
+    return sea[v];
+  }
+
+  return { FLOOR, walls, prop, water, seaTile, fence: (g, px, py, link, kind) => { g.save(); g.translate(px, py); FENCE[kind](g, link); g.restore(); }, has: (kind) => !!FENCE[kind] };
 })();

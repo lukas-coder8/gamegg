@@ -316,7 +316,7 @@
           if (this.time < this.hold.get(id)) continue;
           this.hold.delete(id);
         }
-        let left = t.type === 'cart' || t.type === 'cat' ? Game.CART_SPEED * dt : step;
+        let left = t.type === 'cart' || t.type === 'cat' || (this.sliding && this.sliding.has(id)) ? Game.CART_SPEED * dt : step;
         let go = t;
         while (q && q.length) {
           go = q[0];
@@ -418,6 +418,37 @@
       this.shaken = { id: flower.id, t: this.time };
     }
 
+    tilted(dir, slid) {
+      const d = Game.DIRS[dir];
+      this.lean = { x: d.x, y: d.y, t: this.time, long: slid.length ? 0.75 : 0.3, k: slid.length ? 1 : 0.35 };
+      this.spin = (this.spin || 0) + (d.x + d.y) * Math.PI / 4 * (slid.length ? 2 : 0.5);
+      this.sliding = new Set(slid.map((q) => q.o.id));
+    }
+
+    leaning() {
+      const q = this.lean;
+      if (!q) return null;
+      const k = (this.time - q.t) / q.long;
+      if (k >= 1) { this.lean = null; return null; }
+      const a = Math.sin(k * Math.PI) * q.k;
+      return { x: q.x * a, y: q.y * a };
+    }
+
+    drawSteer(g, px, py) {
+      const p = 3 + Math.sin(this.time * 6) * 2;
+      for (const [a, dx, dy] of [[0, 1, 0], [Math.PI / 2, 0, 1], [Math.PI, -1, 0], [-Math.PI / 2, 0, -1]]) {
+        g.save();
+        g.translate(px + T / 2 + dx * (T * 0.86 + p), py + T / 2 + dy * (T * 0.86 + p));
+        g.rotate(a);
+        g.beginPath();
+        [[-8, -5], [0, -5], [0, -11], [11, 0], [0, 11], [0, 5], [-8, 5]].forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+        g.closePath();
+        g.lineJoin = 'round'; g.lineWidth = 4.5; g.strokeStyle = '#1c1008'; g.stroke();
+        g.fillStyle = '#ffd23a'; g.fill();
+        g.restore();
+      }
+    }
+
     craned({ x, y, from, to, load }) {
       if (load) this.flights.set(load.id, { from, to, crane: true });
       this.craneAt = x + ',' + y;
@@ -503,6 +534,14 @@
       const lh = state.h * T;
       const k = Math.max(MIN_SCALE, Math.min(1, this.viewW / lw, this.viewH / lh));
       this.scale = k;
+      const lean = this.leaning();
+      if (lean) {
+        g.translate(this.viewW / 2, this.viewH / 2);
+        g.rotate(lean.x * 0.02);
+        g.transform(1, 0, 0, 1 - Math.abs(lean.y) * 0.02, lean.x * 7, lean.y * 9);
+        g.scale(1.03, 1.03);
+        g.translate(-this.viewW / 2, -this.viewH / 2);
+      }
       g.scale(k, k);
       const vw = this.viewW / k;
       const vh = this.viewH / k;
@@ -520,7 +559,8 @@
           const tile = Game.tileAt(state, x, y);
           const px = ox + x * T;
           const py = oy + y * T;
-          if (tile === 'void') g.drawImage((state.classic ? sp.void : sp.voidBy[Math.min(3, Terrain.chapterIndex(state.chapter))])[hash(x, y) % 4], px, py);
+          if (tile === 'void' && !state.classic && Terrain.chapterIndex(state.chapter) > 4) g.drawImage(Biomy.seaTile(hash(x, y) % 4), px, py, T, T);
+          else if (tile === 'void') g.drawImage((state.classic ? sp.void : sp.voidBy[Math.min(3, Terrain.chapterIndex(state.chapter))])[hash(x, y) % 4], px, py);
           else if (!state.classic) continue; // поле нового вида рисуется целиком ниже
           else if (tile === 'stone') g.drawImage(sp.stone[hash(x, y) % 2], px, py);
           else if (tile === 'brick') g.drawImage(sp.brick, px, py);
@@ -690,6 +730,7 @@
       }
 
       if (!state.classic) this.drawCranes(g, state, ox, oy);
+      if (this.steering && !state.lost) this.drawSteer(g, ox + hp.x * T, oy + hp.y * T);
       if (!state.classic) this.drawLight(g, state, ox, oy, vw, vh);
       this.drawEffects(g);
     }
@@ -986,6 +1027,10 @@
             const cur = this.knives[kind] ?? want;
             this.knives[kind] = cur + Math.sign(want - cur) * Math.min(Math.abs(want - cur), 0.12);
             inCell36(g, px, py, (gg) => Terrain.drawSwitch(gg, 0, 0, this.knives[kind], kind));
+          } else if (tile === 'wheel') {
+            const want = this.spin || 0;
+            this.turned = (this.turned || 0) + (want - (this.turned || 0)) * 0.12;
+            inCell36(g, px, py, (gg) => Terrain.drawWheel(gg, 0, 0, this.turned + (this.steering ? Math.sin(t * 5) * 0.05 : 0)));
           } else if (tile === 'lever') {
             const k = this.leverT != null ? Math.max(0, 1 - (t - this.leverT) * 2.5) : 0;
             inCell36(g, px, py, (gg) => Terrain.drawLever(gg, 0, 0, this.leverAt === x + ',' + y ? k : 0, this.leverDir(state, x, y), !!state.leverDirs[x + ',' + y]));

@@ -5,6 +5,7 @@
   const MAX_FUSE_WAIT = 3;
   const DIRS = { U: 'up', D: 'down', L: 'left', R: 'right' };
   const PRESS = '!*r';
+  const TILT = { '^': 'up', v: 'down', '<': 'left', '>': 'right' };
 
   function parse(plan) {
     const tokens = [];
@@ -20,7 +21,7 @@
         i += m[0].length - 1;
         continue;
       }
-      if (!DIRS[ch] && !PRESS.includes(ch) && ch !== 'c' && ch !== 'f') return { ok: false, error: `неизвестный символ «${ch}» в позиции ${i + 1}` };
+      if (!DIRS[ch] && !PRESS.includes(ch) && ch !== 'c' && ch !== 'f' && !TILT[ch]) return { ok: false, error: `неизвестный символ «${ch}» в позиции ${i + 1}` };
       tokens.push({ c: ch, wait: null });
     }
     return { ok: true, tokens };
@@ -44,6 +45,8 @@
       G.remote(s);
     } else if (t.c === 'r') {
       G.lever(s);
+    } else if (TILT[t.c]) {
+      G.tilt(s, TILT[t.c]);
     } else if (t.c === 'f') {
       G.gift(s);
     } else if (t.c === 'c') {

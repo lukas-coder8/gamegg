@@ -6,6 +6,8 @@ window.CHAPTERS = [
   { name: "Карьер", from: 33, prefix: "kar" },
   { name: "Ночная тюрьма", from: 56, prefix: "tur", menu: 2, look: "Ночная тюрьма", skip: "побег" },
   { name: "Электростанция", from: 80, prefix: "tok", menu: 9, look: "Электростанция", soon: true, waves: [2,4,2] },
+  { name: "Порт", from: 84, prefix: "por", menu: 10, look: "Порт", soon: true },
+  { name: "Остров", from: 87, prefix: "ost", menu: 11, look: "Остров", soon: true },
   { name: "Вулкан", from: 90, prefix: "vul", menu: 4, look: "Вулкан", soon: true },
   { name: "Больница", from: 105, prefix: "gla", menu: 12, soon: true },
 ];

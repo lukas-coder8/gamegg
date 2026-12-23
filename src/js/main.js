@@ -230,6 +230,7 @@
 
   function begin(s) {
     state = s;
+    steer(false);
     undoLeft = UNDO_MAX;
     platesKey = null;
     wiresKey = null;
@@ -290,7 +291,7 @@
   function refreshTips() {
     const h = state.hero;
     const lit = Game.hasLitDynamite(state);
-    const key = [h.x, h.y, h.dir, state.moves, state.sticks, state.lost, state.left, finished, lit].join();
+    const key = [steering, h.x, h.y, h.dir, state.moves, state.sticks, state.lost, state.left, finished, lit].join();
     if (key === tipsKey) return;
     tipsKey = key;
     const off = state.lost || state.left || finished;
@@ -299,13 +300,14 @@
       return Object.assign(JSON.parse(JSON.stringify(rest)), { history: [] });
     };
     const put = off ? false : Game.place(copy());
-    const use = off || lit ? {} : Game.act(copy());
+    const wheel = off ? null : steering || Game.wheelFirst(state);
+    const use = off || lit || wheel ? {} : Game.act(copy());
     $('tipPlace').hidden = !put;
     $('tipPlace').lastChild.textContent = put === 'taken' ? 'забрать' : 'положить';
     $('tipGift').hidden = off || !Game.gift(copy()).spat;
     $('tipGift').lastChild.textContent = 'выплюнуть';
-    $('tipUse').hidden = !use.detonated && !use.remote && !use.lever;
-    $('tipUse').lastChild.textContent = use.power ? (use.on ? 'включить' : 'выключить') : use.lever ? 'рычаг' : 'взорвать';
+    $('tipUse').hidden = !wheel && !use.detonated && !use.remote && !use.lever;
+    $('tipUse').lastChild.textContent = wheel ? (steering ? 'отпустить' : 'штурвал') : use.power ? (use.on ? 'включить' : 'выключить') : use.lever ? 'рычаг' : 'взорвать';
   }
 
   function hintText() {
@@ -740,7 +742,8 @@
         restart();
         break;
       case 'Escape':
-        if (testLevel) backToEditor();
+        if (steering) steer(false);
+        else if (testLevel) backToEditor();
         else openLevels(Progress.chapterOf(levelIndex));
         break;
       case 'PageUp':
@@ -786,6 +789,7 @@
       return;
     }
     const steps = Game.undo(state);
+    if (steering && !Game.wheelNear(state)) steer(false);
     if (steps) {
       held.length = 0;
       queued = null;
@@ -823,7 +827,46 @@
     if (state.lamps.filter((l) => !l.big && l.left > 0).length < litBefore) Sfx.lampOut();
   }
 
+  const TILT_LETTER = { up: '^', down: 'v', left: '<', right: '>' };
+  let steering = false;
+  function steer(on) {
+    steering = on;
+    renderer.steering = on;
+    tipsKey = '';
+  }
+
+  function doTilt(dir) {
+    const res = Game.tilt(state, dir);
+    if (!res || res.idle) {
+      if (res) renderer.tilted(dir, []);
+      Sfx.bump();
+      return;
+    }
+    rec.add(TILT_LETTER[dir], Game.hasLitDynamite(state));
+    Sfx.wheel();
+    renderer.tilted(dir, res.slid);
+    moveEvents(res);
+    updateHud();
+  }
+
   function doAct(action) {
+    if (steering) {
+      if (Game.DIRS[action]) return doTilt(action);
+      if (action === 'use') {
+        steer(false);
+        Sfx.click();
+        return;
+      }
+      steer(false);
+    } else if (action === 'use') {
+      const at = Game.wheelFirst(state);
+      if (at) {
+        state.hero.dir = at.dir;
+        steer(true);
+        Sfx.click();
+        return;
+      }
+    }
     if (action === 'place') {
       const done = Game.place(state);
       if (done) {

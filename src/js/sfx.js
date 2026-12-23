@@ -221,6 +221,11 @@
       tone({ freq: 520, to: 1150, dur: 0.11, type: 'square', vol: 0.16 });
       tone({ freq: 1150, to: 700, dur: 0.16, type: 'square', vol: 0.14, delay: 0.11 });
     },
+    wheel() {
+      for (let i = 0; i < 4; i++) noiseBurst({ dur: 0.03, from: 1800, to: 900, type: 'bandpass', vol: 0.4, delay: i * 0.05 });
+      tone({ freq: 95, to: 60, dur: 0.6, type: 'sawtooth', vol: 0.12, delay: 0.1 });
+      noiseBurst({ dur: 0.5, from: 500, to: 220, vol: 0.5, delay: 0.12 });
+    },
     crane() {
       tone({ freq: 70, to: 120, dur: 0.5, type: 'sawtooth', vol: 0.16 });
       for (let i = 0; i < 5; i++) noiseBurst({ dur: 0.04, from: 2600, to: 1400, type: 'bandpass', vol: 0.35, delay: 0.08 + i * 0.1 });

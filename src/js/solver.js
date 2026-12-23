@@ -4,7 +4,7 @@
   const MECH = {
     'шашки и ТНТ': /[dT]/, 'одиночный динамит': /x/, 'ящики': /[cю]/, 'сук': /K/, 'стрелки': /[\^>v<]/, 'плиты и ворота': /[PQUV]/,
     'кувшинки': /u/, 'течение и брёвна': /[IJMNq]/, 'плотина': /D/, 'омут': /h/, 'зыбучий песок': /S/, 'вагонетка': /[Rm]/,
-    'осыпь': /O/, 'бочка': /b/, 'фонари': /[iF]/, 'прожектор': /[ZП]/, 'зеркала и световой замок': /[ИЛЭ]/, 'сторож': /Ш/, 'зелье': /Б/, 'тюремная стена': /[wen]/, 'ток': /[C(\[p)\]]/, 'лава': /l/, 'глыбы': /&/, 'зубастые цветы': /[Цц]/, 'портовый кот': /Я/, 'кран': /Й/, 'доска на один раз': /ё/,
+    'осыпь': /O/, 'бочка': /b/, 'фонари': /[iF]/, 'прожектор': /[ZП]/, 'зеркала и световой замок': /[ИЛЭ]/, 'сторож': /Ш/, 'зелье': /Б/, 'тюремная стена': /[wen]/, 'ток': /[C(\[p)\]]/, 'лава': /l/, 'глыбы': /&/, 'зубастые цветы': /[Цц]/, 'портовый кот': /Я/, 'кран': /Й/, 'штурвал': /ш/, 'доска на один раз': /ё/,
   };
 
 // Очередь с приоритетом (двоичная куча): достаёт состояние с наименьшей оценкой.
@@ -286,6 +286,7 @@ function* solveNew(def, limit, opts) {
     while (seen.get(to)) { const [p, m] = seen.get(to); path = m + path; to = p; }
     return path;
   };
+  const hasWheel = /ш/.test(all);
   const hasLever = /[Ч←→↑↓щъыжзи]/.test(all);
   const key = (s, r) => {
     const objs = s.objects.filter((o) => o.type !== 'cage' && o.type !== 'detonator')
@@ -464,6 +465,10 @@ function* solveNew(def, limit, opts) {
           const way = walk(r, cell);
           if (way) c.hero.dir = MOVES.find((mv) => mv[1] === way[way.length - 1])[0];
           return G().place(c) === true;
+        }]);
+        if (hasWheel && DIR.some(([dx, dy]) => G().tileAt(s, x + dx, y + dy) === 'wheel')) for (const [m, dir] of [['^', 'up'], ['v', 'down'], ['<', 'left'], ['>', 'right']]) extra.push([m, (c) => {
+          const r2 = G().tilt(c, dir);
+          return !!r2 && !r2.idle && G().resolve(c);
         }]);
         if (s.objects.some((o) => o.food && Math.abs(o.x - x) + Math.abs(o.y - y) === 1)) extra.push(['f', (c) => {
           const way = walk(r, cell);

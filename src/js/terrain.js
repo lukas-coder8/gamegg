@@ -51,7 +51,7 @@
     g.fill();
   }
 
-  const PATH = '←→↑↓БИЛШЭПДЖЧГФЮщъыжзиЩЪЫйёюЯЦцS.@dL|$oTEYA*cP^>v<#%_`RmbO0iFZQUVwenxgaystjlCp([)]&+';
+  const PATH = '←→↑↓БИЛШЭПДЖЧГФЮщъыжзиЩЪЫйёшюЯЦцS.@dL|$oTEYA*cP^>v<#%_`RmbO0iFZQUVwenxgaystjlCp([)]&+';
   const LEVER_DIR = { '←': 'left', '→': 'right', '↑': 'up', '↓': 'down' };
   const ARROW_DIR = { '^': 'up', '>': 'right', v: 'down', '<': 'left' };
   const GRASS = ',123456789fGX';
@@ -81,7 +81,7 @@
       water: ['#2a5a6a', '#1e4656', 'rgba(150,210,220,0.6)'], bank: ['#2a1c18', '#4a3a32'],
       hedge: ['#140c0a', '#3a2a26', '#2c201c', '#4e3a34', '#6a4e44', 'rgba(255,120,60,0.30)'],
       brick: ['#6a3a2e', '#844a3a', '#40201a', '#d09070'], stone: ['#4e4646', '#6e6464', '#2e2828'],
-      item: 'rgba(255,90,30,0.10)', light: 'rgba(255,110,40,0.16)' },
+      item: 'rgba(255,90,30,0.05)', light: 'rgba(255,110,40,0.05)' },
     { path: ['#b4b0a2', '#c4c0b2', '#9c988a', '#6e6a5e', '#dedacb'],
       grass: ['#86a052', '#7a9448', '#94ae60', '#647c3a', '#b0c67c', '#4c6028'],
       water: ['#2c74a4', '#24608a', 'rgba(150,215,255,0.65)'], bank: ['#4a4e54', '#7c8288'],
@@ -89,6 +89,8 @@
       brick: ['#b4663a', '#cc8050', '#7c3e1e', '#e8c69a'], stone: ['#82868c', '#a8adb4', '#50545a'],
       item: null, light: 'rgba(200,230,255,0.10)' },
   ];
+  PALETTES.push({ ...PALETTES[0], path: ['#a8a79e', '#b2b0a5', '#9e9e98', '#6c6a64', '#dedacb'], water: ['#2a84b8', '#2476a8', 'rgba(200,238,255,0.7)'], light: 'rgba(200,230,255,0.06)' });
+  PALETTES.push({ ...PALETTES[0], path: ['#efd394', '#f8e2ac', '#e2c07c', '#b8935a', '#fff4d0'], water: ['#2a84b8', '#2476a8', 'rgba(200,238,255,0.7)'], light: 'rgba(255,240,190,0.06)' });
   let PAL = PALETTES[0];
   let yard = false;
   function chapterIndex(name) {
@@ -117,6 +119,9 @@
     PAL = palette(opts.chapter || 0);
     yard = PAL === PALETTES[4];
     const P = PAL;
+    const bio = [null, null, null, ['ash', 'ash'], null, ['quay', 'deck'], ['sand', 'jungle']][chapterIndex(opts.chapter || 0)];
+    const soil = (x, y) => (opts.ground ? (opts.ground[y] || '')[x] || '.' : '.');
+    const kindOf = (x, y) => bio[soil(x, y) === ',' ? 1 : 0];
 
     // 1. Пол: тропинка и трава
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -124,6 +129,10 @@
       const gch = opts.ground ? (opts.ground[y] || '')[x] || '.' : GRASS.includes(c) ? ',' : '.';
       const floorish = PATH.includes(c) || GRASS.includes(c) || isH(c);
       const gr = floorish && gch === ',';
+      if (bio && floorish && (isH(c) || '.,'.includes(gch) || (gch === '-' && bio[0] === 'ash'))) {
+        Biomy.FLOOR[kindOf(x, y)](g, x, y);
+        continue;
+      }
       if (!gr && floorish) {
         const pp = gch === ':' ? PALETTES[2].path : gch === '=' ? PALETTES[1].path : gch === '-' ? PALETTES[3].path : P.path;
         g.fillStyle = pp[0];
@@ -159,6 +168,10 @@
     // 2. Вода с илистыми берегами
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       if (!isW(at(x, y))) continue;
+      if (bio && bio[0] !== 'ash') {
+        Biomy.water(g, x, y, (a, b) => a >= 0 && b >= 0 && a < w && b < h && !isW(at(a, b)), kindOf);
+        continue;
+      }
       const px = x * S, py = y * S;
       const grd = g.createLinearGradient(px, py, px, py + S);
       grd.addColorStop(0, P.water[0]);
@@ -190,6 +203,9 @@
     }
 
     // 3. Изгородь: общая «маска» с бугристыми краями, затем тень, контур и листва
+    if (bio) {
+      for (const k of new Set(bio)) Biomy.walls(g, w, h, (x, y) => x >= 0 && y >= 0 && x < w && y < h && isH(at(x, y)) && kindOf(x, y) === k, k);
+    } else {
     const mask = canvas(cv.width, cv.height);
     const mg = mask.getContext('2d');
     mg.fillStyle = '#000';
@@ -244,8 +260,10 @@
     lg.globalCompositeOperation = 'destination-in';
     lg.drawImage(mask, 0, 0);
     g.drawImage(leaves, 0, 0);
+    }
 
-    if (chapterIndex(opts.chapter || 0) === 1) drawAgaveBeds(g, at, w, h);
+    if (bio) ;
+    else if (chapterIndex(opts.chapter || 0) === 1) drawAgaveBeds(g, at, w, h);
     else if (chapterIndex(opts.chapter || 0) === 2) drawStrawBeds(g, at, w, h);
     else if (chapterIndex(opts.chapter || 0) === 4) { drawCableBeds(g, at, w, h); drawPylons(g, at, w, h); }
     else drawFlowerBeds(g, at, w, h);
@@ -280,9 +298,10 @@
       if (raw(x, y) === 'Й') drawCraneBase(g, px, py, c === 'W');
       if (c === 'й') drawMark(g, px, py);
       else if (c === 'Ё') drawGangway(g, px, py);
+      else if (bio && (c === 'Y' || c === '*')) Biomy.prop(g, px, py, kindOf(x, y), c, hash(x, y));
       else if (c === 'Y') ([drawBush, drawCactus, drawPrisonJunk, drawBush, hash(x, y) % 7 < 3 ? drawBush : drawPowerJunk][chapterIndex(opts.chapter || 0)] || drawBush)(g, px, py, hash(x, y));
       // клумбы рисуются отдельно, общим пятном (см. drawFlowerBeds)
-      else if (c === 'f') drawFence(g, px, py, at, x, y, fenceToDoor(at, x, y) ? 'metal' : fenceKind(opts.chapter || 0));
+      else if (c === 'f') drawFence(g, px, py, at, x, y, fenceToDoor(at, x, y) ? 'metal' : bio ? kindOf(x, y) : fenceKind(opts.chapter || 0));
       else if (c === 'j' || c === 't') drawWoodGate(g, px, py, at, x, y, c === 't');
       else if (c === 'y') drawBrokenBranch(g, px, py, hash(x, y));
       else if (c === '&') drawChunk(g, px, py, hash(x, y));
@@ -334,6 +353,7 @@
       else if (c === 'И' || c === 'Л') drawMirror(g, px, py, c === 'И' ? '/' : '\\');
       else if (c === 'ю') drawFishCrate(g, px, py);
       else if (raw(x, y) === 'Й' && !opts.doorsApart) drawCrane(g, px, py, { x: 26, y: 4, lift: 14 });
+      else if (c === 'ш') drawWheel(g, px, py, 0);
       else if (c === 'ё') drawPlank(g, px, py);
       else if (c === 'Я') drawCat(g, px, py, { t: 0 });
       else if (c === 'Ц' || c === 'ц') drawFlower(g, px, py, { pot: c === 'ц' });
@@ -1005,6 +1025,20 @@
     g.fillStyle = on > 0 ? '#ffd86a' : '#4a4a40'; g.fillRect(x - 6, y - 5, 12, 13);
     if (on > 0) { g.fillStyle = '#fff6c8'; g.fillRect(x - 3, y - 3, 4, 6); }
     g.fillStyle = OUT; g.fillRect(x - 1, y - 5, 2, 13);
+  }
+  function drawWheel(g, px, py, a) {
+    const { sh, lin, E, P } = Komiks.art;
+    shadow(g, px + 18, py + 33, 13);
+    g.save(); g.translate(px, py);
+    P(g, [[13, 33], [15, 14], [21, 14], [23, 33]]); sh(g, lin(g, 13, 0, 23, 0, '#b8783c', '#6a3c18'), 2);
+    g.beginPath(); g.roundRect(9, 29, 18, 5, 1.6); sh(g, '#8a5426', 2);
+    g.translate(18, 13); g.rotate(a);
+    for (const [w, c] of [[6.4, OUT], [3.6, '#e0a050']]) for (let i = 0; i < 4; i++) { g.beginPath(); const q = i * Math.PI / 4; g.moveTo(-Math.cos(q) * 16.5, -Math.sin(q) * 16.5); g.lineTo(Math.cos(q) * 16.5, Math.sin(q) * 16.5); g.lineWidth = w; g.strokeStyle = c; g.lineCap = 'round'; g.stroke(); }
+    E(g, 0, 0, 10.6); g.lineWidth = 7; g.strokeStyle = OUT; g.stroke(); g.lineWidth = 3.8; g.strokeStyle = '#c07a30'; g.stroke();
+    g.beginPath(); g.arc(0, 0, 11.4, 3.4, 5.2); g.lineWidth = 1.2; g.strokeStyle = '#ffdca0'; g.stroke();
+    E(g, 0, -16.5, 2.4); sh(g, '#e8402e', 1.4);
+    E(g, 0, 0, 3.8); sh(g, '#ffd23a', 1.8);
+    g.restore();
   }
   function drawMark(g, px, py) {
     g.save(); g.translate(px + 18, py + 18);
@@ -2837,6 +2871,7 @@
   function drawFenceKind(g, px, py, link, kind, seed = 1) {
     const cx = px + S / 2, cy = py + S / 2;
     shadow(g, cx + 2, py + S - 3, 10);
+    if (window.Biomy && Biomy.has(kind)) return Biomy.fence(g, px, py, link, kind);
     if (kind === 'metal') {
       if (link.l) { mesh(g, px, cy - 13, S / 2, 20); pipe(g, px, cy - 14, S / 2, 3); }
       if (link.r) { mesh(g, cx, cy - 13, S / 2, 20); pipe(g, cx, cy - 14, S / 2, 3); }
@@ -3308,7 +3343,7 @@
   const FENCE_KINDS = ['wood', 'planks', 'metal', 'metal', 'metal'];
   function fenceKind(ch) { return FENCE_KINDS[chapterIndex(ch)]; }
 
-  window.Terrain = { drawCrane, drawPlank, drawGangway, drawMark, drawFlower, drawCat, drawFishCrate, drawPotion, drawMirror, drawEye, drawGuard, drawSwitch, drawPylon, setYard: (v) => { yard = v; }, drawCracks, drawMetal, drawLever, drawNugget, drawFossil, drawRelic, S, OUT, sp, render, PALETTES, palette, chapterIndex, drawBrick, drawStone, drawRubble, rnd, drawHatch, drawRope, drawPrisonWall, drawStick, drawRemote, drawDoor, MARK, drawLantern, drawLamppost, drawSpot, drawSand, drawRails, drawScree, drawBoulder, drawBasalt, drawChunk, drawCart, drawBarrel, drawLily, drawReeds, drawPool, drawCurrent, currentFrom, drawDam, drawDry, seeded, hash, canvas, addNoise, tint, blob, shadow,
+  window.Terrain = { drawWheel, drawCrane, drawPlank, drawGangway, drawMark, drawFlower, drawCat, drawFishCrate, drawPotion, drawMirror, drawEye, drawGuard, drawSwitch, drawPylon, setYard: (v) => { yard = v; }, drawCracks, drawMetal, drawLever, drawNugget, drawFossil, drawRelic, S, OUT, sp, render, PALETTES, palette, chapterIndex, drawBrick, drawStone, drawRubble, rnd, drawHatch, drawRope, drawPrisonWall, drawStick, drawRemote, drawDoor, MARK, drawLantern, drawLamppost, drawSpot, drawSand, drawRails, drawScree, drawBoulder, drawBasalt, drawChunk, drawCart, drawBarrel, drawLily, drawReeds, drawPool, drawCurrent, currentFrom, drawDam, drawDry, seeded, hash, canvas, addNoise, tint, blob, shadow,
     drawIronCage, bigCage, drawGate, drawFence, drawCritter, drawLog, drawItem, hedgeNudge, drawRaft, drawCoin, drawGem, drawBush,
     drawDetonator, drawEntrance, drawBranch, drawPlate, drawArrow, drawCrate,
     drawBrokenBranch, drawBrokenBrick, drawWireAny, drawLavaAny, wireLinks, currentLinks: wireLinks, drawLava, drawElectric, drawLavaDeath, drawShockDeath, drawFenceKind, fenceKind, fenceLinks, drawWoodGate };
