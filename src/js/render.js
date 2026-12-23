@@ -792,7 +792,7 @@
 
     // Клетка: пол, друг внутри машет лапами, прутья поверх.
     drawCage(g, px, py, o) {
-      const friend = Sprites.FRIENDS[o.friend % Sprites.FRIENDS.length];
+      const friend = Sprites.friendOf(o.friend);
       g.drawImage(this.sprites.cageBack, px, py);
       g.save();
       g.beginPath();
@@ -913,7 +913,7 @@
 
     // Друг в железной клетке или в загоне за решёткой — машет лапами «спасите».
     drawFriend(g, px, py, o) {
-      const friend = Sprites.FRIENDS[o.friend % Sprites.FRIENDS.length];
+      const friend = Sprites.friendOf(o.friend);
       const wave = this.time * 6 + o.id;
       const pen = o.kind === 'pen' && this.pens.find((p) => p.cells.some((c) => c[0] === o.x && c[1] === o.y));
       if (pen) {
@@ -936,7 +936,7 @@
 
     // Освобождённый друг радостно прыгает и исчезает.
     drawFreed(g, px, py, e) {
-      const friend = Sprites.FRIENDS[e.friend % Sprites.FRIENDS.length];
+      const friend = Sprites.friendOf(e.friend);
       const soot = e.t < 0.85, shake = e.t > 0.62 && soot ? Math.sin(e.t * 70) * 2.5 : 0;
       const jump = soot ? 0 : Math.abs(Math.sin((e.t - 0.85) * 9)) * 8;
       const fade = Math.min(1, (e.life - e.t) / 0.5);
@@ -944,7 +944,7 @@
       g.globalAlpha = fade;
       if (e.t < 1.25) {
         drawShadow(g, px + T / 2, py + T - 5, 14);
-        if (soot) Sprites.drawFurball(g, px + T / 2 + shake, py + T - 4, { fur: '#4a4644', dark: '#1c1a18', tuft: friend.tuft, coat: 'spiky', mood: 'wow' });
+        if (soot) Sprites.drawFurball(g, px + T / 2 + shake, py + T - 4, { fur: '#4a4644', dark: '#1c1a18', tuft: friend.tuft, coat: 'spiky', mood: 'wow', helm: friend.helm, beard: friend.beard && '#5c5854' });
         else Sprites.drawFurball(g, px + T / 2, py + T - 4 - jump, friend, { armsUp: true, cheer: true, wave: e.t * 10 });
         for (let i = 0; i < 9; i++) {
           const away = e.t > 0.62, k = away ? (e.t - 0.62) / 0.63 : (e.t * 0.9 + i * 0.37) % 1, a = i / 9 * Math.PI * 2;

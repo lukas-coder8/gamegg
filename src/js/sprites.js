@@ -41,6 +41,9 @@
   const MOODS = { happy: 'Весёлый', calm: 'Спокойный', sad: 'Грустный', angry: 'Сердитый', wow: 'Удивлённый', sleepy: 'Сонный' };
   const COATS = { shaggy: 'Лохматый', spiky: 'Колючий', fluffy: 'Пушистый' };
   const LOOK = { fur: 'blue', eyes: 'black', mood: 'happy', coat: 'shaggy' };
+  const DED = { name: 'Дед Кайло', fur: '#a9a39b', dark: '#57524e', tuft: 'curl', coat: 'shaggy', helm: true, beard: '#f4f0e6' };
+  const HEROES = { 6: DED };
+  const friendOf = (i) => HEROES[i] || FRIENDS[i % FRIENDS.length];
   const FRIENDS0 = FRIENDS.map((f) => ({ ...f }));
 
   function heroOf(look) {
@@ -443,6 +446,15 @@
     T.forEach(([a, l, x], i) => lock(g, x, y + Math.abs(x) * 0.16, a * 0.9 + tilt, l * L * k, 7.5, kind === 'curl' ? 13 : a < 0 ? -7 : 8, i % 2 ? c.fur : hi, 2.8));
   }
 
+  function drawBeard(g, c, cy, small) {
+    const hi = c.beard, lo = mix(c.beard, '#8a8478', 0.45), w = small ? 2.6 : 2.4;
+    for (const [x, l] of [[-22, 17], [22, 17], [-15, 25], [15, 25], [-8, 32], [8, 32], [0, 37]]) lock(g, x, cy + 24 - Math.abs(x) * 0.25, Math.PI - x * 0.018, l, 6.8, x < 0 ? 4 : -4, Math.abs(x) % 5 ? hi : lo, w);
+    for (const k of [-1, 1]) {
+      lock(g, k * 3, cy + 13, k * 1.75, 24, 5.5, k * -5, hi, w);
+      lock(g, k * 6, cy - 23, k * 1.2, 21, 5, k * 5, hi, w);
+    }
+  }
+
   const coats = new Map();
   function coatImage(g, c, back, crown) {
     const m = g.getTransform(), s = Math.min(6, Math.ceil(Math.hypot(m.a, m.b) * 4) / 4 || 1);
@@ -477,7 +489,7 @@
     const step = walk ? Math.sin(walk) * 2 : 0;
     const R = 14; // радиус тела
     const by = -20; // центр тела
-    const helmet = opts.helmet && !(Sprites.noHelmet && c === HERO);
+    const helmet = c.helm || (opts.helmet && !(Sprites.noHelmet && c === HERO));
 
     g.save();
     g.translate(Math.round(cx), Math.round(footY));
@@ -531,6 +543,7 @@
     g.lineWidth = 1;
     g.strokeStyle = OUTLINE;
     if (!back) drawFace(g, by, look, opts, c);
+    if (c.beard && !back) { g.save(); g.translate(look.x * 3, by); g.scale(14 / 38, 14 / 38); drawBeard(g, c, 0, true); g.restore(); }
     if (helmet) drawHelmet(g, by - R + 3);
 
     g.restore();
@@ -672,5 +685,5 @@
     };
   }
 
-  window.Sprites = { T, FRIENDS, HERO, FURS, EYES, MOODS, COATS, LOOK, heroOf, setHero, build, drawFurball, roundRect, mix, lock, drawCoat, drawCrown, noHelmet: false };
+  window.Sprites = { T, FRIENDS, HERO, FURS, EYES, MOODS, COATS, LOOK, heroOf, setHero, build, drawFurball, roundRect, mix, lock, drawCoat, drawCrown, drawBeard, HEROES, friendOf, noHelmet: false };
 })();

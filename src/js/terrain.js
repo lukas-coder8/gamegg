@@ -328,7 +328,7 @@
       else if (c === 'a') drawRope(g, px, py, 1);
       else if (c === 'q') drawLog(g, px, py, true, true);
       else if (c === 'F') drawLamppost(g, px, py, true, null);
-      else if (c >= '1' && c <= '9') drawCritter(g, px, py, Sprites.FRIENDS[Number(c) - 1], { armsUp: true, wave: x + y });
+      else if (c >= '1' && c <= '9') drawCritter(g, px, py, Sprites.friendOf(Number(c) - 1), { armsUp: true, wave: x + y });
       else if (c === 'A') drawIronCage(g, px, py, Sprites.FRIENDS[0], x + y);
       else if (c === '@') drawCritter(g, px, py, null, { helmet: true });
     }
