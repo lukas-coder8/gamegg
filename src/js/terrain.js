@@ -324,6 +324,7 @@
       else if (c === 'b') drawBarrel(g, px, py, 0);
       else if (c === 'i') drawLantern(g, px, py, 1, 0);
       else if (c === 'И' || c === 'Л') drawMirror(g, px, py, c === 'И' ? '/' : '\\');
+      else if (c === 'Ц' || c === 'ц') drawFlower(g, px, py, { pot: c === 'ц' });
       else if (c === 'Ш') drawGuard(g, px, py, false, 0);
       else if (c === 'Б') drawPotion(g, px, py, 0);
       else if (c === 'x') drawStick(g, px, py, false, 0);
@@ -992,6 +993,25 @@
     g.fillStyle = on > 0 ? '#ffd86a' : '#4a4a40'; g.fillRect(x - 6, y - 5, 12, 13);
     if (on > 0) { g.fillStyle = '#fff6c8'; g.fillRect(x - 3, y - 3, 4, 6); }
     g.fillStyle = OUT; g.fillRect(x - 1, y - 5, 2, 13);
+  }
+  function drawFlower(g, px, py, o = {}) {
+    const q = o.squash || 0, s = o.pot ? 0.34 : 0.43, food = o.food;
+    shadow(g, px + 18, py + 33, 14);
+    g.save();
+    g.translate(px + 18, py + 34);
+    g.scale(1 + q, 1 - q);
+    Komiks.art.chomp(g, 0, 0, s, { pot: o.pot, open: !food, happy: !!food, a: o.a || 0, shadow: false });
+    g.restore();
+    if (!food) return;
+    g.save();
+    g.translate(px + 18, py + (o.pot ? 27 : 28));
+    blob(g, 0, 0, 8.5, 8.5, OUT);
+    blob(g, 0, 0, 7.2, 7.2, '#fff0c0');
+    g.scale(0.36, 0.36);
+    g.translate(-18, -18);
+    const mini = { crate: drawCrate, log: (c, x, y) => drawLog(c, x, y, false), barrel: (c, x, y) => drawBarrel(c, x, y, 0), chunk: (c, x, y) => drawChunk(c, x, y, 1), mirror: (c, x, y) => drawMirror(c, x, y, food.face), dynamite: (c, x, y) => c.drawImage(sp.dynamite, x, y, S, S) }[food.type];
+    if (mini) mini(g, 0, 0);
+    g.restore();
   }
   function drawPotion(g, px, py, t) {
     const x = px + 18, y = py + 22;
@@ -3197,7 +3217,7 @@
   const FENCE_KINDS = ['wood', 'planks', 'metal', 'metal', 'metal'];
   function fenceKind(ch) { return FENCE_KINDS[chapterIndex(ch)]; }
 
-  window.Terrain = { drawPotion, drawMirror, drawEye, drawGuard, drawSwitch, drawPylon, setYard: (v) => { yard = v; }, drawCracks, drawMetal, drawLever, drawNugget, drawFossil, drawRelic, S, OUT, sp, render, PALETTES, palette, chapterIndex, drawBrick, drawStone, drawRubble, rnd, drawHatch, drawRope, drawPrisonWall, drawStick, drawRemote, drawDoor, MARK, drawLantern, drawLamppost, drawSpot, drawSand, drawRails, drawScree, drawBoulder, drawBasalt, drawChunk, drawCart, drawBarrel, drawLily, drawReeds, drawPool, drawCurrent, currentFrom, drawDam, drawDry, seeded, hash, canvas, addNoise, tint, blob, shadow,
+  window.Terrain = { drawFlower, drawPotion, drawMirror, drawEye, drawGuard, drawSwitch, drawPylon, setYard: (v) => { yard = v; }, drawCracks, drawMetal, drawLever, drawNugget, drawFossil, drawRelic, S, OUT, sp, render, PALETTES, palette, chapterIndex, drawBrick, drawStone, drawRubble, rnd, drawHatch, drawRope, drawPrisonWall, drawStick, drawRemote, drawDoor, MARK, drawLantern, drawLamppost, drawSpot, drawSand, drawRails, drawScree, drawBoulder, drawBasalt, drawChunk, drawCart, drawBarrel, drawLily, drawReeds, drawPool, drawCurrent, currentFrom, drawDam, drawDry, seeded, hash, canvas, addNoise, tint, blob, shadow,
     drawIronCage, bigCage, drawGate, drawFence, drawCritter, drawLog, drawItem, hedgeNudge, drawRaft, drawCoin, drawGem, drawBush,
     drawDetonator, drawEntrance, drawBranch, drawPlate, drawArrow, drawCrate,
     drawBrokenBranch, drawBrokenBrick, drawWireAny, drawLavaAny, wireLinks, currentLinks: wireLinks, drawLava, drawElectric, drawLavaDeath, drawShockDeath, drawFenceKind, fenceKind, fenceLinks, drawWoodGate };

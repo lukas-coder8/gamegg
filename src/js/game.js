@@ -144,7 +144,9 @@
   };
 
   // Что герой может двигать.
-  const PUSHABLE = { crate: true, dynamite: true, log: true, cart: true, barrel: true, chunk: true, raft: true, mirror: true };
+  const PUSHABLE = { crate: true, dynamite: true, log: true, cart: true, barrel: true, chunk: true, raft: true, mirror: true, zubastik: true };
+  const FLOWERS = { flower: true, zubastik: true };
+  const EATS = { crate: true, dynamite: true, log: true, barrel: true, chunk: true, mirror: true };
   const RIDES = { crate: true, dynamite: true, log: true, barrel: true, chunk: true };
   const FUSED = { dynamite: true, barrel: true, single: true };
   const REMOTE_DELAY = 0.55;
@@ -166,7 +168,7 @@
   const CART_RUN = 2;
   const CART_SPEED = 8.5;
   const WALL_HP = { brick: 2, stone: 1 };
-  const OPAQUE_OBJ = { metal: true, crate: true, barrel: true, cart: true, detonator: true, cage: true, log: true, chunk: true, guard: true };
+  const OPAQUE_OBJ = { metal: true, crate: true, barrel: true, cart: true, detonator: true, cage: true, log: true, chunk: true, guard: true, flower: true, zubastik: true };
 
   const DETONATE_DELAY = 0.45; // секунд от нажатия до взрыва (по проводам бежит искра)
   const CHAIN_TIME = 0.25; // через сколько взрывается динамит, задетый соседним взрывом
@@ -189,7 +191,7 @@
     }).join(''));
     return { map: map.map((r) => String(r).replace(/[$oГФЮ]/g, '.').replace(/[{}]/g, 'u')), top: t };
   }
-  const COVER_CHARS = 'ЖИЛШЭПcdLbm&|qAT123456789#%H/Y*OwesyrDFZ0';
+  const COVER_CHARS = 'ЦцЖИЛШЭПcdLbm&|qAT123456789#%H/Y*OwesyrDFZ0';
   const COVER_TILES = new Set(Array.from(COVER_CHARS, (c) => TILE_BY_CHAR[c]).filter(Boolean));
   const coversItem = (tile) => COVER_TILES.has(tile);
   function joinTop(map, top) {
@@ -287,6 +289,7 @@
           }
           else if (ch === 'Ж' && !classic) objects.push({ id: nextId++, type: 'metal', x, y });
           else if ((ch === 'И' || ch === 'Л') && !classic) objects.push({ id: nextId++, type: 'mirror', face: ch === 'И' ? '/' : '\\', x, y });
+          else if ((ch === 'Ц' || ch === 'ц') && !classic) objects.push({ id: nextId++, type: ch === 'Ц' ? 'flower' : 'zubastik', x, y });
           else if (ch === 'Ш' && !classic) objects.push({ id: nextId++, type: 'guard', x, y });
           else if (TOP_TYPES[ch] && !classic) items.push({ id: nextId++, type: TOP_TYPES[ch], x, y });
           else if (ch === 'T') objects.push({ id: nextId++, type: 'detonator', x, y, pressed: false });
@@ -588,7 +591,7 @@
   function heroCanStand(s, x, y) {
     const t = tileAt(s, x, y);
     if (t === 'entrance' && s.goals.includes('exit')) return true;
-    return isWalkableTile(s, x, y) || t === 'branch' || t === 'lily' || t === 'pool' || t === 'sand' || t === 'lava' || !!WIRE_KIND[t];
+    return isWalkableTile(s, x, y) || t === 'branch' || t === 'lily' || t === 'pool' || t === 'sand' || !!WIRE_KIND[t];
   }
 
   function lose(s, by, res) {
@@ -666,9 +669,14 @@
     return steps;
   }
 
+  function hungry(f, obj) {
+    return !f.food && !f.sinking && !!EATS[obj.type] && obj.fuse == null;
+  }
+
   // Куда можно закатить предмет: на пол, а шашку и бревно — ещё и в воду.
   function canPushInto(s, obj, x, y) {
     const occ = objectAt(s, x, y);
+    if (occ && FLOWERS[occ.type]) return hungry(occ, obj);
     if (occ) return occ.type === 'raft' && !occ.sinking && RIDES[obj.type] && WATERY[tileAt(s, x, y)] === true && tileAt(s, x, y) !== 'pool';
     if (obj.type === 'cart') return tileAt(s, x, y) === 'rails';
     if (isWalkableTile(s, x, y)) return true;
@@ -692,7 +700,6 @@
     s.hero.x = nx;
     s.hero.y = ny;
     if (tileAt(s, nx, ny) === 'pool') lose(s, 'drown', res);
-    if (tileAt(s, nx, ny) === 'lava') lose(s, 'lava', res);
     checkShock(s, res);
     if (s.goals.includes('exit') && (tileAt(s, nx, ny) === 'rope' || tileAt(s, nx, ny) === 'entrance')) s.left = true;
     for (const item of s.items.filter((i) => i.x === nx && i.y === ny)) {
@@ -707,7 +714,15 @@
   }
 
   // Предмет закатился на клетку; в воде бревно станет мостиком, остальное утонет (в settle).
-  function pushInto(s, obj, x, y) {
+  function pushInto(s, obj, x, y, res) {
+    const eater = s.objects.find((o) => FLOWERS[o.type] && o !== obj && o.x === x && o.y === y);
+    if (eater) {
+      const { ride, sinking, floating, ...food } = obj;
+      s.objects = s.objects.filter((o) => o !== obj);
+      eater.food = food;
+      if (res) (res.ate = res.ate || []).push({ flower: eater, food: { ...food, x, y } });
+      return;
+    }
     const raft = obj.type !== 'raft' ? freeRaft(s, x, y) : null;
     if (obj.type === 'raft' || obj.type === 'cart') {
       const from = { x: obj.x, y: obj.y };
@@ -745,6 +760,7 @@
       lose(s, 'guard', res);
       return res;
     }
+    if (tileAt(s, nx, ny) === 'lava' && !s.lost && !objectAt(s, nx, ny)) return { moved: false, bump: true, hot: true };
     if (!heroCanStand(s, nx, ny)) return { moved: false, bump: true };
 
     const obj = objectAt(s, nx, ny);
@@ -757,7 +773,7 @@
       if (!canPushInto(s, obj, bx, by)) return { moved: false, bump: true };
       saveHistory(s);
       res.pushed = obj;
-      pushInto(s, obj, bx, by);
+      pushInto(s, obj, bx, by, res);
     } else {
       saveHistory(s);
     }
@@ -927,7 +943,7 @@
           if (ob) {
             if (left.includes(ob)) return true;
             if (!PUSHABLE[ob.type] || ob.sinking || !canPushInto(s, ob, nx + d.x, ny + d.y)) return true;
-            pushInto(s, ob, nx + d.x, ny + d.y);
+            pushInto(s, ob, nx + d.x, ny + d.y, res);
             res.moved.push(ob);
           }
           moveHero(s, nx, ny, res);
@@ -943,7 +959,7 @@
           }
         } else {
           if ((s.hero.x === nx && s.hero.y === ny) || !canPushInto(s, r, nx, ny)) return true;
-          pushInto(s, r, nx, ny);
+          pushInto(s, r, nx, ny, res);
         }
         res.moved.push(r);
         progress = true;
@@ -1194,6 +1210,32 @@
     return res;
   }
 
+  function gift(s) {
+    if (s.lost || s.left) return false;
+    let full = null;
+    for (const name of [s.hero.dir, ...Object.keys(DIRS).filter((k) => k !== s.hero.dir)]) {
+      const d = DIRS[name];
+      const f = objectAt(s, s.hero.x + d.x, s.hero.y + d.y);
+      if (!f || !FLOWERS[f.type] || !f.food || f.sinking) continue;
+      full = full || f;
+      const mx = f.x + d.x, my = f.y + d.y, tx = mx + d.x, ty = my + d.y;
+      const mid = tileAt(s, mx, my);
+      if (objectAt(s, mx, my) || !(isWalkableTile(s, mx, my) || SINKS[mid] || mid === 'branch' || mid === 'snapped')) continue;
+      if (!canPushInto(s, f.food, tx, ty)) continue;
+      saveHistory(s);
+      s.hero.dir = name;
+      const o = { ...f.food, x: f.x, y: f.y };
+      delete f.food;
+      s.objects.push(o);
+      const res = { spat: o, flower: f, from: { x: f.x, y: f.y }, to: { x: tx, y: ty } };
+      pushInto(s, o, tx, ty, res);
+      s.moves++;
+      afterTurn(s, res);
+      return res;
+    }
+    return full ? { full } : false;
+  }
+
   function lastPlaced(s) {
     for (let i = s.placed.length - 1; i >= 0; i--) {
       const o = s.objects.find((q) => q.id === s.placed[i]);
@@ -1241,7 +1283,7 @@
   }
 
   function boomsLeft(s) {
-    return dynamiteLeft(s) + s.sticks + s.items.filter((i) => i.type === 'stick').length +
+    return dynamiteLeft(s) + s.objects.filter((o) => o.food && o.food.type === 'dynamite' && !o.sinking).length + s.sticks + s.items.filter((i) => i.type === 'stick').length +
       s.objects.filter((o) => o.type === 'single').length;
   }
 
@@ -1274,6 +1316,7 @@
       resolve(c);
       if (c.lost || snap(c) !== before) return false;
     }
+    if (gift(copy()).spat) return false;
     const r = act(copy());
     return !r.detonated && !r.remote && !r.lever;
   }
@@ -1425,7 +1468,7 @@
       if (t === 'void') break;
       if (shut && t === 'doorL') {
         if (!occupied(s, x, y)) break;
-      } else if (!(heroCanStand(s, x, y) || WATERY[t] || t === 'snapped' || t === 'reed')) break;
+      } else if (!(heroCanStand(s, x, y) || WATERY[t] || t === 'lava' || t === 'snapped' || t === 'reed')) break;
       cells.push([x, y]);
       const o = objectAt(s, x, y);
       if (o && o.type === 'mirror') {
@@ -1455,7 +1498,7 @@
     const t = tileAt(s, x, y);
     if (!isWalkableTile(s, x, y) && t !== 'sand') return;
     const o = objectAt(s, x, y);
-    if (o && (o.type === 'cage' || o.type === 'detonator' || o.type === 'guard')) return;
+    if (o && (o.type === 'cage' || o.type === 'detonator' || o.type === 'guard' || FLOWERS[o.type])) return;
     if (o) {
       s.objects = s.objects.filter((q) => q !== o);
       ev.destroyed.push(o);
@@ -1484,6 +1527,8 @@
   }
 
   window.Game = {
+    gift,
+    FLOWERS,
     lever,
     leverNear,
     leverCart,

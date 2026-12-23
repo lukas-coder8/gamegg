@@ -20,7 +20,7 @@
         i += m[0].length - 1;
         continue;
       }
-      if (!DIRS[ch] && !PRESS.includes(ch) && ch !== 'c') return { ok: false, error: `неизвестный символ «${ch}» в позиции ${i + 1}` };
+      if (!DIRS[ch] && !PRESS.includes(ch) && ch !== 'c' && ch !== 'f') return { ok: false, error: `неизвестный символ «${ch}» в позиции ${i + 1}` };
       tokens.push({ c: ch, wait: null });
     }
     return { ok: true, tokens };
@@ -44,6 +44,8 @@
       G.remote(s);
     } else if (t.c === 'r') {
       G.lever(s);
+    } else if (t.c === 'f') {
+      G.gift(s);
     } else if (t.c === 'c') {
       G.place(s);
       return;

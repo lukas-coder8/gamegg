@@ -4,7 +4,7 @@
   const MECH = {
     'шашки и ТНТ': /[dT]/, 'одиночный динамит': /x/, 'ящики': /c/, 'сук': /K/, 'стрелки': /[\^>v<]/, 'плиты и ворота': /[PQUV]/,
     'кувшинки': /u/, 'течение и брёвна': /[IJMNq]/, 'плотина': /D/, 'омут': /h/, 'зыбучий песок': /S/, 'вагонетка': /[Rm]/,
-    'осыпь': /O/, 'бочка': /b/, 'фонари': /[iF]/, 'прожектор': /[ZП]/, 'зеркала и световой замок': /[ИЛЭ]/, 'сторож': /Ш/, 'зелье': /Б/, 'тюремная стена': /[wen]/, 'ток': /[C(\[p)\]]/, 'лава': /l/, 'глыбы': /&/,
+    'осыпь': /O/, 'бочка': /b/, 'фонари': /[iF]/, 'прожектор': /[ZП]/, 'зеркала и световой замок': /[ИЛЭ]/, 'сторож': /Ш/, 'зелье': /Б/, 'тюремная стена': /[wen]/, 'ток': /[C(\[p)\]]/, 'лава': /l/, 'глыбы': /&/, 'зубастые цветы': /[Цц]/,
   };
 
 // Очередь с приоритетом (двоичная куча): достаёт состояние с наименьшей оценкой.
@@ -287,7 +287,7 @@ function* solveNew(def, limit, opts) {
   const hasLever = /[Ч←→↑↓щъыжзи]/.test(all);
   const key = (s, r) => {
     const objs = s.objects.filter((o) => o.type !== 'cage' && o.type !== 'detonator')
-      .map((o) => (o.type === 'mirror' ? o.face : o.type[0]) + o.x + ',' + o.y).sort().join(';');
+      .map((o) => (o.type === 'mirror' ? o.face : o.type[0]) + o.x + ',' + o.y + (o.food ? '(' + o.food.type + (o.food.face || '') + ')' : '')).sort().join(';');
     const tiles = [];
     for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) {
       const t = s.tiles[y][x];
@@ -338,7 +338,7 @@ function* solveNew(def, limit, opts) {
   const alive = (s, id) => s.objects.some((o) => o.type === 'cage' && o.id === id);
   const dynOf = (s) => {
     const dyn = s.objects.filter((o) => (o.type === 'dynamite' || o.type === 'single') && !o.sinking)
-      .concat(s.items.filter((i) => i.type === 'stick'));
+      .concat(s.items.filter((i) => i.type === 'stick'), s.objects.filter((o) => o.food && o.food.type === 'dynamite'));
     if (s.sticks) dyn.push(s.hero);
     return dyn;
   };
@@ -462,6 +462,12 @@ function* solveNew(def, limit, opts) {
           const way = walk(r, cell);
           if (way) c.hero.dir = MOVES.find((mv) => mv[1] === way[way.length - 1])[0];
           return G().place(c) === true;
+        }]);
+        if (s.objects.some((o) => o.food && Math.abs(o.x - x) + Math.abs(o.y - y) === 1)) extra.push(['f', (c) => {
+          const way = walk(r, cell);
+          if (way) c.hero.dir = MOVES.find((mv) => mv[1] === way[way.length - 1])[0];
+          if (!G().gift(c).spat) return false;
+          return G().resolve(c);
         }]);
         if (Math.abs(x - det.x) + Math.abs(y - det.y) === 1 && G().dynamiteLeft(s)) extra.push(['!', (c) => {
           if (!G().use(c)) return false;

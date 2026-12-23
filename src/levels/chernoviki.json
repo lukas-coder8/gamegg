@@ -2202,5 +2202,57 @@
       "HWWWH*.*....*.*HWWWH",
       "HHHHHHHHHHHHHHHHHHHH"
     ]
+  },
+  {
+    "id": "lug-26",
+    "name": "Проба: зубастый цветок",
+    "chapter": "Луг",
+    "status": "verified",
+    "solution": "RRRfDL!",
+    "ground": [
+      "............",
+      "........,,,.",
+      "........,,,.",
+      "........,,,.",
+      "............",
+      "............"
+    ],
+    "map": [
+      "HHHHHHHHHHHH",
+      "H....HWHfffH",
+      "H@.d.ЦW.G1fH",
+      "H....HWHfffH",
+      "H..T..HHHHHH",
+      "HHHHHHHHHHHH"
+    ]
+  },
+  {
+    "id": "vul-16",
+    "name": "Проба: Зубастик",
+    "chapter": "Вулкан",
+    "status": "verified",
+    "solution": "LLDRDRRRUURDfRDLLLLULLLDRURRDLULfRRRRRRR!",
+    "ground": [
+      "------------",
+      "------------",
+      "------------",
+      "------------",
+      "------------",
+      "------------",
+      "------------",
+      "------------",
+      "------------"
+    ],
+    "map": [
+      "////////////",
+      "/....@....T/",
+      "/..d....d../",
+      "/.....ц..../",
+      "/llllllllll/",
+      "/........../",
+      "/ffGffffGff/",
+      "/ff1ffff2ff/",
+      "////////////"
+    ]
   }
 ]

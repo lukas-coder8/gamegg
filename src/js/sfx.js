@@ -216,6 +216,20 @@
       noiseBurst({ dur: 0.25, from: 900, to: 120, vol: 0.9 });
       tone({ freq: 1400, to: 300, dur: 0.25, type: 'square', vol: 0.08, delay: 0.15 });
     },
+    hot() {
+      noiseBurst({ dur: 0.35, from: 7000, to: 3000, type: 'highpass', vol: 0.4 });
+      tone({ freq: 520, to: 1150, dur: 0.11, type: 'square', vol: 0.16 });
+      tone({ freq: 1150, to: 700, dur: 0.16, type: 'square', vol: 0.14, delay: 0.11 });
+    },
+    chomp() {
+      noiseBurst({ dur: 0.07, from: 2600, to: 500, vol: 0.8 });
+      noiseBurst({ dur: 0.08, from: 2000, to: 400, vol: 0.6, delay: 0.13 });
+      tone({ freq: 170, to: 85, dur: 0.14, type: 'triangle', vol: 0.45 });
+    },
+    spit() {
+      noiseBurst({ dur: 0.13, from: 900, to: 4200, type: 'bandpass', vol: 0.8 });
+      tone({ freq: 160, to: 620, dur: 0.15, type: 'triangle', vol: 0.35 });
+    },
     sizzle() {
       noiseBurst({ dur: 0.7, from: 7000, to: 2500, type: 'highpass', vol: 0.45 });
       tone({ freq: 220, to: 120, dur: 0.12, type: 'sine', vol: 0.2, delay: 0.1 });

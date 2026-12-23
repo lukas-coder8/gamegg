@@ -43,6 +43,9 @@
       this.shake = 0;
       this.terrainKey = null;
       this.breaks.clear();
+      this.flights = new Map();
+      this.chewed = new Map();
+      this.hop = null;
       this.sinkStart = null;
       this.hold = new Map();
       this.doors = new Map();
@@ -384,7 +387,44 @@
       this.adrift.push({ o: { ...o, sinking: false, floating: o.type === 'log' }, arrive });
     }
 
+    hopped(d) {
+      this.hop = { t: this.time, x: d.x, y: d.y };
+      this.effects.push({ kind: 'cry', x: this.pos.get('hero').x + d.x * 0.5, y: this.pos.get('hero').y + d.y * 0.5, t: -0.2, life: 0.85 });
+    }
+
+    hopping() {
+      if (this.hop && this.time - this.hop.t >= 0.6) this.hop = null;
+      return this.hop;
+    }
+
+    eaten({ flower, food }, arrive) {
+      this.adrift = this.adrift || [];
+      this.adrift.push({ o: food, flower: flower.id, arrive: () => { this.chewed.set(flower.id, this.time); this.flights.delete(food.id); arrive(); } });
+    }
+
+    spat({ spat, flower, from, to }) {
+      this.pos.set(spat.id, { x: from.x, y: from.y });
+      this.flights.set(spat.id, { from, to });
+      this.chewed.set(flower.id, this.time);
+      this.debris(from.x + Math.sign(to.x - from.x) * 0.4, from.y + Math.sign(to.y - from.y) * 0.4, 4, ['#d8f8ff', '#a8e0f0', '#ffffff']);
+    }
+
+    refused(flower) {
+      this.shaken = { id: flower.id, t: this.time };
+    }
+
+    drawFlower(g, px, py, o) {
+      const waits = (this.adrift || []).some((h) => h.flower === o.id);
+      const age = this.time - (this.chewed.has(o.id) ? this.chewed.get(o.id) : -9);
+      const no = this.shaken && this.shaken.id === o.id ? this.time - this.shaken.t : 9;
+      const fed = !!o.food && !waits;
+      const gulp = age < 0.4 ? Math.sin((age / 0.4) * Math.PI) * 0.16 : 0;
+      const lean = no < 0.45 ? Math.sin(no * 42) * 0.2 : Math.sin(this.time * 1.7 + o.id) * 0.05;
+      inCell36(g, px, py, (gg) => Terrain.drawFlower(gg, 0, 0, { pot: o.type === 'zubastik', food: fed ? o.food : null, a: lean, squash: gulp }));
+    }
+
     heroIdle(state) {
+      if (this.hopping()) return false;
       if (this.introK() < 1) return false;
       const h = this.pos.get('hero');
       return !!h && h.x === state.hero.x && h.y === state.hero.y;
@@ -473,7 +513,8 @@
         if (e.kind === 'freed') items.push({ o: e, p: e });
       }
       for (const p of this.pens) if (shut(p)) items.push({ o: { type: 'pen', pen: p }, p: { x: p.x, y: p.y + p.h - 0.99 } });
-      items.sort((a, b) => (a.p.y - b.p.y) || ((b.o.type === 'raft') - (a.o.type === 'raft')));
+      const up = (i) => (this.flights && this.flights.has(i.o.id) ? 1.5 : 0);
+      items.sort((a, b) => (a.p.y + up(a) - b.p.y - up(b)) || ((b.o.type === 'raft') - (a.o.type === 'raft')));
 
       for (const { o, p } of items) {
         const cellX = Math.round(p.x), cellY = Math.round(p.y);
@@ -481,7 +522,19 @@
           ? Terrain.hedgeNudge((a, b) => (Game.tileAt(state, a, b) === 'hedge' ? 'H' : ''), cellX, cellY) * Math.max(0, 1 - Math.abs(p.x - cellX) * 2) : 0;
         const px = Math.round(ox + p.x * T + (logShift * T) / 36);
         const rideBob = o.ride != null ? Math.round(T * 0.12 - Math.sin(this.time * 3 + o.ride) * 1.5) : 0;
-        const py = Math.round(oy + p.y * T) - rideBob;
+        const fl = this.flights && this.flights.get(o.id);
+        let lift = 0;
+        if (fl) {
+          const all = Math.abs(fl.to.x - fl.from.x) + Math.abs(fl.to.y - fl.from.y);
+          const k = (Math.abs(p.x - fl.from.x) + Math.abs(p.y - fl.from.y)) / all;
+          if (k >= 1) this.flights.delete(o.id);
+          else lift = Math.round((0.35 * (1 - k) + Math.sin(k * Math.PI) * 0.8) * T);
+        }
+        const py = Math.round(oy + p.y * T) - rideBob - lift;
+        if (Game.FLOWERS[o.type]) {
+          this.drawFlower(g, px, py, o);
+          continue;
+        }
         if (o.type === 'pen') {
           inCell36(g, ox, oy, (gg) => Terrain.bigCage(gg, o.pen, 'front'));
           continue;
@@ -545,6 +598,20 @@
         }
         if (o.type === 'hero' && state.lostBy === 'sand') {
           this.drawSinking(g, px, py, state);
+          continue;
+        }
+        if (o.type === 'hero' && this.hopping() && !state.lost) {
+          const k = (this.time - this.hop.t) / 0.6, way = Math.sin(Math.min(1, k) * Math.PI) * 0.62;
+          const hx = px + this.hop.x * way * T, hy = py + this.hop.y * way * T, high = Math.abs(Math.sin(k * Math.PI * 2)) * T * (k < 0.5 ? 0.3 : 0.55);
+          drawShadow(g, hx + T / 2, hy + T - 5, 13);
+          Sprites.drawFurball(g, hx + T / 2, hy + T - 4 - high, k > 0.4 ? { ...Sprites.HERO, mood: 'wow' } : Sprites.HERO, { helmet: true, armsUp: k > 0.4, wave: this.time * 22 });
+          if (k > 0.35) for (let i = 0; i < 3; i++) {
+            const q = (k * 2 + i / 3) % 1;
+            g.fillStyle = `rgba(80,74,72,${0.5 * (1 - q)})`;
+            g.beginPath();
+            g.arc(hx + T / 2 + (i - 1) * 7, hy + T - 2 - high * 0.5 - q * 14, 3 + q * 4, 0, Math.PI * 2);
+            g.fill();
+          }
           continue;
         }
         const onBridge = !state.classic && Game.tileAt(state, Math.round(p.x), Math.round(p.y)) === 'bridge';
@@ -1204,11 +1271,18 @@
               : e.type === 'crate' ? (gg) => Terrain.drawCrate(gg, 0, 0)
               : e.type === 'mirror' ? (gg) => Terrain.drawMirror(gg, 0, 0, '/')
               : e.type === 'barrel' ? (gg) => Terrain.drawBarrel(gg, 0, 0)
+              : Game.FLOWERS[e.type] ? (gg) => Terrain.drawFlower(gg, 0, 0, { pot: true })
               : e.type === 'chunk' ? (gg) => Terrain.drawChunk(gg, 0, 0, 1)
               : null;
             if (draw) inCell36(g, -T / 2, -T / 2, draw);
             else { g.fillStyle = '#c0392b'; g.fillRect(-3, -9, 6, 18); }
           }
+          g.restore();
+        } else if (e.kind === 'cry') {
+          g.save();
+          g.textAlign = 'center';
+          g.globalAlpha = Math.min(1, (1 - p) * 3);
+          outlinedText(g, 'Ай!', cx, cy - T * 0.95 - Math.min(1, p * 4) * 8, 25, '#ffe24a');
           g.restore();
         } else if (e.kind === 'splash') {
           // расходящиеся круги на воде

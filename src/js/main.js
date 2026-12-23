@@ -107,7 +107,7 @@
   });
 
   function refreshKeys() {
-    for (const [id, act] of [['tipPlace', 'place'], ['tipUse', 'use'], ['btnUndo', 'undo'], ['btnRestart', 'restart'], ['btnHint', 'hint']]) $(id).querySelector('kbd').textContent = Keys.label(act);
+    for (const [id, act] of [['tipPlace', 'place'], ['tipGift', 'gift'], ['tipUse', 'use'], ['btnUndo', 'undo'], ['btnRestart', 'restart'], ['btnHint', 'hint']]) $(id).querySelector('kbd').textContent = Keys.label(act);
   }
   refreshKeys();
 
@@ -302,6 +302,8 @@
     const use = off || lit ? {} : Game.act(copy());
     $('tipPlace').hidden = !put;
     $('tipPlace').lastChild.textContent = put === 'taken' ? 'забрать' : 'положить';
+    $('tipGift').hidden = off || !Game.gift(copy()).spat;
+    $('tipGift').lastChild.textContent = 'выплюнуть';
     $('tipUse').hidden = !use.detonated && !use.remote && !use.lever;
     $('tipUse').lastChild.textContent = use.power ? (use.on ? 'включить' : 'выключить') : use.lever ? 'рычаг' : 'взорвать';
   }
@@ -454,7 +456,6 @@
       const why = {
         blast: 'Фитиль попал под взрыв. Не стой рядом с динамитом!',
         drown: 'Фитиль упал в омут. Плавать он не умеет!',
-        lava: 'Фитиль наступил в лаву. Горячо!',
         shock: 'Фитиля ударило током. Волосы дыбом!',
         sand: 'Зыбучий песок затянул Фитиля. На песке нельзя стоять два хода подряд.',
         cart: 'Фитиля переехала вагонетка. Не стой на рельсах!',
@@ -728,6 +729,9 @@
       case 'KeyC':
         queued = 'place';
         break;
+      case 'KeyF':
+        queued = 'gift';
+        break;
       case 'KeyZ':
       case 'Backspace':
         doUndo();
@@ -830,6 +834,20 @@
       }
       return;
     }
+    if (action === 'gift') {
+      const got = Game.gift(state);
+      if (got.spat) {
+        rec.add('f', Game.hasLitDynamite(state));
+        Sfx.spit();
+        renderer.spat(got);
+        moveEvents(got);
+        updateHud();
+      } else if (got.full) {
+        renderer.refused(got.full);
+        Sfx.bump();
+      }
+      return;
+    }
     const res = action === 'use' ? Game.act(state) : Game.tryMove(state, action);
     if (res.remote) {
       rec.add('*', Game.hasLitDynamite(state));
@@ -861,6 +879,12 @@
     if (res.woke) {
       rec.add(DIR_LETTER[action], Game.hasLitDynamite(state));
       updateHud();
+    }
+    if (res.hot) {
+      held.length = 0;
+      renderer.hopped(Game.DIRS[state.hero.dir]);
+      Sfx.hot();
+      return;
     }
     if (res.bump && !res.moved) {
       const d = Game.DIRS[state.hero.dir];
@@ -899,6 +923,7 @@
 
   // Что случилось при переходе героя (сам или на стрелке): сук сломался, что-то подобрал.
   function moveEvents(res) {
+    for (const a of res.ate || []) renderer.eaten(a, () => Sfx.chomp());
     for (const it of res.collected || []) {
       if (it.type === 'potion') {
         Sfx.gulp();
