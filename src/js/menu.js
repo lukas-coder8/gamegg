@@ -2173,7 +2173,8 @@
     const y = 650 - Math.abs(Math.sin(t * 2.5)) * 2;
     drawChar(g, 190, y, 2.6, Sprites.HERO, { bald: 0, look: { x: 0.6, y: 0.4 } });
     g.save(); g.translate(168, y - 78); g.rotate(-0.5); g.beginPath(); g.roundRect(-15, -5.5, 30, 11, 5); sh(g, '#f6c89a', 2.4); g.beginPath(); g.rect(-5, -5.5, 10, 11); g.fillStyle = '#e0a070'; g.fill(); g.restore();
-    g.save(); g.translate(212, y - 34); g.rotate(0.3); g.beginPath(); g.roundRect(0, -3, 34, 6, 3); sh(g, '#ffffff', 2.2); E(g, 35, 0, 4.6); sh(g, '#e8303a', 2); g.restore();
+    g.save(); g.translate(157, y - 34); g.rotate(-0.62); g.beginPath(); g.roundRect(-6.5, -34, 13, 40, 6.5); sh(g, '#ffffff', 2.8); g.beginPath(); g.roundRect(-2, -20, 4, 24, 2); g.fillStyle = '#e8303a'; g.fill(); g.strokeStyle = OUTLINE; g.lineWidth = 1.5; for (const q of [-27, -22, -17, -12]) { g.beginPath(); g.moveTo(2.5, q); g.lineTo(6, q); g.stroke(); } g.restore();
+    g.save(); g.translate(190, y); g.scale(2.6, 2.6); g.beginPath(); g.moveTo(-11, -15); g.quadraticCurveTo(-19, -15, -19.5, -8); g.lineCap = 'round'; g.strokeStyle = OUTLINE; g.lineWidth = 5; g.stroke(); g.strokeStyle = Sprites.HERO.fur; g.lineWidth = 3; g.stroke(); E(g, -19.5, -7, 3); sh(g, '#e3a15e', 1.1); g.restore();
   }
 
   const SCENES = [
