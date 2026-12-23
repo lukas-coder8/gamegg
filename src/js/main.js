@@ -16,7 +16,7 @@
   $('btnComicSkip').addEventListener('click', () => comic.close());
   function showComic(key, after) {
     showScreen('comic');
-    $('btnComicSkip').style.display = Komiks.shots(key) > 1 ? '' : 'none';
+    $('btnComicSkip').style.display = Komiks.shots(key) > 2 ? '' : 'none';
     comic.open(key, after);
   }
 

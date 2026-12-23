@@ -43,7 +43,8 @@
   const LOOK = { fur: 'blue', eyes: 'black', mood: 'happy', coat: 'shaggy' };
   const DED = { name: 'Дед Кайло', fur: '#a9a39b', dark: '#57524e', tuft: 'curl', coat: 'shaggy', helm: true, beard: '#f4f0e6' };
   const ISKRA = { name: 'Искорка', fur: '#f2742a', dark: '#a03a0c', tuft: 'mohawk', coat: 'spiky', bulbs: true };
-  const HEROES = { 6: DED, 7: ISKRA };
+  const ROZA = { name: 'Тётя Розетка', fur: '#35bfae', dark: '#12685e', tuft: 'twin', coat: 'spiky', specs: '#f04a8a' };
+  const HEROES = { 6: DED, 7: ISKRA, 8: ROZA };
   const friendOf = (i) => HEROES[i] || FRIENDS[i % FRIENDS.length];
   const FRIENDS0 = FRIENDS.map((f) => ({ ...f }));
 
@@ -459,6 +460,18 @@
       g.beginPath(); g.arc(x - 1.6 * k, y + 6, 1.7 * k, 0, TAU); paint(g, 'rgba(255,255,255,0.9)', 0);
     });
   }
+  function drawSpecs(g, c, cy, small) {
+    const w = small ? 6 : 4.4;
+    for (const [q, col] of [[w + 4.6, INK], [w, c.specs]]) {
+      g.strokeStyle = col; g.lineWidth = q; g.lineCap = 'round';
+      for (const k of [-1, 1]) {
+        g.beginPath(); g.ellipse(k * 16.5, cy - 7, 17, 19, 0, 0, TAU); g.stroke();
+        g.beginPath(); g.moveTo(k * 33, cy - 12); g.lineTo(k * 40, cy - 18); g.stroke();
+      }
+    }
+    g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 2.6;
+    for (const k of [-1, 1]) { g.beginPath(); g.arc(k * 16.5, cy - 7, 13, -2.7, -1.9); g.stroke(); }
+  }
   function drawBeard(g, c, cy, small) {
     const hi = c.beard, lo = mix(c.beard, '#8a8478', 0.45), w = small ? 2.6 : 2.4;
     for (const [x, l] of [[-22, 17], [22, 17], [-15, 25], [15, 25], [-8, 32], [8, 32], [0, 37]]) lock(g, x, cy + 24 - Math.abs(x) * 0.25, Math.PI - x * 0.018, l, 6.8, x < 0 ? 4 : -4, Math.abs(x) % 5 ? hi : lo, w);
@@ -557,6 +570,7 @@
     g.strokeStyle = OUTLINE;
     if (!back) drawFace(g, by, look, opts, c);
     if (c.bulbs && !back) { g.save(); g.translate(look.x * 3, by); g.scale(14 / 38, 14 / 38); drawBulbs(g, 0, 1.25); g.restore(); }
+    if (c.specs && !back) { g.save(); g.translate(look.x * 3, by); g.scale(14 / 38, 14 / 38); drawSpecs(g, c, -3, true); g.restore(); }
     if (c.beard && !back) { g.save(); g.translate(look.x * 3, by); g.scale(14 / 38, 14 / 38); drawBeard(g, c, 0, true); g.restore(); }
     if (helmet) drawHelmet(g, by - R + 3);
 
@@ -699,5 +713,5 @@
     };
   }
 
-  window.Sprites = { T, FRIENDS, HERO, FURS, EYES, MOODS, COATS, LOOK, heroOf, setHero, build, drawFurball, roundRect, mix, lock, drawCoat, drawCrown, drawBeard, drawBulbs, HEROES, friendOf, noHelmet: false };
+  window.Sprites = { T, FRIENDS, HERO, FURS, EYES, MOODS, COATS, LOOK, heroOf, setHero, build, drawFurball, roundRect, mix, lock, drawCoat, drawCrown, drawBeard, drawBulbs, drawSpecs, HEROES, friendOf, noHelmet: false };
 })();
