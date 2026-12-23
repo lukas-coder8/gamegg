@@ -270,7 +270,7 @@
     // 4. Предметы на клетках
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const c = at(x, y), px = x * S, py = y * S;
-      if (c === 'Y') ([drawBush, drawCactus, drawPrisonJunk, drawBush, drawPowerJunk][chapterIndex(opts.chapter || 0)] || drawBush)(g, px, py, hash(x, y));
+      if (c === 'Y') ([drawBush, drawCactus, drawPrisonJunk, drawBush, hash(x, y) % 7 < 3 ? drawBush : drawPowerJunk][chapterIndex(opts.chapter || 0)] || drawBush)(g, px, py, hash(x, y));
       // клумбы рисуются отдельно, общим пятном (см. drawFlowerBeds)
       else if (c === 'f') drawFence(g, px, py, at, x, y, fenceToDoor(at, x, y) ? 'metal' : fenceKind(opts.chapter || 0));
       else if (c === 'j' || c === 't') drawWoodGate(g, px, py, at, x, y, c === 't');
