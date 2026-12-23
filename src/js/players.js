@@ -43,7 +43,7 @@ class Players {
     g.fillRect(0, 0, px, px);
     const k = px / 48;
     g.scale(k, k);
-    Sprites.drawFurball(g, 24, 43, Sprites.heroOf(look), { helmet: true, ...opts });
+    Sprites.drawFurball(g, 24, 43, Sprites.heroOf(look), opts);
   }
 
   el(tag, cls, text) {
@@ -133,7 +133,7 @@ class Players {
         const [k, x, y] = kind === 'eyes' ? [5, 52, 164] : kind === 'mood' ? [3.7, 52, 124] : [2.45, 52, 102];
         g.translate(x, y);
         g.scale(k, k);
-        Sprites.drawFurball(g, 0, 0, hero, { helmet: kind !== 'mood' && kind !== 'eyes' });
+        Sprites.drawFurball(g, 0, 0, hero, {});
         b.append(c);
         b.onclick = () => { this.look = { ...this.look, [kind]: id }; this.drawHero(); };
         box.append(b);
@@ -159,7 +159,7 @@ class Players {
       g.save();
       g.translate(c.width * (0.2 + n * 0.3), c.height * 0.5 + 21 * z);
       g.scale(z, z);
-      Sprites.drawFurball(g, 0, 0, hero, { helmet: true, look: { x: lx, y: ly }, walk: ly ? 0 : 1 });
+      Sprites.drawFurball(g, 0, 0, hero, { look: { x: lx, y: ly }, walk: ly ? 0 : 1 });
       g.restore();
     });
   }

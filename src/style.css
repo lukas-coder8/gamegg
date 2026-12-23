@@ -1121,3 +1121,12 @@ canvas.r4 { border-color: #d8fbff #5cd0f4 #35aee0 #a4f0ff !important; }
 #updBtn { display: block; margin: 40px auto 0; height: 58px; padding: 0 34px 5px; font-size: 19px; background-image: var(--plank2); }
 #updBtn.off { filter: brightness(.5); cursor: default; }
 #overlayTitle { white-space: nowrap; }
+
+#comicScreen { background: #1e140c; }
+#comicCanvas { position: absolute; left: 60px; top: 14px; width: 840px; height: 630px; cursor: pointer; border-radius: 4px; box-shadow: 0 6px 18px rgba(0,0,0,.6); }
+#comicScreen .plankBtn { position: absolute; bottom: 12px; height: 48px; padding: 0 30px; font-size: 18px; }
+#btnComicPrev { left: 60px; }
+#btnComicSkip { left: 50%; transform: translateX(-50%); }
+#btnComicNext { right: 60px; }
+#btnComic { position: absolute; left: 60px; top: 14px; width: 54px; height: 54px; padding: 0; border: none; cursor: pointer; background: var(--iconBook) center / 100% 100% no-repeat; filter: brightness(.85) drop-shadow(0 3px 2px rgba(0,0,0,.5)); }
+#btnComic:hover { filter: brightness(1.15) drop-shadow(0 3px 2px rgba(0,0,0,.5)); }

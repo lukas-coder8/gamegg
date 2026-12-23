@@ -94,7 +94,6 @@ window.Loading = (function () {
     g.translate(Math.max(FX - 60, sp.x - 70), FY + 30);
     g.scale(2.4, 2.4);
     Sprites.drawFurball(g, 0, 0, Sprites.HERO, {
-      helmet: true,
       look: { x: 1, y: 0 },
       walk: bang ? 0 : time * 12,
       cheer: !!bang,

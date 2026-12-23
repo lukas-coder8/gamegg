@@ -402,6 +402,7 @@
     // ---------- Отрисовка ----------
 
     draw(state) {
+      Sprites.noHelmet = Terrain.chapterIndex(state.chapter) === 0;
       const g = this.ctx;
       const sp = this.sprites;
       // Рисуем в родном разрешении, браузер растягивает поле под окно —

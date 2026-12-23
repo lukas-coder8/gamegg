@@ -2127,6 +2127,7 @@
       this.swing(dt);
       const scene = SCENES[this.chapter];
       const g = this.g;
+      Sprites.noHelmet = this.chapter === 0;
       g.drawImage(this.background(this.chapter), 0, 0);
       scene.live(g, this.time);
       this.heroGlow = Math.max(0.45, Math.min(1, this.heroGlow + (this.hero.matches(':hover') ? dt : -dt) * 4));

@@ -11,7 +11,13 @@
   const renderer = new Renderer($('board'));
   const menu = new Menu($('menuCanvas'), $('menuButtons'), onMenuAction, $('tntSecret'));
   let fromLevels = false;
-  const levelSelect = new LevelSelect((i) => { fromLevels = true; startLevel(i); }, (name) => openInEditor(name), (ch) => askCode(ch));
+  const levelSelect = new LevelSelect((i) => { fromLevels = true; startLevel(i); }, (name) => openInEditor(name), (ch) => askCode(ch), (ch) => showComic(Progress.chapterKey(ch), () => openLevels(ch)));
+  const comic = new Komiks.ComicView($('comicCanvas'), $('btnComicPrev'), $('btnComicNext'));
+  $('btnComicSkip').addEventListener('click', () => comic.close());
+  function showComic(key, after) {
+    showScreen('comic');
+    comic.open(key, after);
+  }
 
   let screen = null;
   let levelIndex = 0;
@@ -54,7 +60,7 @@
   function showScreen(name) {
     if (screen === 'game' && name !== 'game') flushTime(levelIndex);
     screen = name;
-    for (const s of ['menu', 'levels', 'game', 'editor', 'players', 'hero', 'hall', 'settings']) $(`${s}Screen`).hidden = s !== name;
+    for (const s of ['menu', 'levels', 'game', 'editor', 'players', 'hero', 'hall', 'settings', 'comic']) $(`${s}Screen`).hidden = s !== name;
     hideOverlay();
     held.length = 0;
     queued = null;
@@ -155,6 +161,14 @@
 
   function startLevel(i) {
     testLevel = null;
+    const ch = Progress.chapterOf(i), key = Progress.chapterKey(ch);
+    if (Komiks.has(key) && !Progress.comicSeen(key) && Progress.levelsOfChapter(ch)[0] === i) {
+      showComic(key, () => {
+        Progress.seeComic(key);
+        startLevel(i);
+      });
+      return;
+    }
     const prev = levelIndex;
     levelIndex = Math.max(0, Math.min(LEVELS.length - 1, i));
     flushTime(prev);
@@ -631,6 +645,10 @@
       return;
     }
 
+    if (screen === 'comic') {
+      comic.onKey(e, code);
+      return;
+    }
     if (screen === 'settings') {
       settings.onKey(e, code);
       return;

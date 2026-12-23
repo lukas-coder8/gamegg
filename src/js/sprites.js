@@ -397,6 +397,70 @@
     g.strokeRect(T / 2 - 3.5, T - 10.5, 8, 7);
   }
 
+  const INK = '#1e140c', TAU = Math.PI * 2;
+  const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+  const mix = (a, b, t) => { const p = rgb(a), q = rgb(b); return '#' + p.map((v, i) => Math.round(v + (q[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+  function paint(g, fill, lw) {
+    if (fill) { g.fillStyle = fill; g.fill(); }
+    if (lw) { g.strokeStyle = INK; g.lineWidth = lw; g.lineJoin = 'round'; g.lineCap = 'round'; g.stroke(); }
+  }
+  function lock(g, x, y, a, len, wid, bend, fill, lw) {
+    g.save(); g.translate(x, y); g.rotate(a);
+    g.beginPath(); g.moveTo(-wid, 3); g.bezierCurveTo(-wid * 1.25, -len * 0.45, bend * 0.2 - wid * 0.5, -len * 0.8, bend, -len);
+    g.bezierCurveTo(bend * 0.5 + wid * 0.9, -len * 0.72, wid * 1.3, -len * 0.4, wid, 3); paint(g, fill, lw);
+    g.restore();
+  }
+  function drawCoat(g, c, cy, R, seed, o = {}) {
+    const r = seeded(seed), kind = c.coat || 'shaggy', hi = mix(c.fur, '#ffffff', 0.3), mid = c.fur, lo = mix(c.fur, c.dark, 0.6), LK = o.len || 1, small = !!o.small, w1 = small ? 1.9 : 1.5;
+    const tone = (a, k) => { const t = -Math.sin(a) * 0.5 - Math.cos(a) * 0.35 + (r() - 0.5) * 0.35; return t > 0.42 ? hi : t < -0.18 ? lo : mix(mid, c.dark, k * 0.12); };
+    const ball = (x, y, q) => { g.beginPath(); g.arc(x, y, q, 0, TAU); };
+    if (kind === 'fluffy') {
+      const N = 16, at = (i) => { const a = i / N * TAU; return [Math.cos(a) * R * 0.96, cy + Math.sin(a) * R * 0.92, a]; };
+      for (let i = 0; i < N; i++) { const [x, y] = at(i); ball(x, y, 11.5 + r() * 3); paint(g, null, 6); }
+      for (let i = 0; i < N; i++) { const [x, y, a] = at(i); ball(x, y, 12.5); paint(g, tone(a, 0), 0); }
+      ball(0, cy, R * 0.98); paint(g, mid, 0);
+      for (let i = 0; i < (small ? 13 : 22); i++) { const a = r() * TAU, q = R * (0.35 + r() * 0.55), x = Math.cos(a) * q, y = cy + Math.sin(a) * q; g.beginPath(); g.arc(x, y, 7, 0.4, 3.4); g.strokeStyle = c.dark; g.lineWidth = small ? 2.6 : 1.8; g.stroke(); }
+      return;
+    }
+    const spiky = kind === 'spiky';
+    const rows = small ? (spiky ? [[20, 0.88, 26, 7.5], [13, 0.5, 21, 8]] : [[17, 0.84, 27, 11.5], [11, 0.48, 25, 12]])
+      : spiky ? [[26, 0.92, 26, 6.5], [20, 0.62, 20, 6], [13, 0.34, 16, 5]] : [[24, 0.86, 27, 9], [19, 0.6, 25, 9], [12, 0.32, 22, 8]];
+    g.beginPath(); g.ellipse(0, cy, R * 0.95, R * 0.9, 0, 0, TAU); paint(g, lo, 3);
+    rows.forEach(([n, q, len, wid], k) => {
+      for (let j = 0; j < n; j++) {
+        const i = j % 2 ? (j + 1) / 2 : n - j / 2, a = Math.PI / 2 + (i / n) * TAU + (r() - 0.5) * 0.12, x = Math.cos(a) * R * q, y = cy + Math.sin(a) * R * q * 0.95;
+        const side = Math.cos(a), fall = spiky ? 0 : side * 0.42 * (Math.sin(a) < 0.2 ? 1 : 0.3);
+        lock(g, x, y, a + Math.PI / 2 + fall, len * LK * (0.85 + r() * 0.4), wid * (0.85 + r() * 0.3), spiky ? 0 : (side >= 0 ? 1 : -1) * (5 + r() * 6), tone(a, k), k ? w1 : 3);
+      }
+    });
+    if (o.back) for (const [q, w, a] of [[-12, 2, 2.7], [12, 2, 3.6], [0, -4, 3.1], [-8, -14, 2.8], [8, -14, 3.5]]) lock(g, q, cy + w, a, 24, 9, q < 0 ? 6 : -6, mix(c.fur, c.dark, 0.18), w1);
+  }
+  function drawCrown(g, c, y, tilt = 0, kind = c.tuft, k = 1) {
+    const hi = mix(c.fur, '#ffffff', 0.25), L = c.coat === 'fluffy' ? 0.78 : 1;
+    const T = kind === 'twin' ? [[-1.05, 26, -17], [-0.6, 30, -14], [1.05, 26, 17], [0.6, 30, 14]]
+      : kind === 'curl' ? [[-0.35, 22, -4], [0.75, 30, 4], [0.42, 35, 2], [0.05, 31, -1]]
+        : [[-0.62, 27, -9], [0.62, 26, 9], [-0.3, 34, -4], [0.34, 34, 5], [0, 40, 0]];
+    T.forEach(([a, l, x], i) => lock(g, x, y + Math.abs(x) * 0.16, a * 0.9 + tilt, l * L * k, 7.5, kind === 'curl' ? 13 : a < 0 ? -7 : 8, i % 2 ? c.fur : hi, 2.8));
+  }
+
+  const coats = new Map();
+  function coatImage(g, c, back, crown) {
+    const m = g.getTransform(), s = Math.min(6, Math.ceil(Math.hypot(m.a, m.b) * 4) / 4 || 1);
+    const key = [c.fur, c.dark, c.coat, back, crown && c.tuft, s].join();
+    let e = coats.get(key);
+    if (!e) {
+      if (coats.size > 160) coats.clear();
+      e = makeCanvas(Math.ceil(56 * s), Math.ceil(60 * s));
+      const q = e.getContext('2d'), k = 14 / 38;
+      q.scale(s, s); q.translate(28, 34); q.scale(k, k);
+      drawCoat(q, c, 0, 38, 41, { small: s < 2.2, back, len: 0.76 });
+      if (crown) drawCrown(q, c, -33, 0, c.tuft, 0.8);
+      if (!back) { q.beginPath(); q.ellipse(0, 2, 26, 24, 0, 0, TAU); q.fillStyle = mix(c.fur, '#ffffff', 0.12); q.fill(); }
+      coats.set(key, e);
+    }
+    return e;
+  }
+
   // ---------- Персонажи ----------
   // Лохматый шарик на ножках. Рисуется «живьём» каждый кадр,
   // чтобы можно было менять взгляд, позу и шаг.
@@ -412,7 +476,8 @@
     const walk = opts.walk || 0;
     const step = walk ? Math.sin(walk) * 2 : 0;
     const R = 14; // радиус тела
-    const by = -19; // центр тела
+    const by = -20; // центр тела
+    const helmet = opts.helmet && !(Sprites.noHelmet && c === HERO);
 
     g.save();
     g.translate(Math.round(cx), Math.round(footY));
@@ -437,11 +502,11 @@
       let hx;
       let hy;
       if (opts.armsUp) {
-        hx = sx * (15 + Math.sin(wave + sx) * 2);
-        hy = by - 15 - Math.abs(Math.cos(wave + sx)) * 3;
+        hx = sx * (18 + Math.sin(wave + sx) * 2);
+        hy = by - 17 - Math.abs(Math.cos(wave + sx)) * 3;
       } else {
-        hx = sx * 16;
-        hy = by + 6 - (walk ? Math.sin(walk + (sx > 0 ? Math.PI : 0)) * 1.5 : 0);
+        hx = sx * 19;
+        hy = by + 8 - (walk ? Math.sin(walk + (sx > 0 ? Math.PI : 0)) * 1.5 : 0);
       }
       g.lineCap = 'round';
       g.lineWidth = 5;
@@ -462,98 +527,13 @@
       g.stroke();
     }
 
-    // мех: рваный контур из клочков
-    const rnd = seeded(c.fur.charCodeAt(1) * 7 + c.fur.charCodeAt(3));
-    const spiky = c.coat === 'spiky';
-    const N = c.coat === 'fluffy' ? 0 : spiky ? 24 : 30;
-    g.beginPath();
-    if (!N) {
-      for (let i = 0; i <= 13; i++) {
-        const a = (i / 13) * Math.PI * 2, m = a - Math.PI / 13;
-        const x = Math.cos(a) * R, y = by + Math.sin(a) * R * 0.95;
-        if (i === 0) g.moveTo(x, y);
-        else g.quadraticCurveTo(Math.cos(m) * (R + 7), by + Math.sin(m) * (R + 7) * 0.95, x, y);
-      }
-    }
-    for (let i = 0; i <= N && N; i++) {
-      const a = (i / N) * Math.PI * 2;
-      const r = i % 2 ? R - (spiky ? 2 : 1) : R + (spiky ? 5 : 2) + rnd() * (spiky ? 2 : 3);
-      const x = Math.cos(a) * r;
-      const y = by + Math.sin(a) * r * 0.95;
-      if (i === 0) g.moveTo(x, y);
-      else g.lineTo(x, y);
-    }
-    g.closePath();
-    g.fillStyle = c.fur;
-    g.fill();
-    g.stroke();
-
-    // объём: тень снизу-справа и светлое пятно сверху-слева
-    g.save();
-    g.clip();
-    g.fillStyle = c.dark;
-    g.globalAlpha = 0.55;
-    g.beginPath();
-    g.arc(5, by + 6, R, 0, Math.PI * 2);
-    g.arc(-3, by - 2, R, 0, Math.PI * 2, true);
-    g.fill('evenodd');
-    g.globalAlpha = 0.35;
-    g.fillStyle = '#ffffff';
-    g.beginPath();
-    g.ellipse(-5, by - 7, 5, 3, -0.5, 0, Math.PI * 2);
-    g.fill();
-    g.restore();
-
-    // шерстинки
-    g.strokeStyle = c.dark;
+    g.drawImage(coatImage(g, c, back, !helmet), -28, by - 34, 56, 60);
     g.lineWidth = 1;
-    for (let i = 0; i < 12; i++) {
-      const a = rnd() * Math.PI * 2;
-      const r = 5 + rnd() * 7;
-      const x = Math.cos(a) * r;
-      const y = by + Math.sin(a) * r;
-      g.beginPath();
-      g.moveTo(x, y);
-      g.lineTo(x + Math.cos(a) * 3, y + Math.sin(a) * 3);
-      g.stroke();
-    }
-
-    if (!opts.helmet) drawTuft(g, by - R, c);
-    if (!back) drawFace(g, by, look, opts, c);
-    if (opts.helmet) drawHelmet(g, by - R + 3);
-
-    g.restore();
-  }
-
-  // Хохолок на макушке.
-  function drawTuft(g, top, c) {
-    g.fillStyle = c.fur;
     g.strokeStyle = OUTLINE;
-    g.lineWidth = 1;
-    g.beginPath();
-    if (c.tuft === 'mohawk') {
-      g.moveTo(-5, top + 3);
-      g.lineTo(-4, top - 5);
-      g.lineTo(-1, top + 1);
-      g.lineTo(1, top - 7);
-      g.lineTo(3, top + 1);
-      g.lineTo(6, top - 4);
-      g.lineTo(6, top + 3);
-    } else if (c.tuft === 'twin') {
-      g.moveTo(-8, top + 4);
-      g.quadraticCurveTo(-12, top - 6, -4, top - 4);
-      g.lineTo(-3, top + 2);
-      g.moveTo(8, top + 4);
-      g.quadraticCurveTo(12, top - 6, 4, top - 4);
-      g.lineTo(3, top + 2);
-    } else {
-      g.moveTo(-3, top + 3);
-      g.bezierCurveTo(-6, top - 8, 8, top - 8, 3, top - 2);
-      g.bezierCurveTo(1, top - 4, 0, top, 3, top + 3);
-    }
-    g.closePath();
-    g.fill();
-    g.stroke();
+    if (!back) drawFace(g, by, look, opts, c);
+    if (helmet) drawHelmet(g, by - R + 3);
+
+    g.restore();
   }
 
   function drawFace(g, by, look, opts, c = {}) {
@@ -692,5 +672,5 @@
     };
   }
 
-  window.Sprites = { T, FRIENDS, HERO, FURS, EYES, MOODS, COATS, LOOK, heroOf, setHero, build, drawFurball, roundRect };
+  window.Sprites = { T, FRIENDS, HERO, FURS, EYES, MOODS, COATS, LOOK, heroOf, setHero, build, drawFurball, roundRect, mix, lock, drawCoat, drawCrown, noHelmet: false };
 })();

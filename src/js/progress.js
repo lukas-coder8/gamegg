@@ -7,7 +7,7 @@
   const SECTIONS = ['tutorial', 'main', 'bonus'];
 
   function fresh() {
-    return { best: {}, medals: {}, gems: {}, done: {}, keys: {}, quests: {}, skip: {}, tries: {}, time: {}, at: null };
+    return { best: {}, medals: {}, gems: {}, done: {}, keys: {}, quests: {}, skip: {}, tries: {}, time: {}, comics: {}, at: null };
   }
 
   const SLOTS = 3;
@@ -294,6 +294,12 @@
     save();
   }
 
+  const comicSeen = (key) => !!data.comics[key];
+  function seeComic(key) {
+    data.comics[key] = true;
+    save();
+  }
+
   const HINT_TRIES = 5;
   const HINT_TIME = 15 * 60;
   function addTry(i) {
@@ -460,6 +466,9 @@
     addTime,
     hintReady,
     markDone,
+    comicSeen,
+    seeComic,
+    chapterKey,
     current,
     lastChapter,
     chapterOf,

@@ -6,8 +6,9 @@
     `<svg class="tri" width="${size}" height="${size}" viewBox="-12 -12 24 24"><path d="${dir < 0 ? 'M5 -9V9L-9 0Z' : 'M-5 -9V9L9 0Z'}" transform="translate(${dir < 0 ? 2 : -2} 0)"/></svg>`;
 
   class LevelSelect {
-    constructor(onPick, onEdit, onSkip) {
+    constructor(onPick, onEdit, onSkip, onComic) {
       this.onSkip = onSkip;
+      this.onComic = onComic;
       this.peek = false;
       this.onPick = onPick;
       this.onEdit = onEdit;
@@ -94,6 +95,14 @@
         k.id = 'btnSkip';
         k.setAttribute('aria-label', 'Кодовое слово');
         k.onclick = () => this.onSkip(this.chapter);
+        nav.appendChild(k);
+      }
+      const key = Progress.chapterKey(this.chapter);
+      if (Komiks.has(key) && (Progress.dev || Progress.comicSeen(key))) {
+        const k = document.createElement('button');
+        k.id = 'btnComic';
+        k.setAttribute('aria-label', 'Комикс');
+        k.onclick = () => this.onComic(this.chapter);
         nav.appendChild(k);
       }
       const t = name.querySelector('.t');
