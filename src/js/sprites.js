@@ -489,6 +489,7 @@
     g.beginPath(); g.moveTo(0, T - 5); g.lineTo(0, T + 2); g.moveTo(-4, T); g.quadraticCurveTo(0, T + 4, 4, T); g.strokeStyle = '#ffd23a'; g.lineWidth = 2.4; g.lineCap = 'round'; g.stroke();
   }
   function drawExtra(g, kind, cy, small, part) {
+    const gave = kind === 'bosunGave'; if (gave) kind = 'bosun';
     const w = small ? 4 : 3, E = (x, y, a, b = a, q = 0) => { g.beginPath(); g.ellipse(x, y, a, b, q, 0, TAU); };
     if (kind === 'bosun' && part === 'top') {
       const T = cy - 21;
@@ -499,6 +500,7 @@
       E(-36, cy + 4, 5.4); g.strokeStyle = INK; g.lineWidth = 6; g.stroke(); g.strokeStyle = '#ffd23a'; g.lineWidth = 3; g.stroke();
     } else if (kind === 'bosun') {
       for (const k of [-1, 1]) { lock(g, k * 2, cy + 11, k * 1.95, 25, 7, k * -8, '#d8782a', w); lock(g, k * 6, cy - 24, k * 1.3, 18, 4.6, k * 5, '#d8782a', w); }
+      if (gave) return;
       g.beginPath(); g.moveTo(-27, cy + 22); g.quadraticCurveTo(0, cy + 44, 27, cy + 22); g.strokeStyle = INK; g.lineWidth = 5; g.stroke(); g.strokeStyle = '#f0d898'; g.lineWidth = 2; g.stroke();
       g.save(); g.translate(2, cy + 37); g.rotate(0.3); g.beginPath(); g.roundRect(-12, -4, 22, 7, 3); paint(g, '#ffd23a', w); E(10, 2, 6.5); paint(g, '#ffd23a', w); E(10, 2, 2); paint(g, INK, 0); g.restore();
     } else if (kind === 'liana' && part === 'top') {

@@ -2088,15 +2088,7 @@
   }
   function charsPort(g, t) { drawChar(g, 170, 664 - Math.abs(Math.sin(t * 2.5)) * 3, 2.6, Sprites.HERO, { helmet: true, look: { x: 1, y: 0.3 } }); }
 
-  function palm(g, x, y, h, lean, s, seed) {
-    const { sh, lin, P, E } = Komiks.art, tx = x + lean, ty = y - h, r = seeded(seed);
-    const at = (k) => [x + lean * k * k, y - h * k];
-    g.beginPath(); for (let k = 0; k <= 1.001; k += 0.1) { const [a, b] = at(k); g.lineTo(a - (15 - k * 7) * s, b); } for (let k = 1; k >= -0.001; k -= 0.1) { const [a, b] = at(k); g.lineTo(a + (15 - k * 7) * s, b); } g.closePath(); sh(g, lin(g, x - 14 * s, 0, x + 14 * s + lean, 0, '#c08a50', '#8a5a2c', '#5a3616'), 3.6);
-    g.strokeStyle = 'rgba(50,24,8,0.6)'; g.lineWidth = 2.4; for (let k = 0.06; k < 0.95; k += 0.075) { const [a, b] = at(k), w = (14 - k * 7) * s; g.beginPath(); g.moveTo(a - w, b); g.quadraticCurveTo(a, b + 6, a + w, b - 1); g.stroke(); }
-    const leaf = (a, l) => { g.save(); g.translate(tx, ty); g.scale(Math.cos(a) < 0 ? -1 : 1, 1); const up = -Math.sin(a) * l * 0.7, dx = Math.abs(Math.cos(a)) * l + 18; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(dx * 0.5, -up - 34 * s, dx, -up + 30 * s); const n = 7; for (let i = n; i > 0; i--) { const k = i / n, ex = dx * k, ey = (1 - k) * (1 - k) * 0 + 2 * (1 - k) * k * (-up - 34 * s) + k * k * (-up + 30 * s); g.lineTo(ex - 3, ey + (24 + 10 * (1 - k)) * s); g.lineTo(ex - dx / n * 0.6, ey + 6 * s); } g.closePath(); sh(g, lin(g, 0, -40 * s, dx, 50 * s, '#7ad04a', '#3a9a2e', '#1e6a24'), 3.2); g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(dx * 0.5, -up - 32 * s, dx, -up + 30 * s); g.strokeStyle = 'rgba(16,60,16,0.7)'; g.lineWidth = 2; g.stroke(); g.restore(); };
-    for (const a of [0.25, 2.9, -0.05, 3.2, -0.5, 3.7, -1.05, 4.25]) leaf(a, (96 + r() * 22) * s);
-    for (const [a, b] of [[-9, 10], [8, 12], [0, 18]]) { E(g, tx + a * s, ty + b * s, 9 * s); sh(g, '#6a3e1c', 2.8); }
-  }
+  const palm = (...a) => Komiks.art.palm(...a);
   function bgIsland(g) {
     const { sh, lin, rad, P, E, puff } = Komiks.art;
     skyGradient(g, [[0, '#2a9ad8'], [0.5, '#7ad8e8'], [1, '#fff0b8']], 480);
