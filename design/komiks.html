@@ -1,0 +1,8 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head><meta charset="utf-8"><title>Макет комикса</title>
+<style>body{margin:0;background:#1a120c;display:flex;flex-direction:column;align-items:center;gap:24px;padding:24px}canvas{width:960px;max-width:100%}</style></head>
+<body><canvas id="a"></canvas><canvas id="b"></canvas>
+<script src="../src/js/sprites.js"></script><script src="komiks.js"></script>
+<script>Sprites.setHero(Sprites.LOOK);Komiks.page(document.getElementById('a'));Komiks.villainSheet(document.getElementById('b'))</script>
+</body></html>
