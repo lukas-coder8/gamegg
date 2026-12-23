@@ -45,7 +45,9 @@
   const ISKRA = { name: 'Искорка', fur: '#f2742a', dark: '#a03a0c', tuft: 'mohawk', coat: 'spiky', bulbs: true };
   const ROZA = { name: 'Тётя Розетка', fur: '#35bfae', dark: '#12685e', tuft: 'twin', coat: 'spiky', specs: '#f04a8a' };
   const MIG = { name: 'Мигалыч', fur: '#d9a45c', dark: '#7a4c1c', tuft: 'curl', coat: 'fluffy', beard: '#fbf7ee', skipper: true };
-  const HEROES = { 6: DED, 7: ISKRA, 8: ROZA, 9: MIG };
+  const BOSUN = { name: 'Боцман Свистун', fur: '#f4f2ea', dark: '#7c8490', stripe: '#2f5fae', tuft: 'curl', coat: 'shaggy', extra: 'bosun' };
+  const LIANA = { name: 'Бабуля Лиана', fur: '#b6cf3c', dark: '#5c7414', tuft: 'twin', coat: 'shaggy', extra: 'liana' };
+  const HEROES = { 6: DED, 7: ISKRA, 8: ROZA, 9: MIG, 10: BOSUN, 11: LIANA };
   const friendOf = (i) => HEROES[i] || FRIENDS[i % FRIENDS.length];
   const FRIENDS0 = FRIENDS.map((f) => ({ ...f }));
 
@@ -436,7 +438,8 @@
       for (let j = 0; j < n; j++) {
         const i = j % 2 ? (j + 1) / 2 : n - j / 2, a = Math.PI / 2 + (i / n) * TAU + (r() - 0.5) * 0.12, x = Math.cos(a) * R * q, y = cy + Math.sin(a) * R * q * 0.95;
         const side = Math.cos(a), fall = spiky ? 0 : side * 0.42 * (Math.sin(a) < 0.2 ? 1 : 0.3);
-        lock(g, x, y, a + Math.PI / 2 + fall, len * LK * (0.85 + r() * 0.4), wid * (0.85 + r() * 0.3), spiky ? 0 : (side >= 0 ? 1 : -1) * (5 + r() * 6), tone(a, k), k ? w1 : 3);
+        const col = tone(a, k);
+        lock(g, x, y, a + Math.PI / 2 + fall, len * LK * (0.85 + r() * 0.4), wid * (0.85 + r() * 0.3), spiky ? 0 : (side >= 0 ? 1 : -1) * (5 + r() * 6), c.stripe && Math.floor((y - cy + 60) / 11) % 2 ? c.stripe : col, k ? w1 : 3);
       }
     });
     if (o.back) for (const [q, w, a] of [[-12, 2, 2.7], [12, 2, 3.6], [0, -4, 3.1], [-8, -14, 2.8], [8, -14, 3.5]]) lock(g, q, cy + w, a, 24, 9, q < 0 ? 6 : -6, mix(c.fur, c.dark, 0.18), w1);
@@ -485,6 +488,29 @@
     g.beginPath(); g.moveTo(-11, T - 49); g.lineTo(0, T - 59); g.lineTo(11, T - 49); g.closePath(); paint(g, '#e23a2c', w);
     g.beginPath(); g.moveTo(0, T - 5); g.lineTo(0, T + 2); g.moveTo(-4, T); g.quadraticCurveTo(0, T + 4, 4, T); g.strokeStyle = '#ffd23a'; g.lineWidth = 2.4; g.lineCap = 'round'; g.stroke();
   }
+  function drawExtra(g, kind, cy, small, part) {
+    const w = small ? 4 : 3, E = (x, y, a, b = a, q = 0) => { g.beginPath(); g.ellipse(x, y, a, b, q, 0, TAU); };
+    if (kind === 'bosun' && part === 'top') {
+      const T = cy - 21;
+      for (const [a, b] of [[0.5, 24], [1.05, 21]]) { g.save(); g.translate(33, T); g.rotate(a); g.beginPath(); g.moveTo(0, -5); g.quadraticCurveTo(b * 0.6, -10, b, -3); g.lineTo(b - 3, 8); g.quadraticCurveTo(b * 0.5, 3, 0, 5); g.closePath(); paint(g, '#c8281c', w); g.restore(); }
+      g.beginPath(); g.moveTo(-36, T + 4); g.bezierCurveTo(-38, T - 34, 38, T - 34, 36, T + 4); g.quadraticCurveTo(0, T - 8, -36, T + 4); g.closePath(); paint(g, '#e83a2c', w);
+      for (const [x, y] of [[-20, T - 9], [0, T - 17], [20, T - 9], [-8, T - 6], [10, T - 6]]) { E(x, y, 2.8); paint(g, '#fff6e0', 0); }
+      E(34, T + 2, 6); paint(g, '#c8281c', w);
+      E(-36, cy + 4, 5.4); g.strokeStyle = INK; g.lineWidth = 6; g.stroke(); g.strokeStyle = '#ffd23a'; g.lineWidth = 3; g.stroke();
+    } else if (kind === 'bosun') {
+      for (const k of [-1, 1]) { lock(g, k * 2, cy + 11, k * 1.95, 25, 7, k * -8, '#d8782a', w); lock(g, k * 6, cy - 24, k * 1.3, 18, 4.6, k * 5, '#d8782a', w); }
+      g.beginPath(); g.moveTo(-27, cy + 22); g.quadraticCurveTo(0, cy + 44, 27, cy + 22); g.strokeStyle = INK; g.lineWidth = 5; g.stroke(); g.strokeStyle = '#f0d898'; g.lineWidth = 2; g.stroke();
+      g.save(); g.translate(2, cy + 37); g.rotate(0.3); g.beginPath(); g.roundRect(-12, -4, 22, 7, 3); paint(g, '#ffd23a', w); E(10, 2, 6.5); paint(g, '#ffd23a', w); E(10, 2, 2); paint(g, INK, 0); g.restore();
+    } else if (kind === 'liana' && part === 'top') {
+      const T = cy - 25;
+      for (let i = 0; i < 11; i++) { const k = i / 10 * 2 - 1; g.save(); g.translate(k * 35, T + k * k * 11); g.rotate(k * 1.1 + (i % 2 ? 0.45 : -0.45)); g.beginPath(); g.moveTo(0, 5); g.quadraticCurveTo(-8, -6, 0, -17); g.quadraticCurveTo(8, -6, 0, 5); g.closePath(); paint(g, i % 2 ? '#2f8a3a' : '#54b84a', w); g.restore(); }
+      for (const [x, y, q, col] of [[-22, T - 2, 8, '#ff5a94'], [23, T - 1, 6, '#ffd23a']]) { for (let k = 0; k < 5; k++) { E(x + Math.cos(k * 1.257) * q, y + Math.sin(k * 1.257) * q, q * 0.78); paint(g, col, w * 0.8); } E(x, y, q * 0.6); paint(g, col === '#ffd23a' ? '#e8702a' : '#ffe24a', w * 0.7); }
+    } else if (kind === 'liana') {
+      for (const k of [-1, 1]) for (const [x, y] of [[23, 9], [29, 4]]) { E(k * x, cy + y, 2.8); paint(g, '#fffbe8', 1.4); }
+      const B = ['#fff3e0', '#ff8a5a', '#fff3e0', '#5ac8d8', '#fff3e0', '#ff8a5a', '#fff3e0'];
+      B.forEach((q, i) => { const k = i / 6 * 2 - 1; E(k * 28, cy + 36 - k * k * 14, 5, 4.4); paint(g, q, w * 0.75); });
+    }
+  }
   function drawSpecs(g, c, cy, small) {
     const w = small ? 6 : 4.4;
     for (const [q, col] of [[w + 4.6, INK], [w, c.specs]]) {
@@ -509,7 +535,7 @@
   const coats = new Map();
   function coatImage(g, c, back, crown) {
     const m = g.getTransform(), s = Math.min(6, Math.ceil(Math.hypot(m.a, m.b) * 4) / 4 || 1);
-    const key = [c.fur, c.dark, c.coat, back, crown && c.tuft, s].join();
+    const key = [c.fur, c.dark, c.stripe, c.coat, back, crown && c.tuft, s].join();
     let e = coats.get(key);
     if (!e) {
       if (coats.size > 160) coats.clear();
@@ -598,6 +624,7 @@
     if (c.bulbs && !back) { g.save(); g.translate(look.x * 3, by); g.scale(14 / 38, 14 / 38); drawBulbs(g, 0, 1.25); g.restore(); }
     if (c.specs && !back) { g.save(); g.translate(look.x * 3, by); g.scale(14 / 38, 14 / 38); drawSpecs(g, c, -3, true); g.restore(); }
     if (c.beard && !back) { g.save(); g.translate(look.x * 3, by); g.scale(14 / 38, 14 / 38); drawBeard(g, c, 0, true); g.restore(); }
+    if (c.extra) for (const part of back ? ['top'] : ['face', 'top']) { g.save(); g.translate(part === 'face' ? look.x * 3 : 0, by); g.scale(14 / 38, 14 / 38); drawExtra(g, c.extra, 0, true, part); g.restore(); }
     if (c.skipper) { g.save(); g.translate(0, by); g.scale(14 / 38, 14 / 38); drawSkipper(g, 0, true); g.restore(); }
     if (helmet) drawHelmet(g, by - R + 3);
 
@@ -740,5 +767,5 @@
     };
   }
 
-  window.Sprites = { T, FRIENDS, HERO, FURS, EYES, MOODS, COATS, LOOK, heroOf, setHero, build, drawFurball, roundRect, mix, lock, drawCoat, drawCrown, drawBeard, drawBulbs, drawSpecs, drawSkipper, drawBald, HEROES, friendOf, noHelmet: false };
+  window.Sprites = { T, FRIENDS, HERO, FURS, EYES, MOODS, COATS, LOOK, heroOf, setHero, build, drawFurball, roundRect, mix, lock, drawCoat, drawCrown, drawBeard, drawBulbs, drawSpecs, drawSkipper, drawExtra, drawBald, HEROES, friendOf, noHelmet: false };
 })();
