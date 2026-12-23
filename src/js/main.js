@@ -302,7 +302,7 @@
     $('tipPlace').hidden = !put;
     $('tipPlace').lastChild.textContent = put === 'taken' ? 'забрать' : 'положить';
     $('tipUse').hidden = !use.detonated && !use.remote && !use.lever;
-    $('tipUse').lastChild.textContent = use.lever ? 'рычаг' : 'взорвать';
+    $('tipUse').lastChild.textContent = use.power ? (use.on ? 'включить' : 'выключить') : use.lever ? 'рычаг' : 'взорвать';
   }
 
   function hintText() {
@@ -840,8 +840,10 @@
     }
     if (res.lever) {
       rec.add('r', Game.hasLitDynamite(state));
-      Sfx.lampClick();
-      if (!res.lamp) { Sfx.cart(); award('cart'); }
+      if (res.power) Sfx.knife(res.on);
+      else Sfx.lampClick();
+      if (res.power && state.tiles.some((r) => r.some((t) => Game.DOOR_COLOR[t] === res.power))) Sfx.gate();
+      if (!res.lamp && !res.power) { Sfx.cart(); award('cart'); }
       renderer.leverPulled(res.lever);
       ramSound(res.ev);
       renderer.spawn(res.ev);

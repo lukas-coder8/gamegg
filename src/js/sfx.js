@@ -220,6 +220,11 @@
       noiseBurst({ dur: 0.7, from: 7000, to: 2500, type: 'highpass', vol: 0.45 });
       tone({ freq: 220, to: 120, dur: 0.12, type: 'sine', vol: 0.2, delay: 0.1 });
     },
+    knife(on) {
+      noiseBurst({ dur: 0.05, from: 3200, to: 1400, type: 'bandpass', vol: 0.7, q: 3 });
+      tone({ freq: on ? 190 : 260, to: on ? 320 : 130, dur: 0.09, type: 'square', vol: 0.12 });
+      noiseBurst({ dur: 0.04, from: 1800, to: 700, type: 'bandpass', vol: 0.6, q: 4, delay: 0.07 });
+    },
     zapOn() {
       tone({ freq: 60, to: 120, dur: 0.25, type: 'sawtooth', vol: 0.18 });
       noiseBurst({ dur: 0.15, from: 8000, to: 4000, type: 'highpass', vol: 0.4, delay: 0.05 });

@@ -112,6 +112,12 @@
     'Э': 'eye',
     'П': 'spotF',
     'Д': 'doorL',
+    'щ': 'switchY',
+    'ъ': 'switchY2',
+    'ы': 'switchY3',
+    'Щ': 'doorY',
+    'Ъ': 'doorY2',
+    'Ы': 'doorY3',
   };
   // Обратно: клетка → символ (для рисования поля новых уровней).
   const CHAR_BY_TILE = {};
@@ -131,7 +137,7 @@
   const DRAINS = { ...WATERY, bridge: true, branch: true, snapped: true };
   // Клетки, которые рисуются поверх воды или пола отдельно (с анимацией) — в карте поля их нет.
   const DRAWN_APART = {
-    eye: 'w', spotF: 'w', doorL: 'Д', lever: '.', branch: 'W', snapped: 'W', pool: 'W', plate: '.', lantern: '.', lamppost: '.', spot: '.', hatch: '.', hatchShut: '.', rope: '.', plateB: '.', plateY: '.', plateY2: '.', plateY3: '.', wire: '.', wire2: '.', wire3: '.', lava: '.', doorR: 'U', doorB: 'V', curU: 'W', curR: 'W', curD: 'W', curL: 'W', arrowU: '.', arrowR: '.', arrowD: '.', arrowL: '.',
+    eye: 'w', spotF: 'w', doorL: 'Д', switchY: '.', switchY2: '.', switchY3: '.', doorY: 'U', doorY2: 'U', doorY3: 'U', lever: '.', branch: 'W', snapped: 'W', pool: 'W', plate: '.', lantern: '.', lamppost: '.', spot: '.', hatch: '.', hatchShut: '.', rope: '.', plateB: '.', plateY: '.', plateY2: '.', plateY3: '.', wire: '.', wire2: '.', wire3: '.', lava: '.', doorR: 'U', doorB: 'V', curU: 'W', curR: 'W', curD: 'W', curL: 'W', arrowU: '.', arrowR: '.', arrowD: '.', arrowL: '.',
   };
 
   // Что герой может двигать.
@@ -145,7 +151,8 @@
   const PLATE_COLOR = { plate: 'red', plateB: 'blue', plateY: 'bolt', plateY2: 'diamond', plateY3: 'tri' };
   const WIRE_KIND = { wire: 'bolt', wire2: 'diamond', wire3: 'tri' };
   const isWireKind = (c) => c === 'bolt' || c === 'diamond' || c === 'tri';
-  const DOOR_COLOR = { doorR: 'red', doorB: 'blue', doorL: 'light' };
+  const DOOR_COLOR = { doorR: 'red', doorB: 'blue', doorL: 'light', doorY: 'bolt', doorY2: 'diamond', doorY3: 'tri' };
+  const SWITCH_KIND = { switchY: 'bolt', switchY2: 'diamond', switchY3: 'tri' };
   const MIRROR_TURN = {
     '/': { right: 'up', up: 'right', left: 'down', down: 'left' },
     '\\': { right: 'down', down: 'right', left: 'up', up: 'left' },
@@ -500,6 +507,8 @@
       turn: 0,
       sticks: 0,
       placed: [],
+      power: { bolt: false, diamond: false, tri: false },
+      switched: [...new Set(tiles.flat().map((t) => SWITCH_KIND[t]).filter(Boolean))],
       nextId,
       history: [],
     };
@@ -526,7 +535,12 @@
     return false;
   }
 
+  function powered(s, kind) {
+    return !s.switched.includes(kind) || s.power[kind];
+  }
+
   function wireOn(s, kind = 'bolt') {
+    if (!powered(s, kind)) return false;
     if (!s.plateCells.some((p) => p.color === kind)) return true;
     return !colorPressed(s, kind);
   }
@@ -537,7 +551,9 @@
 
   function doorOpen(s, x, y) {
     if (s.tiles[y][x] === 'doorL') return occupied(s, x, y) || eyesLit(s);
-    if (colorPressed(s, DOOR_COLOR[s.tiles[y][x]])) return true;
+    const color = DOOR_COLOR[s.tiles[y][x]];
+    if (isWireKind(color)) return powered(s, color) || occupied(s, x, y);
+    if (colorPressed(s, color)) return true;
     return occupied(s, x, y);
   }
 
@@ -619,6 +635,7 @@
         lamps: s.lamps,
         sticks: s.sticks,
         placed: s.placed,
+        power: s.power,
       })
     );
     if (s.history.length > 500) s.history.shift();
@@ -1117,8 +1134,26 @@
     return { cart: c.cart, dir, can: !!go || !own, name: Object.keys(DIRS).find((k) => same(DIRS[k], dir)), stop: c.home && same(c.home, dir) ? { x: c.ex, y: c.ey } : null };
   }
 
+  function switchNear(s, facing) {
+    for (const name of facing ? [s.hero.dir] : Object.keys(DIRS)) {
+      const x = s.hero.x + DIRS[name].x, y = s.hero.y + DIRS[name].y;
+      if (SWITCH_KIND[tileAt(s, x, y)]) return { x, y };
+    }
+    return null;
+  }
+
   function lever(s) {
     if (s.lost || s.left) return false;
+    const sw = switchNear(s, true) || (!leverNear(s) && switchNear(s));
+    if (sw) {
+      const kind = SWITCH_KIND[tileAt(s, sw.x, sw.y)];
+      saveHistory(s);
+      s.power = { ...s.power, [kind]: !s.power[kind] };
+      s.moves++;
+      const res = { lever: sw, power: kind, on: s.power[kind], ev: newEvents() };
+      afterTurn(s, res);
+      return res;
+    }
     const lv = leverNear(s, true) || leverNear(s);
     const c = lv && leverPlan(s, lv);
     if (!c || !c.can) {
@@ -1175,7 +1210,7 @@
 
   function act(s) {
     if (useDetonatorNear(s)) return { detonated: use(s) };
-    if (leverNear(s, true)) return lever(s) || {};
+    if (leverNear(s, true) || switchNear(s, true)) return lever(s) || {};
     const o = remote(s);
     return o ? { remote: o } : lever(s) || {};
   }
@@ -1458,6 +1493,8 @@
     LANTERN_MOVES,
     createState,
     wireOn,
+    powered,
+    SWITCH_KIND,
     WIRE_KIND,
     PLATE_COLOR,
     splitGround,

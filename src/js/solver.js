@@ -284,7 +284,7 @@ function* solveNew(def, limit, opts) {
     while (seen.get(to)) { const [p, m] = seen.get(to); path = m + path; to = p; }
     return path;
   };
-  const hasLever = /[Ч←→↑↓]/.test(all);
+  const hasLever = /[Ч←→↑↓щъы]/.test(all);
   const key = (s, r) => {
     const objs = s.objects.filter((o) => o.type !== 'cage' && o.type !== 'detonator')
       .map((o) => (o.type === 'mirror' ? o.face : o.type[0]) + o.x + ',' + o.y).sort().join(';');
@@ -293,7 +293,7 @@ function* solveNew(def, limit, opts) {
       const t = s.tiles[y][x];
       if (t !== s0.tiles[y][x]) tiles.push(t[0] + x + ',' + y);
     }
-    return Math.min(...r.keys()) + (/^door/.test(s.tiles[s.hero.y][s.hero.x]) ? 'h' + s.hero.x + ',' + s.hero.y : '') + '|' + s.sticks + '|' + s.placed.join(',') + '|' + s.items.length + '|' + objs + '|' + tiles.join(';') + (s.spots.some((p) => !p.dir) ? '|' + (s.turn % 4) : '') + (s.objects.some((o) => o.type === 'guard') ? '|g' + s.glow + ',' + s.lamps.map((l) => l.left || 0).join(',') : '') + (s.sandSteps ? '|s' : '') + (hasLever ? '|v' + s.objects.map((o) => (o.last ? o.last.x + ',' + o.last.y : '')).join(';') : '') + (Object.keys(s.cracks).length ? '|k' + JSON.stringify(s.cracks) + s.objects.map((o) => o.hits || '').join('') : '');
+    return Math.min(...r.keys()) + (/^door/.test(s.tiles[s.hero.y][s.hero.x]) ? 'h' + s.hero.x + ',' + s.hero.y : '') + '|' + s.sticks + '|' + s.placed.join(',') + '|' + s.items.length + (s.switched.length ? JSON.stringify(s.power) : '') + '|' + objs + '|' + tiles.join(';') + (s.spots.some((p) => !p.dir) ? '|' + (s.turn % 4) : '') + (s.objects.some((o) => o.type === 'guard') ? '|g' + s.glow + ',' + s.lamps.map((l) => l.left || 0).join(',') : '') + (s.sandSteps ? '|s' : '') + (hasLever ? '|v' + s.objects.map((o) => (o.last ? o.last.x + ',' + o.last.y : '')).join(';') : '') + (Object.keys(s.cracks).length ? '|k' + JSON.stringify(s.cracks) + s.objects.map((o) => o.hits || '').join('') : '');
   };
   const det = s0.objects.find((o) => o.type === 'detonator') || { x: -9, y: -9 };
   // Встать вплотную к ТНТ, нажать пробел и досмотреть все взрывы.

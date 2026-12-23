@@ -858,6 +858,13 @@
             this.doors.set(key, nv);
             const at = (xx, yy) => (state.tiles[yy] && ['hedge', 'edge', 'stone', 'brick', 'fence', 'bush', 'pwall', 'pcrack', 'spot', 'lamppost', 'spotF', 'eye'].includes(state.tiles[yy][xx]) ? 'H' : '.');
             inCell36(g, px, py, (gg) => Terrain.drawDoor(gg, 0, 0, nv, Game.DOOR_COLOR[tile], at, x, y));
+          } else if (Game.SWITCH_KIND[tile]) {
+            const kind = Game.SWITCH_KIND[tile], want = state.power[kind] ? 1 : 0;
+            this.knives = this.knives || {};
+            if (this.knives.s !== state) this.knives = { s: state };
+            const cur = this.knives[kind] ?? want;
+            this.knives[kind] = cur + Math.sign(want - cur) * Math.min(Math.abs(want - cur), 0.12);
+            inCell36(g, px, py, (gg) => Terrain.drawSwitch(gg, 0, 0, this.knives[kind], kind));
           } else if (tile === 'lever') {
             const k = this.leverT != null ? Math.max(0, 1 - (t - this.leverT) * 2.5) : 0;
             inCell36(g, px, py, (gg) => Terrain.drawLever(gg, 0, 0, this.leverAt === x + ',' + y ? k : 0, this.leverDir(state, x, y), !!state.leverDirs[x + ',' + y]));
