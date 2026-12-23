@@ -128,7 +128,7 @@
       for (const c of ev.destroyed) this.debris(c.x, c.y, 8, c.type === 'mirror' ? ['#bfe6fa', '#ffffff', '#d8a52a'] : c.type === 'cart' ? ['#9aa0ac', '#4a4e58', '#6a6e78'] : ['#a86e34', '#6b3f15', '#7d7f84'], wait(c.x, c.y));
       for (const f of ev.freed) {
         this.debris(f.x, f.y, 6, ['#6c7079', '#b9bdc6', '#e0b020']);
-        this.effects.push({ kind: 'freed', x: f.x, y: f.y, friend: f.friend, t: 0, life: 2 });
+        this.effects.push({ kind: 'freed', x: f.x, y: f.y, friend: f.friend, t: 0, life: 2.5 });
         for (let i = 0; i < 6; i++) {
           this.effects.push({
             kind: 'star',
@@ -403,6 +403,7 @@
 
     draw(state) {
       Sprites.noHelmet = Terrain.chapterIndex(state.chapter) === 0;
+      this.lastState = state;
       const g = this.ctx;
       const sp = this.sprites;
       // Рисуем в родном разрешении, браузер растягивает поле под окно —
@@ -909,15 +910,37 @@
       }
       drawShadow(g, px + T / 2, py + T - 5, 14);
       Sprites.drawFurball(g, px + T / 2, py + T - 4, friend, { armsUp: true, wave });
+      if (Sprites.noHelmet) inCell36(g, px, py, (gg) => {
+        const free = (dy) => {
+          const s = this.lastState, t = s && Game.tileAt(s, o.x, o.y + dy);
+          return !!s && !/^gate/.test(t) && !s.objects.some((q) => q.type === 'cage' && q.x === o.x && q.y === o.y + dy);
+        };
+        Terrain.drawPenFront(gg, 0, 0, free(-1), free(1));
+      });
     }
 
     // Освобождённый друг радостно прыгает и исчезает.
     drawFreed(g, px, py, e) {
       const friend = Sprites.FRIENDS[e.friend % Sprites.FRIENDS.length];
-      const jump = Math.abs(Math.sin(e.t * 9)) * 8;
+      const soot = e.t < 0.85, shake = e.t > 0.62 && soot ? Math.sin(e.t * 70) * 2.5 : 0;
+      const jump = soot ? 0 : Math.abs(Math.sin((e.t - 0.85) * 9)) * 8;
       const fade = Math.min(1, (e.life - e.t) / 0.5);
       g.save();
       g.globalAlpha = fade;
+      if (e.t < 1.25) {
+        drawShadow(g, px + T / 2, py + T - 5, 14);
+        if (soot) Sprites.drawFurball(g, px + T / 2 + shake, py + T - 4, { fur: '#4a4644', dark: '#1c1a18', tuft: friend.tuft, coat: 'spiky', mood: 'wow' });
+        else Sprites.drawFurball(g, px + T / 2, py + T - 4 - jump, friend, { armsUp: true, cheer: true, wave: e.t * 10 });
+        for (let i = 0; i < 9; i++) {
+          const away = e.t > 0.62, k = away ? (e.t - 0.62) / 0.63 : (e.t * 0.9 + i * 0.37) % 1, a = i / 9 * Math.PI * 2;
+          const x = away ? Math.cos(a) * (10 + k * 24) : (i % 3 - 1) * 9 + Math.sin(k * 5 + i) * 3, y = away ? -20 + Math.sin(a) * (8 + k * 18) : -38 - k * 20;
+          if (!away && i > 4) continue;
+          g.fillStyle = `rgba(60,56,54,${(1 - k) * 0.6})`;
+          g.beginPath(); g.arc(px + T / 2 + x, py + T - 4 + y, 3 + k * 5, 0, Math.PI * 2); g.fill();
+        }
+        g.restore();
+        return;
+      }
       drawShadow(g, px + T / 2, py + T - 5, 14);
       Sprites.drawFurball(g, px + T / 2, py + T - 4 - jump, friend, {
         armsUp: true,

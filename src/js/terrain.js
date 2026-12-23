@@ -272,7 +272,7 @@
       const c = at(x, y), px = x * S, py = y * S;
       if (c === 'Y') ([drawBush, drawCactus, drawPrisonJunk, drawBush, drawPowerJunk][chapterIndex(opts.chapter || 0)] || drawBush)(g, px, py, hash(x, y));
       // клумбы рисуются отдельно, общим пятном (см. drawFlowerBeds)
-      else if (c === 'f') drawFence(g, px, py, at, x, y, fenceToDoor(at, x, y) ? 'metal' : fenceKind(opts.chapter || 0));
+      else if (c === 'f') drawFence(g, px, py, at, x, y, fenceToDoor(at, x, y) ? 'metal' : chapterIndex(opts.chapter || 0) === 0 && penFence(at, x, y) ? 'cage' : fenceKind(opts.chapter || 0));
       else if (c === 'j' || c === 't') drawWoodGate(g, px, py, at, x, y, c === 't');
       else if (c === 'y') drawBrokenBranch(g, px, py, hash(x, y));
       else if (c === '&') drawChunk(g, px, py, hash(x, y));
@@ -2532,8 +2532,46 @@
     if (vert) g.fillRect(x0, y0, 1, h); else g.fillRect(x0, y0, w, 1);
   }
 
+  function penFence(at, x, y) {
+    const seen = new Set([x + ',' + y]), q = [[x, y]];
+    for (let i = 0; i < q.length && i < 60; i++) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const X = q[i][0] + a, Y = q[i][1] + b, c = at(X, Y);
+      if (c === 'G' || c === 'X' || c === 'j' || c === 't' || (c >= '1' && c <= '9')) return true;
+      if (c === 'f' && !seen.has(X + ',' + Y)) { seen.add(X + ',' + Y); q.push([X, Y]); }
+    }
+    return false;
+  }
+  function cageBar(g, x, y, h) {
+    g.fillStyle = OUT; g.fillRect(x - 1, y, 4, h);
+    g.fillStyle = '#a4acb8'; g.fillRect(x, y, 2, h);
+    g.fillStyle = '#eef2f6'; g.fillRect(x, y, 0.8, h);
+  }
+  function drawPenFront(g, px, py, up, down) {
+    const C = ['#a86a34', '#d09a58', '#6e4218'];
+    cageBar(g, px + 1, py - 3, S - 1); cageBar(g, px + S - 3, py - 3, S - 1);
+    if (up) board(g, px - 6, py - 7, S + 12, 7, C, false, 3);
+    if (down) board(g, px - 6, py + S - 7, S + 12, 7, C, false, 5);
+  }
   function drawFenceKind(g, px, py, link, kind, seed = 1) {
     const cx = px + S / 2, cy = py + S / 2;
+    if (kind === 'cage') {
+      const C = ['#a86a34', '#d09a58', '#6e4218'];
+      shadow(g, cx + 2, py + S - 3, 11);
+      for (const [on, x0] of [[link.l, px], [link.r, cx]]) if (on) {
+        for (let k = 0; k < 3; k++) cageBar(g, x0 + 2.5 + k * 6, cy - 11, 20);
+        board(g, x0, cy - 16, S / 2, 7, C, false, seed + 1); board(g, x0, cy + 6, S / 2, 7, C, false, seed + 2);
+      }
+      for (const [on, y0] of [[link.u, py - 2], [link.d, cy]]) if (on) {
+        for (let k = 0; k < 3; k++) { g.fillStyle = OUT; g.fillRect(cx - 5, y0 + 1 + k * 6.4, 10, 4); g.fillStyle = '#b8c0cc'; g.fillRect(cx - 4, y0 + 2 + k * 6.4, 8, 2); }
+        board(g, cx - 9, y0, 6, S / 2 + 2, C, true, seed + 3); board(g, cx + 3, y0, 6, S / 2 + 2, C, true, seed + 4);
+      }
+      g.fillStyle = OUT; g.beginPath(); g.roundRect(cx - 8, cy - 18, 16, 33, 3); g.fill();
+      g.fillStyle = C[0]; g.beginPath(); g.roundRect(cx - 6.5, cy - 16.5, 13, 30, 2); g.fill();
+      g.fillStyle = C[1]; g.fillRect(cx - 6.5, cy - 15, 3, 27); g.fillStyle = C[2]; g.fillRect(cx + 4, cy - 15, 2.5, 27);
+      grain(g, cx - 4, cy - 12, 8, 22, true, seed + 9);
+      for (const y of [cy - 12, cy + 9]) { blob(g, cx, y, 3, 3, OUT); blob(g, cx, y, 1.9, 1.9, '#c8ccd4'); }
+      return;
+    }
     shadow(g, cx + 2, py + S - 3, 10);
     if (kind === 'metal') {
       if (link.l) { mesh(g, px, cy - 13, S / 2, 20); pipe(g, px, cy - 14, S / 2, 3); }
@@ -2988,7 +3026,7 @@
   function fenceKind(ch) { return FENCE_KINDS[chapterIndex(ch)]; }
 
   window.Terrain = { drawPotion, drawMirror, drawEye, drawGuard, drawCracks, drawMetal, drawLever, drawNugget, drawFossil, drawRelic, S, OUT, sp, render, PALETTES, palette, chapterIndex, drawBrick, drawStone, drawRubble, rnd, drawHatch, drawRope, drawPrisonWall, drawStick, drawRemote, drawDoor, MARK, drawLantern, drawLamppost, drawSpot, drawSand, drawRails, drawScree, drawBoulder, drawBasalt, drawChunk, drawCart, drawBarrel, drawLily, drawReeds, drawPool, drawCurrent, currentFrom, drawDam, drawDry, seeded, hash, canvas, addNoise, tint, blob, shadow,
-    drawIronCage, drawGate, drawFence, drawCritter, drawLog, drawItem, hedgeNudge, drawRaft, drawCoin, drawGem, drawBush,
+    drawIronCage, drawPenFront, drawGate, drawFence, drawCritter, drawLog, drawItem, hedgeNudge, drawRaft, drawCoin, drawGem, drawBush,
     drawDetonator, drawEntrance, drawBranch, drawPlate, drawArrow, drawCrate,
     drawBrokenBranch, drawBrokenBrick, drawWireAny, drawLavaAny, wireLinks, currentLinks: wireLinks, drawLava, drawElectric, drawLavaDeath, drawShockDeath, drawFenceKind, fenceKind, fenceLinks, drawWoodGate };
 })();
