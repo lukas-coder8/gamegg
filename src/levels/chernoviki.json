@@ -2277,5 +2277,30 @@
       "H.....H.T.fffH",
       "HHHHHHHHHHHHHH"
     ]
+  },
+  {
+    "id": "lug-28",
+    "name": "Проба: кран и доска",
+    "chapter": "Луг",
+    "status": "verified",
+    "solution": "RRRRrLDLLDRRRRRRRR!",
+    "ground": [
+      "...............",
+      "..........,,,..",
+      "...........,,,.",
+      "..........,,,..",
+      "...............",
+      "...............",
+      "..............."
+    ],
+    "map": [
+      "HHHHHHHHHHHHHHH",
+      "H......WWWfffHH",
+      "H@.d..йЙWйG1ffH",
+      "H....Ч.WW.fffHH",
+      "H..ё...W...T.HH",
+      "H......WWHHHHHH",
+      "HHHHHHHHHHHHHHH"
+    ]
   }
 ]

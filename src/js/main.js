@@ -857,12 +857,20 @@
       updateHud();
       return;
     }
+    if (res.jammed) {
+      renderer.leverPulled(res.jammed);
+      Sfx.bump();
+      return;
+    }
     if (res.lever) {
       rec.add('r', Game.hasLitDynamite(state));
       if (res.power) Sfx.knife(res.on);
       else Sfx.lampClick();
       if (res.power && state.tiles.some((r) => r.some((t) => Game.DOOR_COLOR[t] === res.power))) Sfx.gate();
-      if (!res.lamp && !res.power) { Sfx.cart(); award('cart'); }
+      if (res.crane) {
+        Sfx.crane();
+        renderer.craned(res.crane);
+      } else if (!res.lamp && !res.power) { Sfx.cart(); award('cart'); }
       renderer.leverPulled(res.lever);
       ramSound(res.ev);
       renderer.spawn(res.ev);
@@ -935,6 +943,10 @@
     for (const p of res.shut || []) {
       renderer.shutT = renderer.time;
       if (Sfx.hatch) Sfx.hatch();
+    }
+    for (const p of res.crumbled || []) {
+      Sfx.crack();
+      renderer.crumbled(p);
     }
     for (const p of res.snapped || []) {
       Sfx.crack();
@@ -1010,7 +1022,7 @@
   function settleWater() {
     const afloat = state.objects.filter((o) => renderer.travels(o.id)).map((o) => ({ ...o }));
     const ev = Game.settle(state);
-    if (ev.bridges.some((p) => !p.lava)) award('log');
+    if (ev.bridges.some((p) => !p.lava && !p.plank)) award('log');
     for (const p of [...ev.bridges, ...ev.sank]) {
       const o = afloat.find((q) => q.x === p.x && q.y === p.y && !state.objects.some((z) => z.id === q.id));
       if (o) renderer.ghost(o, () => landed(p));

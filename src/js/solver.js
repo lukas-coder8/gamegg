@@ -4,7 +4,7 @@
   const MECH = {
     'шашки и ТНТ': /[dT]/, 'одиночный динамит': /x/, 'ящики': /[cю]/, 'сук': /K/, 'стрелки': /[\^>v<]/, 'плиты и ворота': /[PQUV]/,
     'кувшинки': /u/, 'течение и брёвна': /[IJMNq]/, 'плотина': /D/, 'омут': /h/, 'зыбучий песок': /S/, 'вагонетка': /[Rm]/,
-    'осыпь': /O/, 'бочка': /b/, 'фонари': /[iF]/, 'прожектор': /[ZП]/, 'зеркала и световой замок': /[ИЛЭ]/, 'сторож': /Ш/, 'зелье': /Б/, 'тюремная стена': /[wen]/, 'ток': /[C(\[p)\]]/, 'лава': /l/, 'глыбы': /&/, 'зубастые цветы': /[Цц]/, 'портовый кот': /Я/,
+    'осыпь': /O/, 'бочка': /b/, 'фонари': /[iF]/, 'прожектор': /[ZП]/, 'зеркала и световой замок': /[ИЛЭ]/, 'сторож': /Ш/, 'зелье': /Б/, 'тюремная стена': /[wen]/, 'ток': /[C(\[p)\]]/, 'лава': /l/, 'глыбы': /&/, 'зубастые цветы': /[Цц]/, 'портовый кот': /Я/, 'кран': /Й/, 'доска на один раз': /ё/,
   };
 
 // Очередь с приоритетом (двоичная куча): достаёт состояние с наименьшей оценкой.
@@ -193,7 +193,7 @@ function* solveClassic(def, limit) {
 // ---------- Уровни нового вида: перебор шагов движком игры ----------
 
 const STAND = { floor: 1, grass: 1, bridge: 1, broken: 1, wbroken: 1, plate: 1, rubble: 1, stoneRubble: 1, dry: 1, rails: 1, lantern: 1, plateB: 1, plateY: 1, plateY2: 1, plateY3: 1, breach: 1, hatch: 1, rope: 1,
-  arrowU: 1, arrowR: 1, arrowD: 1, arrowL: 1, water: 1, pool: 1, curU: 1, curR: 1, curD: 1, curL: 1, basalt: 1, lava: 1 };
+  arrowU: 1, arrowR: 1, arrowD: 1, arrowL: 1, water: 1, pool: 1, curU: 1, curR: 1, curD: 1, curL: 1, basalt: 1, lava: 1, mark: 1, gangway: 1 };
 const MOVES = [['up', 'U'], ['down', 'D'], ['left', 'L'], ['right', 'R']];
 
 function clone(s) {
@@ -257,7 +257,7 @@ function* solveNew(def, limit, opts) {
     return sum;
   };
   // «Простые» клетки: по ним герой ходит без последствий (не сук, не стрелка, без предмета).
-  const PLAIN = { floor: 1, grass: 1, bridge: 1, broken: 1, plate: 1, rubble: 1 };
+  const PLAIN = { mark: 1, floor: 1, grass: 1, bridge: 1, broken: 1, plate: 1, rubble: 1 };
   const W = s0.w;
   const shadesCat = (s) => s.objects.some((c) => c.type === 'cat' && s.objects.some((f) => f.fish &&
     ((c.x === f.x && s.hero.x === c.x && (s.hero.y - c.y) * (s.hero.y - f.y) < 0) || (c.y === f.y && s.hero.y === c.y && (s.hero.x - c.x) * (s.hero.x - f.x) < 0))));
@@ -295,7 +295,7 @@ function* solveNew(def, limit, opts) {
       const t = s.tiles[y][x];
       if (t !== s0.tiles[y][x]) tiles.push(t[0] + x + ',' + y);
     }
-    return Math.min(...r.keys()) + (/^door/.test(s.tiles[s.hero.y][s.hero.x]) ? 'h' + s.hero.x + ',' + s.hero.y : '') + '|' + s.sticks + '|' + s.placed.join(',') + '|' + s.items.length + (s.switched.length ? JSON.stringify(s.power) : '') + '|' + objs + '|' + tiles.join(';') + (s.spots.some((p) => !p.dir) ? '|' + (s.turn % 4) : '') + (s.objects.some((o) => o.type === 'guard') ? '|g' + s.glow + ',' + s.lamps.map((l) => l.left || 0).join(',') : '') + (s.sandSteps ? '|s' : '') + (hasLever ? '|v' + s.objects.map((o) => (o.last ? o.last.x + ',' + o.last.y : '')).join(';') : '') + (Object.keys(s.cracks).length ? '|k' + JSON.stringify(s.cracks) + s.objects.map((o) => o.hits || '').join('') : '');
+    return Math.min(...r.keys()) + (/^door/.test(s.tiles[s.hero.y][s.hero.x]) ? 'h' + s.hero.x + ',' + s.hero.y : '') + '|' + s.sticks + '|' + s.placed.join(',') + '|' + s.items.length + (s.switched.length ? JSON.stringify(s.power) : '') + s.cranes.map((q) => q.side).join('') + '|' + objs + '|' + tiles.join(';') + (s.spots.some((p) => !p.dir) ? '|' + (s.turn % 4) : '') + (s.objects.some((o) => o.type === 'guard') ? '|g' + s.glow + ',' + s.lamps.map((l) => l.left || 0).join(',') : '') + (s.sandSteps ? '|s' : '') + (hasLever ? '|v' + s.objects.map((o) => (o.last ? o.last.x + ',' + o.last.y : '')).join(';') : '') + (Object.keys(s.cracks).length ? '|k' + JSON.stringify(s.cracks) + s.objects.map((o) => o.hits || '').join('') : '');
   };
   const det = s0.objects.find((o) => o.type === 'detonator') || { x: -9, y: -9 };
   // Встать вплотную к ТНТ, нажать пробел и досмотреть все взрывы.
@@ -480,7 +480,7 @@ function* solveNew(def, limit, opts) {
         if (hasLever) extra.push(['r', (c) => {
           const way = walk(r, cell);
           if (way) c.hero.dir = MOVES.find((mv) => mv[1] === way[way.length - 1])[0];
-          if (!G().lever(c)) return false;
+          if (!(G().lever(c) || {}).lever) return false;
           for (let i = 0; i < 200 && G().hasLitDynamite(c); i++) G().tick(c, 0.05);
           G().resolve(c);
           return true;

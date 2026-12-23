@@ -51,7 +51,7 @@
     g.fill();
   }
 
-  const PATH = '←→↑↓БИЛШЭПДЖЧГФЮщъыжзиЩЪЫS.@dL|$oTEYA*cP^>v<#%_`RmbO0iFZQUVwenxgaystjlCp([)]&+';
+  const PATH = '←→↑↓БИЛШЭПДЖЧГФЮщъыжзиЩЪЫйёюЯЦцS.@dL|$oTEYA*cP^>v<#%_`RmbO0iFZQUVwenxgaystjlCp([)]&+';
   const LEVER_DIR = { '←': 'left', '→': 'right', '↑': 'up', '↓': 'down' };
   const ARROW_DIR = { '^': 'up', '>': 'right', v: 'down', '<': 'left' };
   const GRASS = ',123456789fGX';
@@ -105,9 +105,14 @@
     const g = cv.getContext('2d');
     const h = map.length;
     const w = map[0].length;
-    const at = (x, y) => (y < 0 || y >= h || x < 0 || x >= w ? 'H' : map[y][x]);
+    const raw = (x, y) => (y < 0 || y >= h || x < 0 || x >= w ? 'H' : map[y][x]);
+    const at = (x, y) => {
+      const c = raw(x, y);
+      if (c !== 'Й') return c;
+      return [[0, 1], [0, -1], [1, 0], [-1, 0]].filter(([a, b]) => 'WIJMNur'.includes(raw(x + a, y + b))).length > 1 ? 'W' : '.';
+    };
     const isH = (c) => c === 'H' || c === '/';
-    const isW = (c) => 'WBKkuhIJMNDrq{}'.includes(c);
+    const isW = (c) => 'WBKkuhIJMNDrq{}Ё'.includes(c);
     const r = seeded(w * 31 + h);
     PAL = palette(opts.chapter || 0);
     yard = PAL === PALETTES[4];
@@ -272,7 +277,10 @@
     // 4. Предметы на клетках
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const c = at(x, y), px = x * S, py = y * S;
-      if (c === 'Y') ([drawBush, drawCactus, drawPrisonJunk, drawBush, hash(x, y) % 7 < 3 ? drawBush : drawPowerJunk][chapterIndex(opts.chapter || 0)] || drawBush)(g, px, py, hash(x, y));
+      if (raw(x, y) === 'Й') drawCraneBase(g, px, py, c === 'W');
+      if (c === 'й') drawMark(g, px, py);
+      else if (c === 'Ё') drawGangway(g, px, py);
+      else if (c === 'Y') ([drawBush, drawCactus, drawPrisonJunk, drawBush, hash(x, y) % 7 < 3 ? drawBush : drawPowerJunk][chapterIndex(opts.chapter || 0)] || drawBush)(g, px, py, hash(x, y));
       // клумбы рисуются отдельно, общим пятном (см. drawFlowerBeds)
       else if (c === 'f') drawFence(g, px, py, at, x, y, fenceToDoor(at, x, y) ? 'metal' : fenceKind(opts.chapter || 0));
       else if (c === 'j' || c === 't') drawWoodGate(g, px, py, at, x, y, c === 't');
@@ -325,6 +333,8 @@
       else if (c === 'i') drawLantern(g, px, py, 1, 0);
       else if (c === 'И' || c === 'Л') drawMirror(g, px, py, c === 'И' ? '/' : '\\');
       else if (c === 'ю') drawFishCrate(g, px, py);
+      else if (raw(x, y) === 'Й' && !opts.doorsApart) drawCrane(g, px, py, { x: 26, y: 4, lift: 14 });
+      else if (c === 'ё') drawPlank(g, px, py);
       else if (c === 'Я') drawCat(g, px, py, { t: 0 });
       else if (c === 'Ц' || c === 'ц') drawFlower(g, px, py, { pot: c === 'ц' });
       else if (c === 'Ш') drawGuard(g, px, py, false, 0);
@@ -995,6 +1005,62 @@
     g.fillStyle = on > 0 ? '#ffd86a' : '#4a4a40'; g.fillRect(x - 6, y - 5, 12, 13);
     if (on > 0) { g.fillStyle = '#fff6c8'; g.fillRect(x - 3, y - 3, 4, 6); }
     g.fillStyle = OUT; g.fillRect(x - 1, y - 5, 2, 13);
+  }
+  function drawMark(g, px, py) {
+    g.save(); g.translate(px + 18, py + 18);
+    g.lineCap = 'butt';
+    for (const [c, w] of [['rgba(30,20,12,0.75)', 5.6], ['#ffcf2e', 3.2]]) {
+      g.strokeStyle = c; g.lineWidth = w;
+      for (let i = 0; i < 4; i++) { g.rotate(Math.PI / 2); g.beginPath(); g.moveTo(-14, -6); g.lineTo(-14, -14); g.lineTo(-6, -14); g.stroke(); }
+      g.beginPath(); g.moveTo(-5, -5); g.lineTo(5, 5); g.moveTo(5, -5); g.lineTo(-5, 5); g.stroke();
+    }
+    g.restore();
+  }
+  function plankBody(g, wet) {
+    const { sh, E, lin } = Komiks.art;
+    for (const y of [11, 19.5]) {
+      g.beginPath(); g.roundRect(1, y, 34, 8.5, 2); sh(g, lin(g, 0, y, 0, y + 8.5, '#f0c07a', wet ? '#a8743a' : '#c08a48'), 2);
+      g.fillStyle = 'rgba(110,64,24,0.5)'; g.fillRect(9, y + 3, 9, 1); g.fillRect(20, y + 5, 8, 1);
+    }
+    for (const x of [5, 27]) { g.beginPath(); g.roundRect(x, 9, 4.6, 21, 1.4); sh(g, '#9a6630', 1.8); for (const y of [14.6, 24]) { E(g, x + 2.3, y, 1.2); g.fillStyle = '#e8e4d8'; g.fill(); } }
+  }
+  function drawPlank(g, px, py) {
+    shadow(g, px + 18, py + 31, 16);
+    g.save(); g.translate(px, py); plankBody(g, false); g.restore();
+  }
+  function drawGangway(g, px, py) {
+    g.save(); g.translate(px, py);
+    g.fillStyle = 'rgba(8,30,60,0.35)'; g.beginPath(); g.ellipse(18, 28, 19, 6, 0, 0, Math.PI * 2); g.fill();
+    plankBody(g, true);
+    g.strokeStyle = 'rgba(60,30,10,0.9)'; g.lineWidth = 1.2;
+    g.beginPath(); g.moveTo(17, 11); g.lineTo(19, 14); g.lineTo(16.6, 16.4); g.lineTo(18.6, 19); g.moveTo(22, 20); g.lineTo(20.6, 23); g.lineTo(23, 25); g.lineTo(21.4, 28); g.stroke();
+    g.strokeStyle = 'rgba(235,250,255,0.75)'; g.lineWidth = 1.4;
+    for (const x of [5, 16, 27]) { g.beginPath(); g.moveTo(x, 32); g.quadraticCurveTo(x + 3, 30, x + 6, 32); g.stroke(); }
+    g.restore();
+  }
+  function drawCraneBase(g, px, py, wet) {
+    const { sh, lin } = Komiks.art;
+    g.save(); g.translate(px, py);
+    if (wet) { for (const x of [7, 25]) { g.beginPath(); g.rect(x, 16, 5, 19); sh(g, lin(g, x, 0, x + 5, 0, '#a87440', '#5e3a1a'), 1.8); } } else shadow(g, 18, 33, 16);
+    g.beginPath(); g.roundRect(3, 11, 30, 18, 3); sh(g, lin(g, 0, 11, 0, 29, '#8a92a0', '#4a505c'), 2.4);
+    g.save(); g.beginPath(); g.rect(5, 22, 26, 5); g.clip(); g.fillStyle = '#ffcf2e'; g.fillRect(5, 22, 26, 5); g.fillStyle = '#26221e'; for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(4 + i * 7, 27); g.lineTo(8 + i * 7, 22); g.lineTo(11 + i * 7, 22); g.lineTo(7 + i * 7, 27); g.fill(); } g.restore();
+    g.restore();
+  }
+  function drawCrane(g, px, py, o = {}) {
+    const { sh, lin, E } = Komiks.art;
+    const hx = 18 + (o.x || 0), hy = 18 + (o.y || 0), top = -34, tipY = Math.min(top, hy - 58);
+    const line = (pts, w, c) => { g.beginPath(); pts.forEach(([a, b], i) => (i ? g.lineTo(a, b) : g.moveTo(a, b))); g.lineWidth = w; g.strokeStyle = c; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(); };
+    g.save(); g.translate(px, py);
+    const end = hy - 18 - (o.lift || 0) - (o.load || o.busy ? 0 : 12);
+    line([[hx, tipY], [hx, end - 5]], 3.4, OUT); line([[hx, tipY], [hx, end - 5]], 1.4, '#c8ccd4');
+    for (const [w, c] of [[5.4, OUT], [2.6, '#b8bec8']]) { g.beginPath(); g.moveTo(hx, end - 6); g.lineTo(hx, end); g.arc(hx - 3.6, end, 3.6, 0, Math.PI * 1.15); g.lineWidth = w; g.strokeStyle = c; g.lineCap = 'round'; g.stroke(); }
+    line([[18, 16], [18, top]], 9.6, OUT); line([[18, 16], [18, top]], 6, '#ffbe22'); line([[16.4, 14], [16.4, top + 2]], 1.4, '#ffe48a');
+    const back = hx < 18 ? 28 : 8;
+    line([[back, top], [18, top], [hx, tipY]], 9.6, OUT); line([[back, top], [18, top], [hx, tipY]], 6, '#ffbe22'); line([[18, top - 1.6], [hx, tipY - 1.6]], 1.2, '#ffe48a');
+    line([[18 + (hx - 18) * 0.4, top + (tipY - top) * 0.4], [18, -16]], 5, OUT); line([[18 + (hx - 18) * 0.4, top + (tipY - top) * 0.4], [18, -16]], 2.4, '#e89a14');
+    g.beginPath(); g.roundRect(back - 5, top - 5, 10, 11, 2); sh(g, '#6a707c', 2);
+    E(g, hx, tipY, 3.6); sh(g, '#d8dce4', 1.8);
+    g.restore();
   }
   function drawCat(g, px, py, o = {}) {
     const a = o.run ? 0.1 * Math.sin(o.t * 18) : o.scared ? Math.sin(o.t * 40) * 0.03 : 0;
@@ -3242,7 +3308,7 @@
   const FENCE_KINDS = ['wood', 'planks', 'metal', 'metal', 'metal'];
   function fenceKind(ch) { return FENCE_KINDS[chapterIndex(ch)]; }
 
-  window.Terrain = { drawFlower, drawCat, drawFishCrate, drawPotion, drawMirror, drawEye, drawGuard, drawSwitch, drawPylon, setYard: (v) => { yard = v; }, drawCracks, drawMetal, drawLever, drawNugget, drawFossil, drawRelic, S, OUT, sp, render, PALETTES, palette, chapterIndex, drawBrick, drawStone, drawRubble, rnd, drawHatch, drawRope, drawPrisonWall, drawStick, drawRemote, drawDoor, MARK, drawLantern, drawLamppost, drawSpot, drawSand, drawRails, drawScree, drawBoulder, drawBasalt, drawChunk, drawCart, drawBarrel, drawLily, drawReeds, drawPool, drawCurrent, currentFrom, drawDam, drawDry, seeded, hash, canvas, addNoise, tint, blob, shadow,
+  window.Terrain = { drawCrane, drawPlank, drawGangway, drawMark, drawFlower, drawCat, drawFishCrate, drawPotion, drawMirror, drawEye, drawGuard, drawSwitch, drawPylon, setYard: (v) => { yard = v; }, drawCracks, drawMetal, drawLever, drawNugget, drawFossil, drawRelic, S, OUT, sp, render, PALETTES, palette, chapterIndex, drawBrick, drawStone, drawRubble, rnd, drawHatch, drawRope, drawPrisonWall, drawStick, drawRemote, drawDoor, MARK, drawLantern, drawLamppost, drawSpot, drawSand, drawRails, drawScree, drawBoulder, drawBasalt, drawChunk, drawCart, drawBarrel, drawLily, drawReeds, drawPool, drawCurrent, currentFrom, drawDam, drawDry, seeded, hash, canvas, addNoise, tint, blob, shadow,
     drawIronCage, bigCage, drawGate, drawFence, drawCritter, drawLog, drawItem, hedgeNudge, drawRaft, drawCoin, drawGem, drawBush,
     drawDetonator, drawEntrance, drawBranch, drawPlate, drawArrow, drawCrate,
     drawBrokenBranch, drawBrokenBrick, drawWireAny, drawLavaAny, wireLinks, currentLinks: wireLinks, drawLava, drawElectric, drawLavaDeath, drawShockDeath, drawFenceKind, fenceKind, fenceLinks, drawWoodGate };

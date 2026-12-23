@@ -196,6 +196,11 @@
 
     leverDir(state, x, y) {
       const key = x + ',' + y;
+      const crane = state.cranes.find((c) => c.lever === key && c.ends.length === 2);
+      if (crane) {
+        const p = crane.ends[crane.side], q = crane.ends[1 - crane.side], dx = q.x - p.x, dy = q.y - p.y;
+        return Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
+      }
       const plan = Game.leverPlan(state, { x, y });
       if (!plan) return this.levers.get(key) || state.leverDirs[key] || 'left';
       if (this.arrived(plan.cart) || !this.levers.has(key)) this.levers.set(key, plan.name);
@@ -413,6 +418,32 @@
       this.shaken = { id: flower.id, t: this.time };
     }
 
+    craned({ x, y, from, to, load }) {
+      if (load) this.flights.set(load.id, { from, to, crane: true });
+      this.craneAt = x + ',' + y;
+    }
+
+    crumbled(p) {
+      this.splash(p.x, p.y);
+      this.debris(p.x, p.y, 9, ['#d8a86a', '#a87436', '#7a5024']);
+    }
+
+    drawCranes(g, state, ox, oy) {
+      if (!this.hooks || this.hooks.s !== state) this.hooks = { s: state };
+      for (const c of state.cranes) {
+        if (c.ends.length < 2) continue;
+        const to = c.ends[c.side], other = c.ends[1 - c.side], key = c.x + ',' + c.y;
+        const o = state.objects.find((q) => this.flights.has(q.id) && this.flights.get(q.id).crane && q.x === to.x && q.y === to.y);
+        let h = this.hooks[key] || (this.hooks[key] = { x: to.x, y: to.y });
+        if (o) { const p = this.pos.get(o.id) || o; h.x = p.x; h.y = p.y; }
+        else { const v = MOVE_SPEED / 60; h.x = approach(h.x, to.x, v); h.y = approach(h.y, to.y, v); }
+        const all = Math.abs(to.x - other.x) + Math.abs(to.y - other.y);
+        const k = 1 - (Math.abs(to.x - h.x) + Math.abs(to.y - h.y)) / all;
+        const lift = craneLift(k);
+        inCell36(g, ox + c.x * T, oy + c.y * T, (gg) => Terrain.drawCrane(gg, 0, 0, { x: (h.x - c.x) * 36, y: (h.y - c.y) * 36, lift: (o || k < 1 ? lift : 0) * 36, load: !!o || state.objects.some((q) => q.x === to.x && q.y === to.y), busy: k < 1 }));
+      }
+    }
+
     drawCat(g, state, px, py, o, p) {
       if (!this.faces) this.faces = new Map();
       const run = !this.arrived(o);
@@ -538,11 +569,16 @@
           const all = Math.abs(fl.to.x - fl.from.x) + Math.abs(fl.to.y - fl.from.y);
           const k = (Math.abs(p.x - fl.from.x) + Math.abs(p.y - fl.from.y)) / all;
           if (k >= 1) this.flights.delete(o.id);
+          else if (fl.crane) lift = Math.round(craneLift(k) * T);
           else lift = Math.round((0.35 * (1 - k) + Math.sin(k * Math.PI) * 0.8) * T);
         }
         const py = Math.round(oy + p.y * T) - rideBob - lift;
         if (o.type === 'cat') {
           this.drawCat(g, state, px, py, o, p);
+          continue;
+        }
+        if (o.type === 'plank') {
+          inCell36(g, px, py, (gg) => Terrain.drawPlank(gg, 0, 0));
           continue;
         }
         if (Game.FLOWERS[o.type]) {
@@ -653,6 +689,7 @@
         }
       }
 
+      if (!state.classic) this.drawCranes(g, state, ox, oy);
       if (!state.classic) this.drawLight(g, state, ox, oy, vw, vh);
       this.drawEffects(g);
     }
@@ -1286,6 +1323,7 @@
               : e.type === 'crate' ? (gg) => Terrain.drawCrate(gg, 0, 0)
               : e.type === 'mirror' ? (gg) => Terrain.drawMirror(gg, 0, 0, '/')
               : e.type === 'barrel' ? (gg) => Terrain.drawBarrel(gg, 0, 0)
+              : e.type === 'plank' ? (gg) => Terrain.drawPlank(gg, 0, 0)
               : Game.FLOWERS[e.type] ? (gg) => Terrain.drawFlower(gg, 0, 0, { pot: true })
               : e.type === 'chunk' ? (gg) => Terrain.drawChunk(gg, 0, 0, 1)
               : null;
@@ -1337,6 +1375,10 @@
     g.scale(T / Terrain.S, T / Terrain.S);
     draw(g);
     g.restore();
+  }
+
+  function craneLift(k) {
+    return 0.75 * Math.min(1, k * 5, (1 - k) * 5);
   }
 
   function approach(v, target, step) {
