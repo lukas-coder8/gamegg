@@ -60,7 +60,8 @@ class Players {
     return [s.chapter, `${s.section === 'tutorial' ? 'обучение' : 'уровень'} ${s.number}`];
   }
 
-  openPlayers() {
+  openPlayers(start = this.start) {
+    this.start = start;
     this.show('players');
     const box = this.$('playersList');
     box.innerHTML = '';
@@ -79,7 +80,7 @@ class Players {
         const gold = this.el('div', 'gold');
         gold.append(this.el('i'), this.el('span', '', Progress.summary(i).golds));
         main.append(face, this.el('div', 'nm', s.name), ...(lv ? [this.el('div', 'go', 'Продолжить:')] : []), this.el('div', 'ch', ch), this.el('div', 'lv', lv), gold);
-        main.onclick = () => { Progress.choose(i); this.changed(); Ach.sync(); this.back(); };
+        main.onclick = () => { Progress.choose(i); this.changed(); Ach.sync(); this.start = false; this.back(); };
         const ed = this.el('button', 'plankBtn change', 'Изменить игрока');
         ed.onclick = () => this.openHero(i, false);
         card.append(ed);
@@ -90,7 +91,7 @@ class Players {
       let size = 25;
       while (nm.scrollWidth > 204 && size > 14) nm.style.fontSize = --size + 'px';
     });
-    this.$('playersBack').hidden = !Progress.slot();
+    this.$('playersBack').hidden = start || !Progress.slot();
     this.$('btnTrash').hidden = !Progress.trash().length;
   }
 
@@ -169,6 +170,7 @@ class Players {
     this.$('heroName').blur();
     if (isNew) {
       Progress.create(i, name, this.look);
+      this.start = false;
       this.changed();
       this.back();
     } else {
@@ -295,7 +297,7 @@ class Players {
       if (code === 'Escape') this.leaveHero();
       else if (code === 'Enter') this.done();
     } else if (screen === 'players') {
-      if (code === 'Escape' && Progress.slot()) this.back();
+      if (code === 'Escape' && Progress.slot() && !this.start) this.back();
     } else if (screen === 'hall') {
       if (code === 'Escape') this.back();
       if (code === 'ArrowLeft' || code === 'PageUp') this.flip(-1);

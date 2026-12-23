@@ -17,8 +17,8 @@
 
   // Кнопки меню: [id, текст]. Позиции зависят от главы.
   const ITEMS = [
+    ['play', 'Играть'],
     ['levels', 'Уровни'],
-    ['players', 'Игроки'],
     ['hall', 'Зал славы'],
     ['settings', 'Настройки'],
     ['exit', 'Выход'],
@@ -60,6 +60,8 @@
   ];
   // Прямоугольник надписи «ТНТ» относительно корпуса рубильника.
   const TNT_LABEL = { x: 6, y: 12, w: 34, h: 16 };
+
+  const HERO_SPOTS = [[190, 577, 2.6], [185, 655, 2.6], [190, 622, 2.6], [180, 588, 2.6], [170, 610, 2.6], [270, 642, 2.4], [190, 690, 2.6], [110, 690, 2.4], [210, 592, 2.6]];
 
   function makeCanvas(w, h) {
     const c = document.createElement('canvas');
@@ -2034,6 +2036,10 @@
         tntButton.addEventListener('mousedown', (e) => e.preventDefault());
         tntButton.addEventListener('click', () => this.onAction('editor'));
       }
+      this.hero = document.getElementById('menuHero');
+      this.heroGlow = 0;
+      this.hero.addEventListener('mousedown', (e) => e.preventDefault());
+      this.hero.onclick = () => this.onAction('players');
       this.g = canvas.getContext('2d');
       this.box = buttonsBox;
       this.onAction = onAction;
@@ -2056,6 +2062,13 @@
     show(chapter) {
       this.chapter = Math.max(0, Math.min(SCENES.length - 1, chapter));
       this.buildButtons();
+      const [hx, hy, hs] = HERO_SPOTS[this.chapter];
+      Object.assign(this.hero.style, { left: `${hx - 25 * hs}px`, top: `${hy - 46 * hs}px`, width: `${50 * hs}px`, height: `${48 * hs}px` });
+      if (!this.signShown) {
+        this.signShown = true;
+        this.hero.classList.add('tell');
+        setTimeout(() => this.hero.classList.remove('tell'), 5000);
+      }
       if (this.tnt) {
         const [x, y] = TNT_SPOTS[this.chapter];
         Object.assign(this.tnt.style, {
@@ -2120,6 +2133,17 @@
       const g = this.g;
       g.drawImage(this.background(this.chapter), 0, 0);
       scene.live(g, this.time);
+      this.heroGlow = Math.max(0, Math.min(1, this.heroGlow + (this.hero.matches(':hover, .tell') ? dt : -dt) * 5));
+      if (this.heroGlow) {
+        const [hx, hy, hs] = HERO_SPOTS[this.chapter];
+        const cy = hy - 20 * hs;
+        const halo = g.createRadialGradient(hx, cy, 10, hx, cy, 38 * hs);
+        halo.addColorStop(0, `rgba(255,236,150,${0.95 * this.heroGlow})`);
+        halo.addColorStop(0.55, `rgba(255,214,80,${0.6 * this.heroGlow})`);
+        halo.addColorStop(1, 'rgba(255,200,60,0)');
+        g.fillStyle = halo;
+        g.fillRect(hx - 40 * hs, cy - 40 * hs, 80 * hs, 80 * hs);
+      }
       scene.chars(g, this.time);
       // логотип и горящий фитиль
       const lx = (W - UI.logo.canvas.width) / 2;

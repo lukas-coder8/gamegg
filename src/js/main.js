@@ -96,7 +96,7 @@
 
   function play() {
     const cur = Progress.current();
-    if (cur == null) return;
+    if (cur == null) return openLevels();
     fromLevels = false;
     startLevel(cur);
   }
@@ -111,7 +111,8 @@
   }
 
   function onMenuAction(id) {
-    if (id === 'levels') openLevels();
+    if (id === 'play') play();
+    else if (id === 'levels') openLevels();
     else if (id === 'players') players.openPlayers();
     else if (id === 'hall') players.openHall();
     else if (id === 'settings') settings.open();
@@ -641,14 +642,13 @@
         menuChapterOverride = Number(code.slice(-1)) - 1;
         menu.show(menuChapterOverride);
       } else if (code === 'Enter' || code === 'Space') {
-        onMenuAction('levels');
+        onMenuAction('play');
       }
       return;
     }
 
     if (screen === 'levels') {
       if (code === 'Escape') showScreen('menu');
-      if ((code === 'Enter' || code === 'Space') && !e.repeat) play();
       return;
     }
 
@@ -965,7 +965,6 @@
   $('btnHint').onpointerdown = () => holdHint(true);
   for (const e of ['pointerup', 'pointerleave', 'pointercancel']) $('btnHint').addEventListener(e, () => holdHint(false));
   $('btnLight').onclick = toggleLight;
-  $('btnPlay').onclick = play;
   $('btnBackToMenu').onclick = () => showScreen('menu');
   // Кнопки не должны забирать фокус клавиатуры (пробел нажимал бы их снова).
   document.addEventListener('mousedown', (e) => {
@@ -1049,8 +1048,8 @@
     editor = new Editor({ ask, play: startTest, exit: () => showScreen('menu') });
     Loading.finish(() => {
       Ach.sync();
-      if (Progress.slots().filter(Boolean).length === 1 && Progress.slot()) showScreen('menu');
-      else players.openPlayers();
+      if (Progress.dev && Progress.slot()) showScreen('menu');
+      else players.openPlayers(true);
       requestAnimationFrame(frame);
     });
   });
