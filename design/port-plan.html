@@ -21,6 +21,6 @@ const T = [
 T.forEach(([n, a, b, f], i) => { const X = 18 + i * 314; g.beginPath(); g.roundRect(X, 56, 302, 270, 10); g.fillStyle = 'rgba(255,252,240,0.9)'; g.fill(); g.lineWidth = 3; g.strokeStyle = K; g.stroke(); g.save(); g.translate(X + 11, 68); g.save(); g.beginPath(); g.rect(0, 0, 280, 168); g.clip(); f(); g.restore(); g.lineWidth = 4; g.strokeStyle = K; g.strokeRect(0, 0, 280, 168); g.restore(); say(n, X + 50, 86, 20); head(a, X + 151, 268, K, a.length > 14 ? 17 : 20); head(b, X + 151, 300, '#1a6a9a', 18); });
 head('ПОРТОВЫЙ КОТ', 640, 372, '#1a6a9a', 25);
 [
-  ['Кот и рыба', 'Развалился в проходе и не уходит.', 'Подвинь ящик с рыбой — побежит к ней.', () => { field((x, y) => (x === 3 && y !== 1 ? wall : quay)); cat(3, 1, -1); hero(0, 2); fishes(0, 0); }, () => { field((x, y) => (x === 3 && y !== 1 ? wall : quay)); fishes(2, 0); hero(1, 0); cat(2, 1.05, -1, true); arrow(182, 86, 246, 86, '#5ae04a'); }],
+  ['Кот и рыба', 'Развалился в проходе и не уходит. Подвинь рыбу так,', 'чтобы он увидел её по прямой, — побежит к ней.', () => { field((x, y) => (x === 3 && y !== 0 ? wall : quay)); cat(3, 0.08, -1); fishes(1, 1); hero(1, 2); }, () => { field((x, y) => (x === 3 && y !== 0 ? wall : quay)); fishes(1, 0.06); hero(1, 1); cat(2, 0.08, -1, true); arrow(182, 30, 246, 30, '#5ae04a'); }],
 ].forEach((q, i) => card(336, 390, q));
 </script></body></html>
