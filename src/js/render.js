@@ -404,6 +404,7 @@
 
     draw(state) {
       Sprites.noHelmet = Terrain.chapterIndex(state.chapter) === 0;
+      Terrain.setYard(Terrain.chapterIndex(state.chapter) === 4);
       this.pens = Sprites.noHelmet && !state.classic ? state.pens || [] : [];
       const g = this.ctx;
       const sp = this.sprites;
@@ -869,7 +870,7 @@
             const k = this.leverT != null ? Math.max(0, 1 - (t - this.leverT) * 2.5) : 0;
             inCell36(g, px, py, (gg) => Terrain.drawLever(gg, 0, 0, this.leverAt === x + ',' + y ? k : 0, this.leverDir(state, x, y), !!state.leverDirs[x + ',' + y]));
           } else if (Game.ARROWS[tile]) {
-            inCell36(g, px, py, (gg) => Terrain.drawArrow(gg, 0, 0, Game.ARROWS[tile], t));
+            inCell36(g, px, py, (gg) => Terrain.drawArrow(gg, 0, 0, Game.ARROWS[tile], t, state.switched.includes('tri') ? (Game.powered(state, 'tri') ? 'on' : 'off') : null));
           } else if (Game.CURRENTS[tile]) {
             const from = Terrain.currentFrom((a, b) => Game.CURRENTS[Game.tileAt(state, a, b)], x, y, Game.CURRENTS[tile]);
             inCell36(g, px, py, (gg) => Terrain.drawCurrent(gg, 0, 0, Game.CURRENTS[tile], t, from));

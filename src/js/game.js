@@ -875,27 +875,31 @@
   // Один шаг конвейера: всех, кто стоит на стрелках (героя и предметы), сдвигает на клетку
   // по стрелке. Впереди стена или занято — остаётся. Вода — по правилам воды.
   // Возвращает { moved: [...], heroMoved, snapped, collected }.
+  function beltAt(s, x, y) {
+    return powered(s, 'tri') ? ARROWS[tileAt(s, x, y)] : undefined;
+  }
+
   function heroStuck(s) {
-    const dir = ARROWS[tileAt(s, s.hero.x, s.hero.y)];
+    const dir = beltAt(s, s.hero.x, s.hero.y);
     if (!dir) return false;
     const d = DIRS[dir];
     const nx = s.hero.x + d.x, ny = s.hero.y + d.y;
     if (!heroCanStand(s, nx, ny)) return true;
     const ob = objectAt(s, nx, ny);
     if (!ob) return false;
-    if (ARROWS[tileAt(s, ob.x, ob.y)] || ob.floating) return false;
+    if (beltAt(s, ob.x, ob.y) || ob.floating) return false;
     return !PUSHABLE[ob.type] || ob.sinking || !canPushInto(s, ob, nx + d.x, ny + d.y);
   }
 
   function conveyor(s) {
     const res = { moved: [], heroMoved: false };
     const riders = [];
-    if (ARROWS[tileAt(s, s.hero.x, s.hero.y)]) riders.push('hero');
+    if (beltAt(s, s.hero.x, s.hero.y)) riders.push('hero');
     for (const o of s.objects) {
       if (o.sinking || o.ride != null) continue;
-      if (ARROWS[tileAt(s, o.x, o.y)] || (o.floating && CURRENTS[tileAt(s, o.x, o.y)])) riders.push(o);
+      if (beltAt(s, o.x, o.y) || (o.floating && CURRENTS[tileAt(s, o.x, o.y)])) riders.push(o);
     }
-    const way = (at) => ARROWS[tileAt(s, at.x, at.y)] || CURRENTS[tileAt(s, at.x, at.y)];
+    const way = (at) => beltAt(s, at.x, at.y) || CURRENTS[tileAt(s, at.x, at.y)];
     // кто впереди на ленте, тот и освобождает место — повторяем, пока кто-то сдвигается
     let left = riders;
     let progress = true;
@@ -1497,6 +1501,7 @@
     createState,
     wireOn,
     powered,
+    beltAt,
     SWITCH_KIND,
     WIRE_KIND,
     PLATE_COLOR,
