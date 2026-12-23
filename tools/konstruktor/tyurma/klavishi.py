@@ -10,7 +10,7 @@ with sync_playwright() as p:
     for n in sys.argv[1:]:
         pg.evaluate("n=>{window.__o=window.__o||Progress.current;Progress.current=()=>LEVELS.findIndex(l=>l.name===n)}",n)
         if pg.locator('#menuScreen').is_hidden(): pg.evaluate("()=>document.getElementById('overlay').hidden||0");
-        pg.keyboard.press('Enter');pg.wait_for_timeout(1000)
+        pg.keyboard.press("Enter");pg.wait_for_timeout(200);pg.keyboard.press("Enter");pg.wait_for_timeout(1000)
         sol=pg.evaluate("n=>LEVELS.find(l=>l.name===n).solution",n);door=False
         for a in re.findall(r'~\d+|.',sol):
             if a[0]=='~': pg.wait_for_timeout(int(a[1:])*50);continue

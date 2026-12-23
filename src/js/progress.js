@@ -100,6 +100,7 @@
     store.at = store.slots[i] ? i : null;
     data = active() ? active().progress : fresh();
     Sprites.setHero(active() ? active().look : null);
+    Keys.set(active() && active().keys);
     save();
   }
 
@@ -147,7 +148,7 @@
     try { return fn(); } finally { data = was; }
   }
 
-  const golds = () => LEVELS.reduce((n, _, i) => n + (!isDevChapter(chapterOf(i)) && data.medals[keyOf(i)] === 3 ? 1 : 0), 0);
+  const golds = (strict) => LEVELS.reduce((n, _, i) => n + (!isDevChapter(chapterOf(i)) && !(strict && sectionOf(i) === 'tutorial') && data.medals[keyOf(i)] === 3 ? 1 : 0), 0);
 
   function summary(i) {
     return peek(i, () => {
@@ -158,6 +159,13 @@
   }
 
   Sprites.setHero(active() ? active().look : null);
+  Keys.set(active() && active().keys);
+
+  function setKeys(map) {
+    if (!active()) return;
+    active().keys = map;
+    save();
+  }
 
   const lvl = (i) => LEVELS[i];
   const keyOf = (i) => (lvl(i) ? lvl(i).id || lvl(i).name : null);
@@ -428,6 +436,7 @@
     restoreSlot,
     summary,
     golds,
+    setKeys,
     save,
     triesOf: (i) => data.tries[keyOf(i)] || 0,
     isDone,

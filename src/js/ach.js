@@ -1,5 +1,4 @@
 const Ach = (() => {
-  const HOUR = 3600;
   const S = () => Terrain.S;
   const ground = (map, ch) => map.map((r) => r.replace(/./g, ch === 2 ? ':' : '.'));
 
@@ -80,6 +79,11 @@ const Ach = (() => {
   };
   const sign = (map, ch, n) => (g, px) => { tile(map, ch)(g, px); if (n) badge(g, px, n); };
 
+  const pl = (n, one, few, many) => {
+    const a = n % 10, b = n % 100;
+    return a === 1 && b !== 11 ? one : a > 1 && a < 5 && (b < 12 || b > 14) ? few : many;
+  };
+
   const LIST = [
     ['boom', 'Первый бабах', 'Взорвать первую шашку', 'Дальше будет только громче', tile(['...', '.d.', '...'], 0)],
     ['friend', 'Свободу лохматым!', 'Освободить первого друга', 'Один есть, остальные ждут', furball('#8fcc5a', 1, { armsUp: true, cheer: true })],
@@ -108,16 +112,16 @@ const Ach = (() => {
     ['caught', 'Звезда сцены', 'Попасть в луч прожектора', 'Все смотрят на тебя', furball('#fff0a0', null, { helmet: true, armsUp: true }), true],
     ['shock', 'Новая причёска', 'Попасть под ток', 'Объём держится весь день', furball('#4a6ad0', null, { helmet: true, armsUp: true }), true],
     ['sink', 'Водолаз', 'Упасть в омут', 'Каска не плавает', tile(['WWW', 'WhW', 'WWW'], 0), true],
-    ['deaths', 'Семь жизней', 'Попасть в семь разных бед', 'Любопытство — страшная сила', furball('#c06a50', null, { helmet: true, armsUp: true }, '7'), false, 7, () => Object.keys(cnt().died || {}).length],
     ['stubborn', 'Упрямство', 'Пройти уровень после 10 неудач', 'Уровень сдался первым', furball('#d8a050', null, { helmet: true, cheer: true })],
-    ['clean', 'Без права на ошибку', '5 уровней подряд без отмены и «Заново»', 'Всё шло по плану', furball('#f4d070', null, { helmet: true, cheer: true }, '5'), false, 5, () => (cnt().clean || []).length],
+    ['steps', 'Марафон', 'Сделать 1000 шагов на одном уровне и победить', 'Лапы гудят, зато победа', furball('#8fcc5a', null, { helmet: true, look: { x: 1, y: 0 }, walk: 1.6 })],
+    ['home', 'Как дома', '20 минут биться над одним уровнем', 'Можно прописываться', furball('#b88a5a', null, { helmet: true, look: { x: 0, y: 1 } })],
     ['relic', 'Кладоискатель', 'Вынести первую реликвию', 'Ей место в музее. Или дома', over(1, (g) => Terrain.drawRelic(g, 0, 0))],
-    ['gold1', 'Золотые руки', 'Получить первую золотую медаль', 'Собрано всё до крошки', medal()],
-    ['gold10', 'Золотой запас', 'Получить 10 золотых медалей', 'Карман уже звенит', medal('10'), false, 10, () => Progress.golds()],
-    ['gold30', 'Золотая лихорадка', 'Получить 30 золотых медалей', 'Остановиться невозможно', medal('30'), false, 30, () => Progress.golds()],
-    ['gold50', 'Золотая гора', 'Получить 50 золотых медалей', 'Пора заводить сейф', medal('50'), false, 50, () => Progress.golds()],
-    ['friends30', 'Целая компания', 'Освободить 30 друзей', 'Чаю на всех не хватит', furball('#8fcc5a', 3, { armsUp: true, cheer: true }, '30'), false, 30, () => friends()],
-    ['gems50', 'Полные карманы', 'Собрать 50 кристаллов', 'Штаны сползают', sign(['...', '.o.', '...'], 0, '50'), false, 50, () => gems()],
+    ['gold', 'Золотые руки', (n) => `Получить ${n} ${pl(n, 'золотую медаль', 'золотые медали', 'золотых медалей')}`, 'Собрано всё до крошки', medal(), false, [1, 15, 40, 80], () => Progress.golds(true)],
+    ['levels', 'Дорога зовёт', (n) => `Пройти ${n} ${pl(n, 'уровень', 'уровня', 'уровней')}`, 'А впереди ещё интереснее', tile(['...', '.E.', '...'], 0), false, [5, 25, 50, 80], () => real().length],
+    ['friends', 'Целая компания', (n) => `Освободить ${n} ${pl(n, 'друга', 'друзей', 'друзей')}`, 'Чаю на всех не хватит', furball('#8fcc5a', 3, { armsUp: true, cheer: true }), false, [10, 50, 120, 200], () => friends()],
+    ['gems', 'Полные карманы', (n) => `Собрать ${n} ${pl(n, 'кристалл', 'кристалла', 'кристаллов')}`, 'Штаны сползают', tile(['...', '.o.', '...'], 0), false, [20, 60, 120, 200], () => gems()],
+    ['clean', 'Без ошибок', (n) => `${n} ${pl(n, 'уровень', 'уровня', 'уровней')} подряд без отмены и «Заново»`, 'Всё шло по плану', furball('#f4d070', null, { helmet: true, cheer: true }), false, [3, 5, 10, 15], () => (cnt().clean || []).length],
+    ['deaths', 'Семь жизней', (n) => `Попасть в ${n} ${pl(n, 'разную беду', 'разные беды', 'разных бед')}`, 'Любопытство — страшная сила', furball('#c06a50', null, { helmet: true, armsUp: true }), false, [2, 4, 6, 8], () => Object.keys(cnt().died || {}).length],
     ['ch:lug', 'Хозяин луга', 'Пройти главу «Луг»', 'Травка больше не хрустит', sign(['...', '.Y.', '...'], 0)],
     ['ch:kar', 'Гроза карьера', 'Пройти главу «Карьер»', 'Камня на камне не осталось', sign(['...', '.#.', '...'], 1)],
     ['ch:tur', 'На свободу!', 'Пройти главу «Ночная тюрьма»', 'Ключи можно оставить себе', (g, px) => {
@@ -127,10 +131,10 @@ const Ach = (() => {
       Sprites.drawFurball(g, 24, 44, Sprites.HERO, { helmet: true, cheer: true });
       g.restore();
     }],
-    ['day', 'Чай остыл', 'Играть час за один день', 'Ещё один уровень — и всё', clock('1'), false, 60, () => Math.floor(today().s / 60), 'мин'],
-    ['time5', 'Как дома', 'Провести в игре 5 часов', 'Можно прописываться', clock('5'), false, 5, () => Math.floor((cnt().time || 0) / HOUR), 'ч'],
-    ['time20', 'Почётный подрывник', 'Провести в игре 20 часов', 'Фитиль гордится знакомством', clock('20'), false, 20, () => Math.floor((cnt().time || 0) / HOUR), 'ч'],
-  ].map(([id, name, how, joke, draw, secret, goal, have, unit]) => ({ id, name, how, joke, draw, secret: !!secret, goal, have, unit: unit || '' }));
+    ['day', 'Чай остыл', 'Играть час за один день', 'Ещё один уровень — и всё', clock(), false, [60], () => Math.floor(today().s / 60), 'мин'],
+    ['time', 'Почётный подрывник', 'Провести в игре 3 часа', 'Фитиль гордится знакомством', clock('3'), false, [180], () => Math.floor((cnt().time || 0) / 60), 'мин'],
+    ['owl', 'Сова', 'Играть после полуночи', 'Ночью подрывать веселее', furball('#1c2040', null, { helmet: true, look: { x: 0, y: 1 } }), true],
+  ].map(([id, name, how, joke, draw, secret, goals, have, unit]) => ({ id, name, how, joke, draw, secret: !!secret, goals, have, unit: unit || '', ranks: !!goals && goals.length > 1 }));
   const BY = new Map(LIST.map((a) => [a.id, a]));
 
   const slot = () => Progress.slot();
@@ -151,23 +155,44 @@ const Ach = (() => {
     }
     return penCache[i];
   }
+  const real = () => Progress.campaign().filter((i) => Progress.sectionOf(i) !== 'tutorial' && Progress.isDone(i));
   const friends = () => Math.max(cnt().friends || 0, sum(pens));
   const gems = () => sum((i) => Progress.gemsOf(i));
 
   let onGet = () => {};
+  const rank = (a) => {
+    const s = slot();
+    if (!s) return 0;
+    if (!a.goals) return s.ach[a.id] ? 1 : 0;
+    return (s.cnt.rank && s.cnt.rank[a.id]) || 0;
+  };
+  const goalOf = (a) => (a.goals ? a.goals[Math.min(rank(a), a.goals.length - 1)] : 0);
+  const howOf = (a, r = rank(a)) => (typeof a.how === 'function' ? a.how(a.goals[Math.min(r, a.goals.length - 1)]) : a.how);
+  const full = (a) => rank(a) >= (a.goals ? a.goals.length : 1);
+
   function give(id, quiet) {
     const s = slot();
-    if (!s || !BY.has(id) || s.ach[id]) return false;
+    const a = BY.get(id);
+    if (!s || !a || a.goals || s.ach[id]) return false;
     s.ach[id] = Date.now();
     Progress.save();
-    if (!quiet) onGet(BY.get(id));
+    if (!quiet) onGet(a);
     return true;
   }
 
   function check(quiet) {
-    if (!slot()) return;
-    for (const a of LIST) if (a.goal && !slot().ach[a.id] && a.have() >= a.goal) give(a.id, quiet);
-    if (Progress.golds() > 0) give('gold1', quiet);
+    const s = slot();
+    if (!s) return;
+    for (const a of LIST) {
+      if (!a.goals) continue;
+      const have = a.have();
+      const r = a.goals.filter((g) => have >= g).length;
+      if (r <= rank(a)) continue;
+      s.cnt.rank = { ...s.cnt.rank, [a.id]: r };
+      s.ach[a.id] = Date.now();
+      Progress.save();
+      if (!quiet) onGet(a);
+    }
     CHAPTERS.forEach((c, i) => { if (!c.dev && Progress.hasKey(i)) give('ch:' + c.prefix, quiet); });
   }
 
@@ -195,6 +220,7 @@ const Ach = (() => {
     d.s += sec;
     cnt().day = d;
     cnt().time = (cnt().time || 0) + sec;
+    if (new Date().getHours() < 4) give('owl');
     check();
   }
 
@@ -207,9 +233,19 @@ const Ach = (() => {
     Progress.save();
   }
 
-  function won(id, clean, stubborn) {
+  function active(id, sec) {
+    if (!slot() || !(sec > 0)) return;
+    const n = ((cnt().act && cnt().act[id]) || 0) + sec;
+    cnt().act = { ...cnt().act, [id]: n };
+    if (n >= 20 * 60) give('home');
+    Progress.save();
+  }
+
+  function won(id, clean, stubborn, moves) {
     if (!slot()) return;
-    cnt().clean = clean ? [...new Set([...(cnt().clean || []), id])].slice(-5) : [];
+    if (cnt().act) delete cnt().act[id];
+    if (moves >= 1000) give('steps');
+    cnt().clean = clean ? [...new Set([...(cnt().clean || []), id])].slice(-20) : [];
     if (stubborn) give('stubborn');
     check();
     Progress.save();
@@ -243,11 +279,13 @@ const Ach = (() => {
 
   const MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
   const date = (t) => { const d = new Date(t); return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`; };
+  const shortDate = (t) => { const d = new Date(t); return [d.getDate(), d.getMonth() + 1, d.getFullYear()].map((n) => String(n).padStart(2, '0')).join('.'); };
 
   return {
     LIST, icon, give, check, sync, freed, time, died, won, date,
-    got: (id) => (slot() ? slot().ach[id] : 0),
-    count: () => LIST.filter((a) => slot() && slot().ach[a.id]).length,
+    active, rank, goalOf, howOf, full, shortDate,
+    got: (a) => (rank(a) ? slot().ach[a.id] : 0),
+    count: () => LIST.filter((a) => rank(a)).length,
     listen: (fn) => { onGet = fn; },
   };
 })();

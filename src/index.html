@@ -15,14 +15,12 @@
       <div id="menuButtons" class="menuButtons"></div>
       <!-- «Секретный» вход в редактор: надпись «ТНТ» на ящике -->
       <button id="tntSecret" aria-label="ТНТ"></button>
-      <button id="menuPlayer" class="plankBtn"></button>
-      <button id="menuHall" class="plankBtn"></button>
     </section>
 
     <section id="playersScreen" class="screen wood" hidden>
       <h1>Кто играет?</h1>
       <div id="playersList"></div>
-      <div class="footRow"><button id="btnTrash" class="plankBtn" hidden>Вернуть удалённого</button></div>
+      <div class="footRow"><button id="playersBack" class="plankBtn">← В меню</button><button id="btnTrash" class="plankBtn" hidden>Вернуть игрока</button></div>
     </section>
 
     <section id="heroScreen" class="screen wood" hidden>
@@ -37,7 +35,7 @@
           <div class="heroRow" data-pick="coat"><span>Шерсть</span><div></div></div>
         </div>
       </div>
-      <div class="footRow"><button id="heroBack" class="plankBtn">← Назад</button><button id="heroDelete" class="plankBtn">Удалить</button><button id="heroDone" class="plankBtn">Готово</button></div>
+      <div class="footRow"><button id="heroBack" class="plankBtn">← Назад</button><button id="heroDelete" class="plankBtn">Удалить игрока</button><button id="heroDone" class="plankBtn">Готово</button></div>
     </section>
 
     <section id="hallScreen" class="screen wood" hidden>
@@ -54,7 +52,8 @@
       <div id="chapNav"></div>
       <div id="chapDots"></div>
       <div id="levelPanel"></div>
-      <button id="btnBackToMenu" class="plankBtn">В меню</button>
+      <button id="btnBackToMenu" class="plankBtn">← В меню</button>
+      <button id="btnPlay" class="plankBtn">Играть</button>
     </section>
 
     <!-- Игра -->
@@ -248,6 +247,26 @@
       <div id="edToast" class="edWood"></div>
     </section>
 
+    <section id="settingsScreen" class="screen wood" hidden>
+      <h1>Настройки</h1>
+      <div id="setTabs"><button class="plankBtn" data-tab="sound">Звук</button><button class="plankBtn" data-tab="keys">Клавиши</button><button class="plankBtn" data-tab="help">Помощь</button></div>
+      <div class="setPage" data-page="sound">
+        <div id="volRow">
+          <button id="volDown" class="plankBtn" type="button">−</button>
+          <input id="volRange" type="range" min="0" max="100" step="5">
+          <button id="volUp" class="plankBtn" type="button">+</button>
+        </div>
+        <div id="volValue"></div>
+        <button id="volMute" class="plankBtn">Выключить звук</button>
+      </div>
+      <div class="setPage" data-page="keys" hidden>
+        <div id="setKeys"></div>
+        <button id="keysReset" class="plankBtn">Вернуть как было</button>
+      </div>
+      <div class="setPage" data-page="help" hidden><div id="setHelp"></div></div>
+      <div class="footRow"><button id="setBack" class="plankBtn">← В меню</button></div>
+    </section>
+
     <div id="toast" hidden>
       <canvas width="152" height="152"></canvas>
       <div><small>Достижение</small><b></b><i></i></div>
@@ -260,13 +279,6 @@
         <div id="overlayTitle">Ура!</div>
         <canvas id="overlayMedal" width="90" height="110" hidden></canvas>
         <div id="overlayText"></div>
-        <div id="overlayHelp" hidden></div>
-        <div id="overlayVolume" hidden>
-          <button id="volDown" class="plankBtn small" type="button">−</button>
-          <input id="volRange" type="range" min="0" max="100" step="5">
-          <button id="volUp" class="plankBtn small" type="button">+</button>
-          <span id="volValue"></span>
-        </div>
         <input id="overlayCode" class="edField" type="text" maxlength="24" spellcheck="false" autocomplete="off" hidden>
         <div class="overlayButtons">
           <button id="overlayBtn" class="plankBtn">Дальше</button>
@@ -286,15 +298,16 @@
   <script src="js/sfx.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/terrain.js"></script>
+  <script src="js/keys.js"></script>
   <script src="js/progress.js"></script>
   <script src="js/ach.js"></script>
   <script src="js/players.js"></script>
+  <script src="js/settings.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/render.js"></script>
   <script src="js/menu.js"></script>
   <script src="js/levelselect.js"></script>
   <script src="js/editor.js"></script>
-  <script src="js/keys.js"></script>
   <script src="js/sovety.js"></script>
   <script src="js/loading.js"></script>
   <script src="js/main.js"></script>

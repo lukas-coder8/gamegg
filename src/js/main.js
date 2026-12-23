@@ -54,12 +54,11 @@
   function showScreen(name) {
     if (screen === 'game' && name !== 'game') flushTime(levelIndex);
     screen = name;
-    for (const s of ['menu', 'levels', 'game', 'editor', 'players', 'hero', 'hall']) $(`${s}Screen`).hidden = s !== name;
+    for (const s of ['menu', 'levels', 'game', 'editor', 'players', 'hero', 'hall', 'settings']) $(`${s}Screen`).hidden = s !== name;
     hideOverlay();
     held.length = 0;
     queued = null;
     if (name === 'menu') {
-      players.refreshMenu();
       menu.show(menuChapterOverride ?? menuScene(Progress.reachedChapter()));
     } else {
       menu.hide();
@@ -77,10 +76,30 @@
     back: () => showScreen('menu'),
     changed: () => {
       menu.cache.length = 0;
-      helpBuilt = false;
-      $('overlayHelp').innerHTML = '';
+      refreshKeys();
     },
   });
+
+  const settings = new Settings({
+    show: showScreen,
+    back: () => showScreen('menu'),
+    changed: () => {
+      refreshKeys();
+      $('btnSound').textContent = soundLabel();
+    },
+  });
+
+  function refreshKeys() {
+    for (const [id, act] of [['tipPlace', 'place'], ['tipUse', 'use'], ['btnUndo', 'undo'], ['btnRestart', 'restart'], ['btnHint', 'hint']]) $(id).querySelector('kbd').textContent = Keys.label(act);
+  }
+  refreshKeys();
+
+  function play() {
+    const cur = Progress.current();
+    if (cur == null) return;
+    fromLevels = false;
+    startLevel(cur);
+  }
 
   function menuScene(k) {
     const real = CHAPTERS.filter((c) => !c.dev);
@@ -92,14 +111,10 @@
   }
 
   function onMenuAction(id) {
-    if (id === 'play') {
-      const cur = Progress.current();
-      if (cur == null) openLevels();
-      else { fromLevels = false; startLevel(cur); }
-    }
-    else if (id === 'levels') openLevels();
-    else if (id === 'help') showHelp();
-    else if (id === 'sound') showSound();
+    if (id === 'levels') openLevels();
+    else if (id === 'players') players.openPlayers();
+    else if (id === 'hall') players.openHall();
+    else if (id === 'settings') settings.open();
     else if (id === 'exit') window.close();
     else if (id === 'editor' && editor && Progress.dev) {
       if (!editor.hasChanges()) editor.newLevel();
@@ -127,18 +142,6 @@
     levelSelect.show(chapter != null ? chapter : cur != null ? Progress.chapterOf(cur) : 0);
   }
 
-  let helpBuilt = false;
-  function showHelp() {
-    showOverlay('Как играть', '', [['Понятно', hideOverlay]]);
-    if (!helpBuilt) {
-      UI.buildHelp($('overlayHelp'));
-      helpBuilt = true;
-    }
-    $('overlayText').hidden = true;
-    $('overlayHelp').hidden = false;
-    document.querySelector('#overlay .bigMessage').classList.add('help');
-  }
-
   // ---------- Уровень ----------
 
   function startLevel(i) {
@@ -154,11 +157,17 @@
   }
 
   let dirty = false;
+  let actTime = 0;
+  let lastAct = -1e9;
   function flushTime(i) {
     if (playTime > 0 && Progress.slot()) {
       Progress.addTime(i, playTime);
-      if (counted()) Ach.time(playTime);
+      if (counted()) {
+        Ach.time(playTime);
+        if (!Progress.isDone(i)) Ach.active(LEVELS[i].id, actTime);
+      }
     }
+    actTime = 0;
     playTime = 0;
   }
 
@@ -249,7 +258,6 @@
     refreshHint();
     refreshUndo();
     refreshLight();
-    menu.refreshSound();
   }
 
   let tipsKey = '';
@@ -301,6 +309,7 @@
         return;
       }
       playTime += dt;
+      if (performance.now() - lastAct < 30000) actTime += dt;
       if (playTime >= 10) {
         flushTime(levelIndex);
         refreshHint();
@@ -364,8 +373,6 @@
   function showOverlay(title, text, buttons, medal) {
     showMedal(medal || 0);
     $('overlayText').hidden = false;
-    $('overlayHelp').hidden = true;
-    document.querySelector('#overlay .bigMessage').classList.remove('help');
     $('overlayTitle').textContent = title;
     $('overlayText').textContent = text;
     const [b1, b2, b3] = buttons;
@@ -387,32 +394,8 @@
   function hideOverlay() {
     paused = false;
     $('overlay').hidden = true;
-    $('overlayVolume').hidden = true;
     if (!$('overlayCode').hidden) $('overlayCode').blur();
     $('overlayCode').hidden = true;
-  }
-
-  function showSound() {
-    const sync = () => {
-      const v = Sfx.isMuted() ? 0 : Sfx.getVolume();
-      $('volRange').value = v;
-      $('volValue').textContent = v ? v + '%' : 'выкл';
-      if (menu.refreshSound) menu.refreshSound();
-      updateHud();
-    };
-    const set = (v) => {
-      Sfx.setVolume(v);
-      sync();
-      Sfx.collect();
-    };
-    $('volRange').oninput = () => { Sfx.setVolume(Number($('volRange').value)); sync(); };
-    $('volRange').onchange = () => Sfx.collect();
-    $('volDown').onclick = () => set(Number($('volRange').value) - 5);
-    $('volUp').onclick = () => set(Number($('volRange').value) + 5);
-    showOverlay('Громкость', 'Ползунок мышкой или стрелками ← →', [['Готово', hideOverlay]]);
-    $('overlayVolume').hidden = false;
-    sync();
-    $('volRange').focus();
   }
 
   // Проверка конца уровня: все друзья свободны или герой попал под взрыв.
@@ -448,7 +431,7 @@
         caught: 'Фитиля поймал прожектор! Прячься за стенами и ящиками.',
         guard: state.objects.some((o) => o.awake === 'touch') ? 'Фитиль налетел на сторожа и разбудил его!' : state.objects.some((o) => o.awake === 'glow') ? 'Ты светишься, и сторож проснулся!' : 'Свет попал на сторожа, и он проснулся!',
       }[state.lostBy] || 'Фитиль попал в беду.';
-      showOverlay('Ещё раз!', why + '\nR — начать заново.', [
+      showOverlay('Ещё раз!', why + `\n${Keys.label('restart')} — начать заново.`, [
         ['Отменить ход', doUndo],
         ['Заново', restart],
       ]);
@@ -485,12 +468,12 @@
       const medal = Progress.medalFor(state);
       Sfx.win();
       if (medal && Sfx.medal) Sfx.medal(medal);
+      flushTime(levelIndex);
       const hard = Progress.triesOf(levelIndex) >= 10 && !Progress.isDone(levelIndex);
       const res = Progress.markDone(levelIndex, state.moves, medal, state.gems);
-      flushTime(levelIndex);
       if (counted()) {
         if (state.loot && state.loot.relic) Ach.give('relic');
-        Ach.won(LEVELS[levelIndex].id, !dirty, hard);
+        Ach.won(LEVELS[levelIndex].id, !dirty, hard, state.moves);
       }
       const next = Progress.nextAfter(levelIndex);
       const last = Progress.isLastOfGame(levelIndex);
@@ -611,6 +594,7 @@
 
   window.addEventListener('keydown', (e) => {
     const code = Keys.codeOf(e);
+    const key = Keys.gameCode(code);
     if (paused) {
       e.preventDefault();
       if (code === 'Enter' && !e.repeat) resume();
@@ -626,11 +610,14 @@
         if (!e.repeat) $('overlayBtn').click();
       }
       if (code === 'Escape' && askOpen) $('overlayBtn2').click();
-      if (code === 'Escape' && !$('overlayVolume').hidden) hideOverlay();
-      if (code === 'KeyZ' && screen === 'game') doUndo();
+      if (key === 'KeyZ' && screen === 'game') doUndo();
       return;
     }
 
+    if (screen === 'settings') {
+      settings.onKey(e, code);
+      return;
+    }
     if (['players', 'hero', 'hall'].includes(screen)) {
       players.onKey(e, code, screen);
       return;
@@ -644,7 +631,7 @@
       return;
     }
 
-    if (code === 'KeyM' && !e.repeat) {
+    if (key === 'KeyM' && !e.repeat) {
       toggleSound();
       return;
     }
@@ -654,26 +641,28 @@
         menuChapterOverride = Number(code.slice(-1)) - 1;
         menu.show(menuChapterOverride);
       } else if (code === 'Enter' || code === 'Space') {
-        onMenuAction('play');
+        onMenuAction('levels');
       }
       return;
     }
 
     if (screen === 'levels') {
       if (code === 'Escape') showScreen('menu');
+      if ((code === 'Enter' || code === 'Space') && !e.repeat) play();
       return;
     }
 
     // экран игры
-    const dir = KEY_DIRS[code];
+    const dir = KEY_DIRS[key];
     if (dir) {
       e.preventDefault();
       if (!held.includes(dir)) held.push(dir);
       if (!e.repeat) queued = dir;
       return;
     }
-    if (e.repeat && code !== 'KeyZ') return;
-    switch (code) {
+    if (e.repeat && key !== 'KeyZ') return;
+    if (key !== code || key === 'Tab') e.preventDefault();
+    switch (key) {
       case 'Space':
       case 'KeyE':
         e.preventDefault();
@@ -717,7 +706,7 @@
   for (const t of ['mousemove', 'mousedown', 'wheel']) window.addEventListener(t, () => { if (!paused) lastKey = performance.now(); }, { passive: true });
 
   window.addEventListener('keyup', (e) => {
-    const code = Keys.codeOf(e);
+    const code = Keys.gameCode(Keys.codeOf(e));
     if (code === 'KeyH') holdHint(false);
     const dir = KEY_DIRS[code];
     if (!dir) return;
@@ -769,6 +758,7 @@
 
   // Одно действие героя: шаг или нажатие на подрывной ящик.
   function act(action) {
+    lastAct = performance.now();
     const litBefore = state.lamps.filter((l) => !l.big && l.left > 0).length;
     const glowBefore = state.glow;
     const saved = state.history[state.history.length - 1];
@@ -974,6 +964,7 @@
   $('btnHint').onpointerdown = () => holdHint(true);
   for (const e of ['pointerup', 'pointerleave', 'pointercancel']) $('btnHint').addEventListener(e, () => holdHint(false));
   $('btnLight').onclick = toggleLight;
+  $('btnPlay').onclick = play;
   $('btnBackToMenu').onclick = () => showScreen('menu');
   // Кнопки не должны забирать фокус клавиатуры (пробел нажимал бы их снова).
   document.addEventListener('mousedown', (e) => {

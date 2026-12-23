@@ -17,10 +17,10 @@
 
   // Кнопки меню: [id, текст]. Позиции зависят от главы.
   const ITEMS = [
-    ['play', 'Играть'],
     ['levels', 'Уровни'],
-    ['help', 'Помощь'],
-    ['sound', 'Звук'],
+    ['players', 'Игроки'],
+    ['hall', 'Зал славы'],
+    ['settings', 'Настройки'],
     ['exit', 'Выход'],
   ];
 
@@ -2085,7 +2085,7 @@
         b.style.width = `${l.w}px`;
         b.style.height = `${l.h}px`;
         b.dataset.id = id;
-        b.textContent = id === 'sound' ? soundLabel() : text;
+        b.textContent = text;
         b.addEventListener('mousedown', (e) => e.preventDefault());
         b.addEventListener('click', () => this.onAction(id, b));
         this.box.appendChild(b);
@@ -2105,11 +2105,6 @@
         const e = t * t * (3 - 2 * t);
         b.style.transform = `rotate(${(a[1] + (z[1] - a[1]) * e).toFixed(3)}deg) translateX(${(a[2] + (z[2] - a[2]) * e).toFixed(3)}px)`;
       });
-    }
-
-    refreshSound() {
-      const b = this.box.querySelector('[data-id="sound"]');
-      if (b) b.textContent = soundLabel();
     }
 
     frame(now) {
@@ -2139,9 +2134,6 @@
     }
   }
 
-  function soundLabel() {
-    return Sfx.isMuted() || !Sfx.getVolume() ? 'Звук: выкл' : `Звук: ${Sfx.getVolume()}%`;
-  }
 
   Menu.SCENES = SCENES.map((s) => s.name);
   Menu.preview = function (canvas, idx, t = 1.5) {

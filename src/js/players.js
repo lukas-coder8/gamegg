@@ -14,9 +14,13 @@ class Players {
     $('hallBack').onclick = () => this.back();
     $('hallPrev').onclick = () => this.flip(-1);
     $('hallNext').onclick = () => this.flip(1);
+    $('playersBack').onclick = () => this.back();
     $('toastClose').onclick = () => this.closeToast();
-    $('menuPlayer').onclick = () => this.openPlayers();
-    $('menuHall').onclick = () => this.openHall();
+    $('toast').addEventListener('mouseenter', () => {
+      clearTimeout(this.toastTimer);
+      $('toast').classList.remove('bye');
+    });
+    $('toast').addEventListener('mouseleave', () => this.fadeToast(1500));
     Ach.listen((a) => this.toast(a));
   }
 
@@ -76,12 +80,13 @@ class Players {
         gold.append(this.el('i'), this.el('span', '', Progress.summary(i).golds));
         main.append(face, this.el('div', 'nm', s.name), ...(lv ? [this.el('div', 'go', 'Продолжить:')] : []), this.el('div', 'ch', ch), this.el('div', 'lv', lv), gold);
         main.onclick = () => { Progress.choose(i); this.changed(); Ach.sync(); this.back(); };
-        const ed = this.el('button', 'plankBtn change', 'Изменить');
+        const ed = this.el('button', 'plankBtn change', 'Изменить игрока');
         ed.onclick = () => this.openHero(i, false);
         card.append(ed);
       }
       box.append(card);
     });
+    this.$('playersBack').hidden = !Progress.slot();
     this.$('btnTrash').hidden = !Progress.trash().length;
   }
 
@@ -177,9 +182,9 @@ class Players {
   askDelete() {
     const { i } = this.editing;
     const s = Progress.slots()[i];
-    this.overlay('Точно удалить?', `Игрок «${s.name}» и все его уровни, медали и достижения пропадут из игры.`, [
+    this.overlay('Удалить игрока?', `Вы действительно хотите удалить «${s.name}»?\nПропадут его уровни, медали и достижения.`, [
       ['Оставить', this.hide],
-      ['Удалить', () => {
+      ['Удалить игрока', () => {
         Progress.removeSlot(i);
         this.hide();
         this.changed();
@@ -205,27 +210,6 @@ class Players {
     this.overlay('Вернуть игрока?', `${s.name}\nПройдено уровней: ${new Set([...Object.keys(s.progress.best), ...Object.keys(s.progress.done)]).size}, золотых медалей: ${gold}.\nУдалён ${Ach.date(s.gone)}.`, buttons);
   }
 
-  refreshMenu() {
-    const at = Progress.slotAt();
-    const p = this.$('menuPlayer'), h = this.$('menuHall');
-    p.innerHTML = '';
-    h.innerHTML = '';
-    p.hidden = h.hidden = at == null;
-    if (at == null) return;
-    const s = Progress.slot();
-    const w = Progress.summary(at);
-    const line = !w.chapter ? '' : w.all ? 'Всё пройдено!' : w.section === 'tutorial' ? `${w.chapter}: обучение` : `${w.chapter}, ${w.number}`;
-    const t = this.el('span');
-    t.append(this.el('b', '', s.name), this.el('i', '', line));
-    p.append(this.portrait(s.look, 96), t);
-    const u = this.el('span');
-    u.append(this.el('b', '', 'Зал славы'), this.el('i', '', `${Ach.count()} из ${Ach.LIST.length}`));
-    const c = Terrain.canvas(96, 96);
-    UI.drawMedal(c.getContext('2d'), 48, 62, 28, 3);
-    c.className = 'bare';
-    h.append(c, u);
-  }
-
   openHall() {
     this.page = 0;
     this.show('hall');
@@ -248,14 +232,18 @@ class Players {
     const box = this.$('hallGrid');
     box.innerHTML = '';
     for (const a of Ach.LIST.slice(this.page * 12, this.page * 12 + 12)) {
-      const got = Ach.got(a.id);
+      const got = Ach.got(a);
       const hide = a.secret && !got;
       const card = this.el('div', 'ach' + (got ? '' : ' no'));
       const t = this.el('span');
-      t.append(this.el('b', '', hide ? '? ? ?' : a.name), this.el('i', '', hide ? 'Секрет' : a.how));
-      if (got) t.append(this.el('small', '', Ach.date(got)));
-      else if (a.goal) t.append(this.el('small', '', `${Math.min(a.goal, a.have())} из ${a.goal} ${a.unit}`.trim()));
-      card.append(Ach.icon(a, 144, got ? null : hide ? 'secret' : 'off'), t);
+      const goal = Ach.goalOf(a);
+      const line = this.el('small');
+      if (got) line.append(this.el('u', '', Ach.shortDate(got)));
+      if (a.goals && !Ach.full(a)) line.append(this.el('em', '', `${Math.min(goal, a.have())} из ${goal} ${a.unit}`.trim()));
+      t.append(this.el('b', '', hide ? '? ? ?' : a.name), this.el('i', '', hide ? 'Секрет' : Ach.howOf(a)), line);
+      const pic = Ach.icon(a, 176, got ? null : hide ? 'secret' : 'off');
+      if (a.ranks) pic.className = 'r' + Ach.rank(a);
+      card.append(pic, t);
       box.append(card);
     }
   }
@@ -270,18 +258,27 @@ class Players {
     const box = this.$('toast');
     box.hidden = !a;
     if (!a) return;
-    box.classList.remove('in');
+    box.classList.remove('in', 'bye');
     void box.offsetWidth;
     box.classList.add('in');
     const c = box.querySelector('canvas');
     const g = c.getContext('2d');
     g.clearRect(0, 0, c.width, c.height);
     g.drawImage(Ach.icon(a, c.width), 0, 0);
+    c.className = a.ranks ? 'r' + Ach.rank(a) : '';
     box.querySelector('b').textContent = a.name;
-    box.querySelector('i').textContent = a.joke;
+    box.querySelector('i').textContent = a.ranks ? Ach.howOf(a, Ach.rank(a) - 1) : a.joke;
     Sfx.ach();
+    this.fadeToast(5000);
+  }
+
+  fadeToast(ms) {
     clearTimeout(this.toastTimer);
-    this.toastTimer = setTimeout(() => this.nextToast(), 7000);
+    if (this.$('toast').hidden) return;
+    this.toastTimer = setTimeout(() => {
+      this.$('toast').classList.add('bye');
+      this.toastTimer = setTimeout(() => this.nextToast(), 1600);
+    }, ms);
   }
 
   closeToast() {

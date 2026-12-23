@@ -216,7 +216,7 @@
       const open = Progress.isUnlocked(i);
       const medal = tut ? 0 : Progress.medal(i);
       b.className =
-        'lvl' + (open ? '' : ' locked') + (Progress.isDone(i) ? ' done' : '') + (medal ? ' medal' + medal : '') + (Progress.isFinal(i) ? ' final' : '');
+        'lvl' + (open ? '' : ' locked') + (Progress.isDone(i) ? ' done' : '') + (medal ? ' medal' + medal : '') + (Progress.isFinal(i) ? ' final' : '') + (i === Progress.current() && !Progress.isDone(i) ? ' now' : '');
       if (open) b.innerHTML = `<span>${Progress.number(i)}</span>`;
       if (open) b.title = LEVELS[i].name;
       else if (Progress.sectionOf(i) === 'bonus') b.title = 'Нужны пропуск главы и кристаллы';

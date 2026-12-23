@@ -248,7 +248,7 @@ html, body {
 }
 #btnBackToMenu {
   position: absolute;
-  left: 370px;
+  left: 246px;
   top: 646px;
   width: 220px;
   height: 58px;
@@ -914,11 +914,6 @@ body.edBusy #editorScreen .edBtn, body.edBusy #edExit { pointer-events: none; op
 .edBar .hint { font: normal 11px "Trebuchet MS", Verdana, sans-serif; color: #d8c090; white-space: nowrap; }
 .edSec > .edFold.dropTo { outline: 2px dashed #ffcf4a; border-radius: 4px; }
 
-#overlayVolume { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 6px 0 14px; }
-#overlayVolume[hidden] { display: none; }
-#overlayVolume .plankBtn { width: 46px; height: 40px; font-size: 24px; padding: 0; }
-#volRange { width: 260px; accent-color: #ffcf4a; height: 22px; cursor: pointer; }
-#volValue { min-width: 56px; text-align: left; font: 900 18px "Trebuchet MS", Verdana, sans-serif; color: #ffe08a; text-shadow: -1px -1px 0 #2a1404, 1px -1px 0 #2a1404, -1px 1px 0 #2a1404, 1px 1px 0 #2a1404; }
 .edInfoRow2 .edMode { flex: 0 1 auto; min-width: 90px; }
 .edInfoRow2 #edSaved { flex: none; }
 .edInfoRow2 #edVerify { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -941,8 +936,6 @@ body.edBusy #editorScreen .edBtn, body.edBusy #edExit { pointer-events: none; op
 .edChBtns { display: flex; justify-content: flex-end; gap: 6px; margin-top: 4px; }
 .edBar .edField.q { min-width: 180px; } .edBar .hint { overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
 
-.bigMessage.help { width: 780px; padding: 24px 40px 34px; }
-#overlayHelp[hidden] { display: none; }
 .helpGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 10px 0 14px; }
 .hCard { background: rgba(255,244,214,0.92); border: 2px solid #5a3410; border-radius: 8px; padding: 8px 8px 9px;
   box-shadow: inset 0 2px 6px rgba(120,70,20,0.35), 0 3px 0 rgba(0,0,0,.35); display: flex; flex-direction: column; align-items: center; gap: 6px; }
@@ -999,8 +992,6 @@ body.edBusy #editorScreen .edBtn, body.edBusy #edExit { pointer-events: none; op
 .personBtn .nm { margin: 14px 0 10px; font-size: 25px; white-space: nowrap; }
 .personBtn .lv { color: #ffe08a; }
 .personBtn .plus { border: 3px dashed rgba(42,20,4,.75); font-size: 92px; line-height: 122px; color: #6a3a14; text-shadow: none; }
-.personBtn .gold { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 22px; }
-.personBtn .gold i { width: 33px; height: 44px; background: var(--medal3) center / 100% 100% no-repeat; }
 .person .change { margin-top: 16px; width: 176px; height: 44px; font-size: 15px; background-image: var(--plank2); }
 
 #heroBox { display: flex; justify-content: center; gap: 34px; margin-top: 26px; }
@@ -1017,15 +1008,6 @@ body.edBusy #editorScreen .edBtn, body.edBusy #edExit { pointer-events: none; op
 [data-pick="eyes"] .pick, [data-pick="mood"] .pick, [data-pick="coat"] .pick { width: 62px; height: 62px; }
 .pick:hover { filter: brightness(1.1); }
 .pick.on { border-color: #ffd040; box-shadow: 0 0 0 3px #a85a08, 0 5px 0 rgba(0,0,0,.4); }
-
-#menuPlayer, #menuHall { position: absolute; top: 14px; height: 66px; padding: 0 16px 4px 14px; display: flex; align-items: center; gap: 10px; background-image: var(--plank2); text-transform: none; letter-spacing: 0; text-align: left; z-index: 2; }
-#menuPlayer[hidden], #menuHall[hidden] { display: none; }
-#menuPlayer { left: 14px; max-width: 236px; }
-#menuHall { right: 14px; }
-#menuPlayer canvas, #menuHall canvas { flex: none; width: 44px; height: 44px; border-radius: 7px; border: 2px solid #2a1404; }
-#menuHall canvas.bare { border: none; }
-#menuPlayer b, #menuHall b { display: block; font: 900 17px/1.15 "Arial Black", Arial, sans-serif; white-space: nowrap; }
-#menuPlayer i, #menuHall i { display: block; font: bold 12.5px/1.15 "Trebuchet MS", Verdana, sans-serif; color: #ffe08a; -webkit-text-stroke: 0; text-shadow: 0 1px 0 #2a1404, 1px 0 0 #2a1404, -1px 0 0 #2a1404, 0 -1px 0 #2a1404; margin-top: 3px; }
 
 #hallInfo { text-align: center; margin-top: 8px; font: 900 19px "Arial Black", Arial, sans-serif; color: #ffe9b8; text-shadow: 0 2px 0 #000; }
 #hallGrid { display: grid; grid-template-columns: repeat(3, 292px); grid-auto-rows: 112px; gap: 12px 14px; justify-content: center; margin-top: 16px; }
@@ -1049,12 +1031,77 @@ body.edBusy #editorScreen .edBtn, body.edBusy #edExit { pointer-events: none; op
 #toast i { display: block; margin-top: 4px; font: bold 12.5px/1.15 "Trebuchet MS", Verdana, sans-serif; white-space: nowrap; }
 #toastClose { position: absolute; right: 10px; top: 9px; width: 28px; height: 28px; padding: 0; border: 2px solid #2a1404; border-radius: 7px; background: #c4401c; color: #fff3d0; font: 900 14px/1 Arial, sans-serif; cursor: pointer; }
 #toastClose:hover { filter: brightness(1.2); }
-#menuPlayer { max-width: 246px; }
-#menuPlayer span { min-width: 0; }
-#menuPlayer i { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 1px 0; }
-#toast b { font-size: 14.5px; }
 .personBtn.empty { justify-content: center; padding-top: 0; padding-bottom: 20px; }
 #hallPrev, #hallNext { min-width: 0; width: 96px; font-size: 32px; line-height: 40px; }
 #heroDelete { position: absolute; left: 34px; bottom: 5px; min-width: 0; width: 150px; height: 42px !important; padding: 0 0 4px !important; font-size: 15px !important; }
 #panel #btnUndo { white-space: nowrap; font-size: 13px; letter-spacing: 0; padding-left: 4px; padding-right: 4px; }
-.personBtn .go { font-size: 13px; line-height: 1.2; margin: -4px 0 3px; color: #ffd9a0; }
+
+#btnPlay { position: absolute; left: 490px; top: 642px; width: 224px; height: 64px; font-size: 25px; filter: brightness(1.2) saturate(1.15); }
+.lvl.now { outline: 3px solid #ffd040; outline-offset: 2px; border-radius: 7px; }
+
+#playersList { margin-top: 34px; }
+.personBtn { height: 446px; padding-top: 30px; }
+.personBtn .nm { margin: 22px 0 0; line-height: 1; }
+.personBtn .go { margin-top: 30px; font-size: 13px; line-height: 1; color: #ffd9a0; }
+.personBtn .ch { margin-top: 13px; line-height: 1; white-space: nowrap; }
+.personBtn .lv { margin-top: 10px; line-height: 1; }
+.personBtn .gold { margin-top: 26px; gap: 12px; line-height: 1; }
+.personBtn .nm + .ch { margin-top: 30px; }
+.personBtn.empty .nm { margin-top: 24px; }
+.person .change { margin-top: 18px; width: 216px; height: 44px; padding: 0 0 4px; font-size: 13.5px; letter-spacing: 0; white-space: nowrap; }
+#heroDelete { width: 196px; font-size: 13.5px !important; letter-spacing: 0; white-space: nowrap; }
+
+#hallInfo { margin-top: 6px; }
+#hallGrid { grid-template-columns: repeat(3, 300px); grid-auto-rows: 118px; gap: 12px 12px; margin-top: 14px; }
+.ach { gap: 14px; padding: 0 10px 0 13px; }
+.ach canvas { width: 88px; height: 88px; box-sizing: border-box; }
+.ach > span { flex: 1; min-width: 0; height: 88px; display: flex; flex-direction: column; }
+.ach b { font-size: 13.5px; line-height: 14px; margin-top: -1px; white-space: nowrap; letter-spacing: -0.2px; }
+.ach i { margin-top: 7px; font-size: 13px; line-height: 16px; }
+.ach small { margin-top: auto; display: flex; justify-content: space-between; line-height: 11px; font-size: 12px; }
+.ach small u { text-decoration: none; }
+.ach small em { font-style: normal; }
+canvas.r1, canvas.r2, canvas.r3, canvas.r4 { border-width: 5px !important; box-shadow: 0 0 0 2px #2a1404, inset 0 0 0 1px #2a1404; }
+canvas.r1 { border-color: #c0713a #8a4a20 #7a3f18 #d58a50 !important; }
+canvas.r2 { border-color: #f2f6fa #a9b6c2 #8d9aa8 #dde5ec !important; }
+canvas.r3 { border-color: #ffe27a #eaa810 #c98a00 #ffd040 !important; }
+canvas.r4 { border-color: #d8fbff #5cd0f4 #35aee0 #a4f0ff !important; }
+
+#toast { transition: opacity .2s; }
+#toast.bye { opacity: 0; transition: opacity 1.6s; }
+#toast > div { height: 66px; }
+#toast canvas { box-sizing: border-box; }
+#toast small { margin: 0; line-height: 15px; }
+#toast b { font-size: 14px; line-height: 14px; margin-top: 10px; }
+#toast i { margin-top: 8px; line-height: 14px; }
+
+#setTabs { display: flex; justify-content: center; gap: 18px; margin-top: 22px; }
+#setTabs .plankBtn { width: 200px; height: 52px; padding: 0 0 5px; font-size: 18px; filter: brightness(.62); }
+#setTabs .plankBtn:hover { filter: brightness(.85); }
+#setTabs .plankBtn.on { filter: brightness(1.15); color: #ffd040; }
+.setPage { position: absolute; left: 90px; right: 90px; top: 176px; bottom: 96px; }
+.setPage[hidden] { display: none; }
+#volRow { display: flex; align-items: center; justify-content: center; gap: 24px; margin-top: 90px; }
+#volRow .plankBtn { width: 64px; height: 56px; padding: 0 0 5px; font-size: 30px; background-image: var(--plankSq); }
+#volRange { width: 380px; height: 26px; accent-color: #ffcf4a; cursor: pointer; }
+#volValue { margin-top: 26px; text-align: center; font: 900 34px "Arial Black", Arial, sans-serif; color: #ffe08a; text-shadow: 0 3px 0 #1a0e05; }
+#volMute, #keysReset { display: block; margin: 34px auto 0; height: 52px; padding: 0 30px 5px; font-size: 16px; background-image: var(--plank2); }
+#setKeys { display: grid; grid-template-columns: 330px 420px; grid-template-rows: repeat(6, 54px); grid-auto-flow: column; gap: 12px 30px; }
+.keyRow { display: flex; align-items: center; gap: 10px; padding: 0 12px 0 16px; border: 2px solid #5a3410; border-radius: 9px; background: rgba(255,244,214,.94); box-shadow: inset 0 2px 6px rgba(120,70,20,.35), 0 3px 0 rgba(0,0,0,.4); color: #2a1404; font: bold 17px "Trebuchet MS", Verdana, sans-serif; }
+.keyRow:nth-child(4) { margin-bottom: 0; }
+.keyRow:nth-child(5) { grid-column: 2; grid-row: 1; }
+.keyRow span { flex: 1; white-space: nowrap; }
+.keyRow kbd { width: 34px; height: 32px; line-height: 27px; background: #e2cfa0; font-size: 16px; }
+.keyBtn { min-width: 92px; height: 38px; padding: 0 12px 2px; border: 2px solid #2a1404; border-bottom-width: 5px; border-radius: 7px; background: #fff8e4; color: #2a1404; font: 900 15px "Arial Black", Arial, sans-serif; cursor: pointer; white-space: nowrap; }
+.keyBtn:hover { background: #ffe9a8; }
+.keyBtn.wait { background: #ffc83a; }
+#panel kbd { width: auto; min-width: 24px; padding: 0 4px; }
+#keysReset { margin-top: 26px; }
+#setHelp { width: 780px; }
+#toast { width: 356px; padding-right: 58px; }
+#toastClose { right: 20px; top: 16px; }
+.personBtn .gold { display: flex; align-items: center; font-size: 22px; }
+.personBtn .gold i { width: 33px; height: 44px; background: var(--medal3) center / 100% 100% no-repeat; }
+.keyRow:nth-child(n+5) { grid-column: 2; }
+#keysReset { position: absolute; left: 0; top: 296px; width: 330px; margin: 0; }
+.levelLabel { letter-spacing: 0; }
