@@ -1117,50 +1117,58 @@
     for (const [x, y, a, l] of [[38, 300, 0.5, 46], [242, 302, -0.3, 46], [80, 324, -0.12, 40]]) { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.roundRect(-l / 2, -5, l, 10, 3); sh(g, '#8a94a4', 3); g.restore(); }
     lia(g, 138, 316, 1.18, { mood: 'wow', left: [-66, -96, -0.5], right: [66, -96, 0.5] }, SOOTL); say(g, w, 138, 316, 1.18, 214, 58, 1, 'Ой, божечки!', 21);
   }
-  function x2(g, w, h) {
-    jungle(g, w, h, 226, 5); chomp(g, 306, 250, 0.6, { happy: true, d: -1 }); chomp(g, 40, 268, 0.72);
-    chomp(g, 240, 322, 1.25, { open: true, d: -1 }); lia(g, 102, 318, 1.3, { look: [0.9, 0.1], left: [-58, -34, 2.4], right: [52, -62, 1.2] });
-    g.save(); g.translate(184, 226); g.rotate(0.2); g.beginPath(); g.rect(-15, -15, 30, 30); sh(g, '#d8964e', 3); g.beginPath(); g.moveTo(-14, -14); g.lineTo(14, 14); g.moveTo(14, -14); g.lineTo(-14, 14); g.strokeStyle = '#7a4418'; g.lineWidth = 4; g.stroke(); g.beginPath(); g.rect(-15, -15, 30, 30); sh(g, null, 3); g.restore();
-    say(g, w, 92, 318, 1.3, 176, 58, 1, 'Кушай, кушай!', 20);
+  function vine(g, x0, y0, x1, y1, b = 0) {
+    const at = (t) => [(1 - t) ** 2 * x0 + 2 * t * (1 - t) * ((x0 + x1) / 2 + b) + t * t * x1, y0 + (y1 - y0) * t];
+    for (const [q, c] of [[12, K], [6, '#6ab83a']]) { g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo((x0 + x1) / 2 + b, (y0 + y1) / 2, x1, y1); g.strokeStyle = c; g.lineWidth = q; g.lineCap = 'round'; g.stroke(); }
+    const m = Math.max(3, Math.round(Math.hypot(x1 - x0, y1 - y0) / 34)); for (let i = 1; i < m; i++) { const [x, y] = at(i / m); lock(g, x, y, i % 2 ? 2 : -2, 22, 8, 4, i % 2 ? '#8ad84a' : '#5ab03a', 2.8); }
   }
+  function x2(g, w, h) {
+    jungle(g, w, h, 230, 12); chomp(g, 300, 240, 0.5, { happy: true }); lia(g, 90, 318, 1.24, { look: [0.9, 0], left: [-58, -34, 2.4], right: [56, -44, 1.3] }); hero(g, 262, 320, 1.16, { helmet: true, look: [-0.9, 0], left: [-54, -44, -1.2], right: [54, -34, -2.4] });
+    chomp(g, 176, 324, 0.92, { pot: true, happy: true }); say(g, w, 78, 318, 1.24, 196, 58, 1, 'Он не кусается!', 20); heart(g, 212, 192, 1.1); heart(g, 146, 196, 0.8);
+  }
+  const bitten = (c) => { c.save(); c.translate(24, -8); c.rotate(0.35); hat(c, 0, 0, 0.72, 0); c.restore(); };
   function x3(g, w, h) {
     jungle(g, w, h, 232, 9); hero(g, 78, 318, 1.14, { mood: 'wow', look: [0.9, 0], left: [-56, -100, -0.5], right: [54, -104, 0.5] });
-    chomp(g, 212, 322, 1.36, { d: -1, open: true, food: (c) => { c.save(); c.translate(24, -8); c.rotate(0.35); hat(c, 0, 0, 0.72, 0); c.restore(); } });
-    boom(g, 'ХРУМ!', 146, 66, 46, -0.1);
+    chomp(g, 212, 324, 1.26, { d: -1, open: true, pot: true, food: bitten }); boom(g, 'ХРУМ!', 146, 62, 46, -0.1);
   }
   function x4(g, w, h) {
-    jungle(g, w, h, 232, 6); chomp(g, 250, 318, 1.55, { open: true, a: 0.12 }); chomp(g, 62, 288, 0.9, { happy: true });
+    jungle(g, w, h, 232, 6); chomp(g, 238, 322, 1.34, { open: true, pot: true, a: 0.12 }); chomp(g, 62, 288, 0.8, { happy: true });
     lia(g, 404, 316, 1.14, { look: [0.6, -0.4], left: [-58, -34, 2.4], right: [58, -100, 0.5] });
-    g.save(); g.setLineDash([3, 17]); g.lineCap = 'round'; for (const [q, c] of [[12, K], [6, '#ffffff']]) { g.beginPath(); g.moveTo(312, 176); g.quadraticCurveTo(500, 36, 672, 116); g.strokeStyle = c; g.lineWidth = q; g.stroke(); } g.restore();
+    g.save(); g.setLineDash([3, 17]); g.lineCap = 'round'; for (const [q, c] of [[12, K], [6, '#ffffff']]) { g.beginPath(); g.moveTo(312, 158); g.quadraticCurveTo(500, 26, 672, 116); g.strokeStyle = c; g.lineWidth = q; g.stroke(); } g.restore();
     hero(g, 566, 318, 1.32, { mood: 'wow', look: [0.7, -0.8], step: 0.8, left: [-60, -34, 2.4], right: [66, -122, 0.5] });
     parrot(g, 756, 322, 1.6, -1, { up: true }); g.save(); g.translate(746, 188); g.rotate(-0.12); hat(g, 0, 0, 1.12, 0); g.restore();
     for (const [a, b, c, d] of [[694, 150, 678, 134], [746, 134, 746, 114], [798, 150, 814, 134]]) { g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.strokeStyle = K; g.lineWidth = 9; g.lineCap = 'round'; g.stroke(); g.strokeStyle = '#fff6b0'; g.lineWidth = 4.4; g.stroke(); }
-    boom(g, 'ТЬФУ!', 172, 72, 52, -0.1);
+    boom(g, 'ТЬФУ!', 122, 72, 48, -0.1);
   }
+  function leafTop(g, w) { for (let x = -14, i = 0; x < w + 40; x += 42, i++) { const u = -8 + (i * 7) % 11; puff(g, x, u, 30, K); puff(g, x, u, 27, i % 2 ? '#1a5c30' : '#22703a'); } }
   function y1(g, w, h) {
-    jungle(g, w, h, 230, 12); lia(g, 90, 318, 1.24, { look: [0.9, 0], left: [-58, -34, 2.4], right: [56, -44, 1.3] }); hero(g, 262, 320, 1.16, { helmet: true, look: [-0.9, 0], left: [-54, -44, -1.2], right: [54, -34, -2.4] });
-    chomp(g, 176, 324, 0.92, { pot: true, happy: true }); say(g, w, 78, 318, 1.24, 196, 58, 1, 'Он не кусается!', 20); heart(g, 212, 192, 1.1); heart(g, 146, 196, 0.8);
+    rock(g, w, h, 330); mount(g, 262, 330, 0.62);
+    P(g, [[-10, 256], [90, 250], [190, 254], [262, 250], [270, 262], [250, 290], [258, 340], [-10, 340]]); sh(g, lin(g, 0, 250, 0, 340, '#7a5a3a', '#4a3020'), 3.6); P(g, [[-10, 256], [90, 250], [190, 254], [262, 250], [272, 262], [262, 274], [238, 268], [214, 280], [186, 270], [150, 282], [116, 270], [80, 282], [44, 272], [-10, 280]]); sh(g, lin(g, 0, 250, 0, 282, '#8ad050', '#4a9a34'), 3.4);
+    vine(g, 300, -10, 292, 350, 16); leafTop(g, w); lia(g, 66, 262, 1.06, { look: [0.9, 0.3], left: [-52, -34, 2.4], right: [62, -84, 1.1] }); hero(g, 198, 262, 1, { helmet: true, look: [0.9, 0.5], left: [-50, -34, 2.4], right: [92, -78, 1.1] });
+    chomp(g, 132, 278, 0.56, { pot: true, happy: true }); say(g, w, 66, 262, 1.06, 166, 54, 1, 'Тут короче!', 20);
   }
   function y2(g, w, h) {
-    rock(g, w, h, 232); mount(g, 190, 236, 0.62); wick(g, [[-10, 300], [70, 276], [110, 256], [170, 246], [216, 222], [184, 186], [206, 150], [194, 90]], 11);
-    hero(g, 104, 340, 1.2, { helmet: true, mood: 'wow', look: [0.8, -0.6], left: [-58, -34, 2.4], right: [68, -104, 0.6] }); say(g, w, 104, 340, 1.2, 128, 54, -1, 'Шнур!', 24);
-    for (const [x, y, q] of [[-4, 330, 44], [4, 262, 30], [286, 336, 44], [288, 276, 26]]) { puff(g, x, y, q, K); puff(g, x, y, q - 3.4, '#2a7a38'); }
+    rock(g, w, h, 420); mount(g, 150, 356, 0.72); vine(g, 196, -10, 172, 350, -20); leafTop(g, w);
+    g.save(); g.translate(118, 262); g.rotate(0.2); hero(g, 0, 0, 1.12, { helmet: true, shadow: false, look: [0.4, 0.6], left: [-46, -30, 2.4], right: [48, -118, 0.4] }); chomp(g, -34, 24, 0.62, { pot: true, open: true, shadow: false }); g.restore();
+    g.lineCap = 'round'; for (const [x, a, b] of [[36, 96, 60], [70, 84, 44], [232, 150, 50], [252, 176, 34]]) for (const [q, c] of [[9, K], [4, '#ffffff']]) { g.beginPath(); g.moveTo(x, a + (x < 100 ? 24 : 0)); g.lineTo(x, a + b + (x < 100 ? 24 : 0)); g.strokeStyle = c; g.lineWidth = q; g.stroke(); }
+    boom(g, 'И-И-ИХ!', 141, 66, 42, -0.1);
   }
   function y3(g, w, h) {
-    rock(g, w, h, 214); pool(g, 206, 290, 74, 30);
+    rock(g, w, h, 214); vine(g, 240, -10, 216, 236, 10); pool(g, 206, 290, 74, 30);
     for (const [a, b, r] of [[196, 254, 7], [226, 246, 5], [176, 240, 5], [210, 228, 4]]) { E(g, a, b, r); sh(g, '#ff8a2a', 2.8); }
-    g.save(); g.lineCap = 'round'; g.setLineDash([3, 15]); for (const [q, c] of [[11, K], [5, '#ffffff']]) { g.beginPath(); g.moveTo(200, 276); g.quadraticCurveTo(208, 190, 150, 184); g.strokeStyle = c; g.lineWidth = q; g.stroke(); } g.restore();
+    g.save(); g.lineCap = 'round'; g.setLineDash([3, 15]); for (const [q, c] of [[11, K], [5, '#ffffff']]) { g.beginPath(); g.moveTo(190, 280); g.quadraticCurveTo(196, 196, 150, 190); g.strokeStyle = c; g.lineWidth = q; g.stroke(); } g.restore();
     g.save(); g.translate(92, 252); g.rotate(-0.24); hero(g, 0, 0, 1.12, { helmet: true, shadow: false, mood: 'wow', look: [0.6, 0.6], left: [-62, -96, -0.5], right: [62, -96, 0.5] }); g.restore();
     for (const [x, y, r] of [[128, 262, 9], [142, 246, 6], [66, 270, 7]]) puff(g, x, y, r, 'rgba(90,80,90,0.85)'); E(g, 88, 306, 42, 8); g.fillStyle = 'rgba(0,0,0,0.3)'; g.fill();
-    boom(g, 'АЙ!', 202, 78, 58, -0.1);
+    chomp(g, 34, 330, 0.5, { pot: true, open: true }); boom(g, 'АЙ!', 118, 70, 58, -0.1);
   }
   function y4(g, w, h) {
-    rock(g, w, h, 250); for (const [x, y, r] of [[500, 20, 44], [590, 2, 56], [700, 12, 48], [410, 4, 40]]) puff(g, x, y, r, 'rgba(50,30,50,0.75)');
-    mount(g, 590, 258, 0.92); pool(g, 806, 300, 88, 20);
-    wick(g, [[330, 346], [420, 320], [520, 312], [560, 290], [500, 254], [560, 220], [520, 170], [566, 130], [560, 44]], 13);
-    cage(g, 412, 242, 0.36, Sprites.FRIENDS[1]); cage(g, 474, 206, 0.36, Sprites.FRIENDS[3]); cage(g, 746, 216, 0.34, Sprites.FRIENDS[4]);
-    hero(g, 128, 318, 1.42, { helmet: true, mood: 'angry', look: [0.9, -0.4], left: [-60, -34, 2.4], right: [66, -60, 1.2] }); chomp(g, 274, 324, 1.12, { pot: true, open: true });
-    say(g, w, 128, 318, 1.42, 214, 62, 1, 'Держись!', 27);
+    rock(g, w, h, 250); for (const [x, y, r] of [[600, 20, 44], [690, 2, 56], [800, 12, 48], [510, 4, 40]]) puff(g, x, y, r, 'rgba(50,30,50,0.75)');
+    mount(g, 672, 258, 0.92); pool(g, 826, 304, 76, 18);
+    wick(g, [[412, 346], [500, 320], [600, 312], [640, 290], [580, 254], [640, 220], [600, 170], [646, 130], [642, 44]], 13);
+    cage(g, 780, 250, 0.44, Sprites.FRIENDS[4]); cage(g, 556, 214, 0.44, Sprites.FRIENDS[3]); cage(g, 494, 266, 0.5, Sprites.FRIENDS[1]);
+    for (const [x, y, r] of [[52, 226, 12], [38, 204, 9], [30, 184, 6]]) puff(g, x, y, r, 'rgba(120,110,120,0.8)');
+    hero(g, 128, 318, 1.42, { helmet: true, look: [0.9, -0.3], step: 0.8, left: [-60, -34, 2.4], right: [66, -112, 0.6] }); chomp(g, 292, 324, 1.08, { pot: true, open: true });
+    say(g, w, 494, 252, 0.5, 170, 62, -1, 'Мы тут!', 25); say(g, w, 116, 318, 1.42, 136, 60, 1, 'Иду!', 27);
   }
   const TOK = [
     [[18, 18, 276, 334, u1], [306, 18, 336, 334, u2], [654, 18, 288, 334, u3], [18, 364, 924, 338, u4]],
@@ -1231,5 +1239,5 @@
       else if (code === 'Escape') this.close();
     }
   }
-  window.Komiks = { art: { sh, P, E, lin, rad, lock, mix, puff, ship, harbor, plant, pylon, wires, bolt, ray, tufts, keg, hat, hero, palm, cat, parrot }, hat, ComicView, has: (k) => !!BOOKS[k], shots: (k) => (BOOKS[k] || []).flat().length, PAGES, KAR, TUR, TOK, POR, OST, VUL, NEXT: { tur: 'tok', tok: 'por', por: 'ost', ost: 'vul' }, ZAPAS, page, villain, villainSheet };
+  window.Komiks = { art: { sh, P, E, lin, rad, lock, mix, puff, ship, harbor, plant, pylon, wires, bolt, ray, tufts, keg, hat, hero, palm, cat, parrot, chomp, vine, jungle, beach, rock, mount, pool, cell, shipDeck, leafTop }, hat, ComicView, has: (k) => !!BOOKS[k], shots: (k) => (BOOKS[k] || []).flat().length, PAGES, KAR, TUR, TOK, POR, OST, VUL, NEXT: { tur: 'tok', tok: 'por', por: 'ost', ost: 'vul' }, ZAPAS, page, villain, villainSheet };
 })();
