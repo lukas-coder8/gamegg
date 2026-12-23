@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><title>Макет: профили и достижения</title>
+<link rel="stylesheet" href="../src/style.css">
+<style>
+html, body { height: auto; overflow: auto; background: #120a05; }
+.shot { position: relative; width: 960px; height: 720px; margin: 24px auto; overflow: hidden; background: var(--darkwood); color: #fff3d0; font-family: "Arial Black", Arial, sans-serif; border-radius: 4px; }
+.shot h1 { margin: 0; text-align: center; font: 900 44px "Arial Black", Arial, sans-serif; color: #ffd040; text-transform: uppercase; -webkit-text-stroke: 1px #2a1404; paint-order: stroke fill; text-shadow: -3px -3px 0 #2a1404, 3px -3px 0 #2a1404, -3px 3px 0 #2a1404, 3px 3px 0 #2a1404, 0 6px 0 rgba(0,0,0,.45); }
+.txt { text-shadow: -1px -1px 0 #2a1404, 1px -1px 0 #2a1404, -1px 1px 0 #2a1404, 1px 1px 0 #2a1404, 0 3px 0 rgba(0,0,0,.4); }
+.people { display: flex; justify-content: center; gap: 34px; margin-top: 62px; }
+.person { width: 236px; height: 348px; background: var(--plankBig) center / 100% 100% no-repeat; display: flex; flex-direction: column; align-items: center; padding-top: 34px; box-sizing: border-box; }
+.person.on { filter: brightness(1.12); transform: scale(1.05); }
+.face { width: 132px; height: 132px; border-radius: 12px; border: 3px solid #2a1404; box-shadow: inset 0 0 0 3px rgba(255,220,150,.35); background: #8fcc5a; }
+.person .nm { margin-top: 18px; font-size: 27px; }
+.person .st { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 18px; }
+.person .add { font-size: 92px; line-height: 126px; width: 132px; text-align: center; border: 3px dashed rgba(42,20,4,.7); border-radius: 12px; height: 132px; box-sizing: border-box; color: #6a3a14; }
+.paper { background: rgba(255,244,214,.93); border: 2px solid #5a3410; border-radius: 9px; box-shadow: inset 0 2px 6px rgba(120,70,20,.35), 0 3px 0 rgba(0,0,0,.4); color: #2a1404; }
+.grid { display: grid; grid-template-columns: repeat(3, 278px); gap: 16px 20px; justify-content: center; margin-top: 26px; }
+.ach { height: 98px; display: flex; align-items: center; gap: 14px; padding: 0 14px; box-sizing: border-box; }
+.ach canvas { flex: none; border-radius: 9px; border: 2px solid #2a1404; }
+.ach b { display: block; font: 900 16px "Arial Black", Arial; line-height: 1.15; }
+.ach i { display: block; margin-top: 7px; font: bold 13px "Trebuchet MS", Verdana; color: #8a4a10; }
+.ach.no { background: rgba(60,34,14,.75); border-color: #1a0e05; color: #9a7850; }
+.ach.no canvas { filter: grayscale(1) brightness(.4); }
+.ach.no i { color: #7a5a38; }
+.foot { position: absolute; left: 0; right: 0; bottom: 26px; display: flex; justify-content: center; gap: 24px; }
+.foot .plankBtn { height: 54px; min-width: 210px; padding: 0 26px 5px; font-size: 19px; background-image: var(--plank2); }
+.tabs { display: flex; justify-content: center; gap: 14px; margin-top: 20px; font-size: 19px; }
+.toast { position: absolute; right: 18px; bottom: 18px; width: 372px; height: 112px; background: var(--plankBig) center / 100% 100% no-repeat; display: flex; align-items: center; gap: 18px; padding: 0 26px; box-sizing: border-box; filter: drop-shadow(0 8px 12px rgba(0,0,0,.6)) brightness(1.1); }
+.toast canvas { flex: none; border-radius: 9px; border: 2px solid #2a1404; }
+.toast small { display: block; font: 900 13px "Arial Black", Arial; color: #ffd040; margin-bottom: 6px; }
+.toast b { font: 900 21px "Arial Black", Arial; line-height: 1.1; }
+</style></head><body>
+<div class="shot" id="s1"><h1 style="margin-top:58px">Кто играет?</h1><div class="people" id="people"></div></div>
+<div class="shot" id="s2"><canvas id="lv" style="position:absolute;left:0;top:0"></canvas><div class="toast" id="toast"></div></div>
+<div class="shot" id="s3"><h1 style="margin-top:28px">Зал славы</h1><div class="tabs txt"><span>Мама</span><span style="color:#ffd040">7 из 24</span></div><div class="grid" id="grid"></div><div class="foot"><button class="plankBtn">← В меню</button></div></div>
+<script src="../src/js/sprites.js"></script><script src="../src/js/ui.js"></script><script src="../src/js/game.js"></script><script src="../src/js/terrain.js"></script><script src="../src/levels/levels.js"></script>
+<script>
+UI.installTextures && UI.installTextures();
+const T = Terrain, S = T.S;
+const pic = (map, ch, px, x = 1, y = 1, ground) => { const cv = T.canvas(map[0].length * S, map.length * S); T.render(cv, map, { chapter: ch, ground: ground || map.map((r) => r.replace(/./g, ch === 2 ? ':' : '.')) }); const o = T.canvas(px, px), g = o.getContext('2d'); g.imageSmoothingQuality = 'high'; const k = 1.35; g.drawImage(cv, (x + .5 - k / 2) * S, (y + .5 - k / 2) * S, k * S, k * S, 0, 0, px, px); return o; };
+const extra = (px, ch, draw) => { const o = pic(['...', '...', '...'], ch, px); const g = o.getContext('2d'); g.save(); g.scale(px / 48.6, px / 48.6); g.translate(6.3, 6.3); draw(g); g.restore(); return o; };
+const medal = (px, k) => { const o = pic(['...', '...', '...'], 0, px); UI.drawMedal(o.getContext('2d'), px / 2, px * .62, px * .24, k); return o; };
+const hero = (px, col, bg, opt = {}) => { const o = T.canvas(px, px), g = o.getContext('2d'); g.fillStyle = bg; g.fillRect(0, 0, px, px); g.scale(px / 44, px / 44); Sprites.drawFurball(g, 22, 40, col, opt); return o; };
+const IC = (px) => ({
+  friend: hero(px, Sprites.FRIENDS[1], '#8fcc5a', { armsUp: true, cheer: true }), log: pic(['WWW', 'WBW', 'WWW'], 0, px), branch: pic(['WWW', '.K.', 'WWW'], 0, px), arrow: pic(['...', '.>.', '...'], 0, px), dam: pic(['WWW', '.DW', 'WWW'], 0, px), barrel: pic(['...', '.b.', '...'], 1, px), cart: extra(px, 1, (g) => T.drawCart(g, 0, 0, 0, 0)), mirror: extra(px, 2, (g) => T.drawMirror(g, 0, 0, 'И')), guard: extra(px, 2, (g) => T.drawGuard(g, 0, 0, false, 1)), potion: extra(px, 2, (g) => T.drawPotion(g, 0, 0, 1)), coin: pic(['...', '.$.', '...'], 0, px), gold: medal(px, 3), gem: pic(['...', '.o.', '...'], 0, px), boom: pic(['...', '.d.', '...'], 0, px), eye: extra(px, 2, (g) => T.drawEye(g, 0, 0, true)) });
+const P = document.getElementById('people');
+const person = (name, col, bg, on, m, a) => { const d = document.createElement('div'); d.className = 'person' + (on ? ' on' : ''); const f = hero(132, col, bg, { helmet: true }); f.className = 'face'; d.append(f); d.insertAdjacentHTML('beforeend', `<div class="nm txt">${name}</div><div class="st txt"></div>`); const st = d.querySelector('.st'); const c = T.canvas(30, 40); UI.drawMedal(c.getContext('2d'), 15, 26, 11, 3); st.append(c, m); const e = IC(30).gem; e.style.cssText = 'border-radius:6px;margin-left:12px'; st.append(e, a); P.append(d); };
+person('Мама', Sprites.HERO, '#8fcc5a', true, '12', '31'); person('Ася', Sprites.FRIENDS[2] || Sprites.HERO, '#e8bf80', false, '40', '96');
+P.insertAdjacentHTML('beforeend', '<div class="person"><div class="add">+</div><div class="nm txt">Новый</div></div>');
+const A = [['friend', 'Первый бабах', '23 декабря'], ['log', 'Бобёр', '23 декабря'], ['branch', 'Легче пёрышка', '23 декабря'], ['arrow', 'С ветерком', '24 декабря'], ['dam', 'Сантехник', '24 декабря'], ['coin', 'Нашла тайник', '24 декабря'], ['gold', 'Золотые руки', '25 декабря'], ['barrel', 'Пороховая душа', 'взорви цепочку бочек'], ['cart', 'Машинист', 'запусти вагонетку'], ['mirror', '? ? ?', 'секрет'], ['guard', '? ? ?', 'секрет'], ['potion', '? ? ?', 'секрет']];
+const ic = IC(66); A.forEach(([k, n, t], i) => { const d = document.createElement('div'); d.className = 'ach paper' + (i > 6 ? ' no' : ''); d.append(ic[k]); d.insertAdjacentHTML('beforeend', `<span><b>${n}</b><i>${t}</i></span>`); document.getElementById('grid').append(d); });
+const im = new Image(); im.onload = () => { const c = document.getElementById('lv'); c.width = 960; c.height = 720; c.getContext('2d').drawImage(im, 0, 0, 960, 720); document.body.dataset.ok = 1; }; im.onerror = () => { document.body.dataset.ok = 1; }; im.src = 'primery/uroven-dlya-maketa.png';
+const t = document.getElementById('toast'); t.append(IC(72).log); t.insertAdjacentHTML('beforeend', '<span class="txt"><small>Достижение!</small><b>Бобёр</b></span>');
+</script></body></html>
