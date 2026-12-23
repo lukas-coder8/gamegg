@@ -41,13 +41,13 @@ struct Sim{ const Lv&L; vector<char> t; vector<Obj> o; int hero; bool lost=false
   bool occ(int c)const{return objAt(c)>=0||hero==c;}
   static int turn(char m,int d){return m=='I'?(d==3?0:d==0?3:d==2?1:2):(d==3?1:d==1?3:d==2?0:2);}
   int ray(pair<int,int> sp,bool shut,bool lit,vector<int>*cells)const{static const int ROT[4]={1,2,0,3};int c=sp.first,d=sp.second==4?ROT[tm&3]:sp.second;for(int k=0;k<200;k++){c+=DD[d];char q=t[c];if(q=='&')return c;if(q=='g'){if(cells)wake=true;return -1;}
-      if(q=='D'){if(!occ(c)&&(shut||!lit))return -1;}else if(!(walk(c)||q=='S'||q=='w'||q=='n'))return -1;
+      if(q=='D'){if(!occ(c)&&(shut||!lit))return -1;}else if(!(walk(c)||q=='S'||q=='w'||q=='n'||q=='k'))return -1;
       if(cells)cells->push_back(c);int j=objAt(c);if(j>=0&&j<1000){char y=o[j].t;if(y=='I'||y=='J')d=turn(y,d);else if(y!='d')return -1;}}return -1;}
   bool eyesLit()const{if(L.eyes.empty())return false;set<int>h;for(auto&p:L.spots){int e=ray(p,true,false,nullptr);if(e>=0)h.insert(e);}return h.size()==L.eyes.size();}
   vector<int> beams()const{vector<int>v;if(L.spots.empty())return v;bool l=eyesLit();wake=false;for(auto&p:L.spots)ray(p,false,l,&v);return v;}
-  bool caught()const{for(int c:beams())if(c==hero)return true;return wake||(t[hero]=='n'&&!pressed('N'));}
+  bool caught()const{for(int c:beams())if(c==hero)return true;return wake||(t[hero]=='n'&&!pressed('N'))||(t[hero]=='k'&&!pressed('K'));}
   bool dopen(int c)const{if(t[c]=='D')return occ(c)||eyesLit();return pressed(t[c]=='U'?'P':'Q')||(getenv("NOPROP")?false:objAt(c)>=0)||hero==c;}
-  bool walk(int c)const{char k=t[c];if(k=='U'||k=='V'||k=='D')return dopen(c);if(k=='n')return pressed('N');return k=='.'||k=='N'||k=='R'||k=='P'||k=='Q'||k=='_'||k=='X';}
+  bool walk(int c)const{char k=t[c];if(k=='U'||k=='V'||k=='D')return dopen(c);if(k=='n')return pressed('N');if(k=='k')return pressed('K');return k=='.'||k=='N'||k=='K'||k=='R'||k=='P'||k=='Q'||k=='_'||k=='X';}
   bool stand(int c)const{return walk(c)||t[c]=='S';}
   bool canPush(char ty,int c)const{if(objAt(c)>=0)return false;if(ty=='m')return t[c]=='R';return walk(c)||t[c]=='S';}
   struct Boom{double tm;char t;short c;int ord;}; vector<Boom> fz;
@@ -101,18 +101,18 @@ Res solve(const Lv&L,int cap,bool wantDead=false,string ban=""){
   vector<Node> N;unordered_set<u64> seen,seen2;unsigned all=(1u<<L.nf)-1;
   const int TT=L.TT; vector<int> prev(W*H*TT),q;vector<u8> vis(W*H*TT);
   vector<u8> ok(W*H*TT),lit(W*H*TT);bool gl[4];u64 rh=0;
-  auto reach=[&](Sim&S,int h){fill(vis.begin(),vis.end(),0);int t0=S.tm;bool pr=S.pressed('P'),pb=S.pressed('Q'),pn=S.pressed('N');
+  auto reach=[&](Sim&S,int h){fill(vis.begin(),vis.end(),0);int t0=S.tm;bool pr=S.pressed('P'),pb=S.pressed('Q'),pn=S.pressed('N'),pk=S.pressed('K');
     for(int p=0;p<TT;p++){S.tm=p;bool lt=!L.eyes.empty()&&S.eyesLit();u8*O=&ok[p*W*H];u8*Z=&lit[p*W*H];memset(Z,0,W*H);
-      for(int i=0;i<W*H;i++){char k=S.t[i];O[i]=(k=='.'||k=='N'||k=='R'||k=='P'||k=='Q'||k=='_'||k=='X'||(k=='U'&&pr)||(k=='V'&&pb)||(k=='n'&&pn)||(k=='D'&&lt))?1:k=='S'?2:0;}
+      for(int i=0;i<W*H;i++){char k=S.t[i];O[i]=(k=='.'||k=='N'||k=='K'||(k=='k'&&pk)||k=='R'||k=='P'||k=='Q'||k=='_'||k=='X'||(k=='U'&&pr)||(k=='V'&&pb)||(k=='n'&&pn)||(k=='D'&&lt))?1:k=='S'?2:0;}
       for(int c:S.beams())Z[c]=1;gl[p]=S.wake;for(auto&o:S.o)if(o.t!='x')O[o.c]=0;for(short z:S.singles)O[z]=0;}
     S.tm=t0;q.clear();q.push_back(h*TT+t0);vis[h*TT+t0]=1;prev[h*TT+t0]=-1;int mn=h*TT+t0;rh=0;
     for(size_t i=0;i<q.size();i++){int e=q[i],c=e/TT,p=e%TT,np=(p+1)%TT;u64 z=e*0x9e3779b97f4a7c15ULL;z^=z>>31;rh+=z*0xbf58476d1ce4e5b9ULL;if(gl[np])continue;for(int d=0;d<4;d++){int n=c+DD[d];u8 o=ok[p*W*H+n];if(!o||lit[np*W*H+n]||vis[n*TT+np])continue;if(o==2&&S.t[c]=='S')continue;int ne=n*TT+np;vis[ne]=1;prev[ne]=e*4+d;q.push_back(ne);if(ne<mn)mn=ne;}}
     return TT==1?(u64)mn:(rh|(1ULL<<63));};
-  const int NW=(W*H+63)/64; typedef array<u64,8> BB; BB mW{},mU{},mV{},mD{},mN{};
+  const int NW=(W*H+63)/64; typedef array<u64,8> BB; BB mW{},mU{},mV{},mD{},mN{},mK{};
   auto setb=[&](BB&b,int c){b[c>>6]|=1ULL<<(c&63);};auto clr=[&](BB&b,int c){b[c>>6]&=~(1ULL<<(c&63));};
-  for(int i=0;i<W*H;i++){char k=L.t[i];if(k=='.'||k=='N'||k=='R'||k=='P'||k=='Q'||k=='_'||k=='X'||k=='S')setb(mW,i);if(k=='U')setb(mU,i);if(k=='V')setb(mV,i);if(k=='D')setb(mD,i);if(k=='n')setb(mN,i);}
+  for(int i=0;i<W*H;i++){char k=L.t[i];if(k=='k')setb(mK,i);if(k=='.'||k=='N'||k=='K'||k=='R'||k=='P'||k=='Q'||k=='_'||k=='X'||k=='S')setb(mW,i);if(k=='U')setb(mU,i);if(k=='V')setb(mV,i);if(k=='D')setb(mD,i);if(k=='n')setb(mN,i);}
   auto freach=[&](Sim&S,int h)->u64{int t0=S.tm;BB w=mW;auto orr=[&](const BB&b){for(int i=0;i<NW;i++)w[i]|=b[i];};
-    if(S.pressed('P'))orr(mU);if(S.pressed('Q'))orr(mV);if(S.pressed('N'))orr(mN);
+    if(S.pressed('P'))orr(mU);if(S.pressed('Q'))orr(mV);if(S.pressed('N'))orr(mN);if(S.pressed('K'))orr(mK);
     for(auto&p:S.chg0)if(p>=0)setb(w,p);else clr(w,-p-1);
     for(auto&o:S.o)if(o.t!='x')clr(w,o.c);for(short z:S.singles)clr(w,z);
     BB ok_[4],lt_[4],Rr[4]={};bool g_[4];
@@ -125,8 +125,8 @@ Res solve(const Lv&L,int cap,bool wantDead=false,string ban=""){
       idle=ch?0:idle+1;if(TT>1&&!ch){bool a2=false;for(int k=0;k<TT;k++)for(int i=0;i<NW;i++)a2|=fr[k][i]!=0;if(!a2)break;if(idle>=TT)idle=0;}}
     u64 hh=1469598103934665603ULL;for(int p=0;p<TT;p++)for(int i=0;i<NW;i++){hh^=Rr[p][i]+0x9e3779b97f4a7c15ULL+(hh<<6)+(hh>>2);hh*=0xbf58476d1ce4e5b9ULL;hh^=hh>>31;}return hh;};
   map<char,vector<u8>> live;
-  for(char ty:string("dcb")){ vector<u8> v(W*H,0);vector<int> qq; auto fl=[&](int c){char k=L.t[c];return k=='.'||k=='N'||k=='R'||k=='P'||k=='Q'||k=='X'||k=='U'||k=='V'||k=='G'||k=='%'||k=='#'||k=='A'||k=='D'||k=='n'||k=='e';};
-    for(int c=W+1;c<W*H-W-1;c++){ if(!fl(c))continue; bool u=L.t[c]=='U'||L.t[c]=='V'||L.t[c]=='D'||((ty=='c')&&!L.spots.empty()); if(ty=='c')u|=L.t[c]=='P'||L.t[c]=='Q'||L.t[c]=='N';
+  for(char ty:string("dcb")){ vector<u8> v(W*H,0);vector<int> qq; auto fl=[&](int c){char k=L.t[c];return k=='.'||k=='N'||k=='K'||k=='k'||k=='R'||k=='P'||k=='Q'||k=='X'||k=='U'||k=='V'||k=='G'||k=='%'||k=='#'||k=='A'||k=='D'||k=='n'||k=='e';};
+    for(int c=W+1;c<W*H-W-1;c++){ if(!fl(c))continue; bool u=L.t[c]=='U'||L.t[c]=='V'||L.t[c]=='D'||((ty=='c')&&!L.spots.empty()); if(ty=='c')u|=L.t[c]=='P'||L.t[c]=='Q'||L.t[c]=='N'||L.t[c]=='K';
       if(ty=='d')for(int d=0;d<4;d++){char k=L.t[c+DD[d]];if(k=='G'||k=='A'||k=='1'||k=='O')u=true;for(auto&o:L.o)if(o.t=='b')u|=false;}
       if(ty=='b')for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){char k=L.t[c+y*W+x];if(k=='G'||k=='A'||k=='1'||k=='%'||k=='q'||k=='O')u=true;}
       if(ty=='d'){for(int d=0;d<4;d++)if(L.t[c+DD[d]]=='%')u=true;for(auto&o:L.o)if(o.t=='m'&&0)u=true;}

@@ -205,9 +205,9 @@
     return { map: m, ground: g };
   }
 
-  const BIOMES = ['Луг', 'Карьер', 'Ночная тюрьма', 'Вулкан'];
+  const BIOMES = ['Луг', 'Карьер', 'Ночная тюрьма', 'Вулкан', 'Электростанция'];
   function biomeIndex(look) {
-    if (typeof look === 'number') return Math.max(0, Math.min(3, look));
+    if (typeof look === 'number') return Math.max(0, Math.min(4, look));
     const b = BIOMES.indexOf(look);
     if (b >= 0) return b;
     const list = ((globalThis.window && globalThis.window.CHAPTERS) || globalThis.CHAPTERS || []).filter((c) => !c.dev);

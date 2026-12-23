@@ -82,11 +82,17 @@
       hedge: ['#140c0a', '#3a2a26', '#2c201c', '#4e3a34', '#6a4e44', 'rgba(255,120,60,0.30)'],
       brick: ['#6a3a2e', '#844a3a', '#40201a', '#d09070'], stone: ['#4e4646', '#6e6464', '#2e2828'],
       item: 'rgba(255,90,30,0.10)', light: 'rgba(255,110,40,0.16)' },
+    { path: ['#b4b0a2', '#c4c0b2', '#9c988a', '#6e6a5e', '#dedacb'],
+      grass: ['#8f9a72', '#828d66', '#9ea982', '#6a7452', '#b4be98', '#4c5638'],
+      water: ['#2c74a4', '#24608a', 'rgba(150,215,255,0.65)'], bank: ['#4a4e54', '#7c8288'],
+      hedge: ['#16222c', '#3e5a6c', '#2c4252', '#54768a', '#7c9eb0', 'rgba(210,240,255,0.32)'],
+      brick: ['#b4663a', '#cc8050', '#7c3e1e', '#e8c69a'], stone: ['#82868c', '#a8adb4', '#50545a'],
+      item: null, light: 'rgba(200,230,255,0.10)' },
   ];
   let PAL = PALETTES[0];
   function chapterIndex(name) {
     if (window.Game && window.Game.biomeIndex) return window.Game.biomeIndex(name);
-    if (typeof name === 'number') return Math.max(0, Math.min(3, name));
+    if (typeof name === 'number') return Math.max(0, Math.min(4, name));
     const list = (window.CHAPTERS || []).filter((c) => !c.dev);
     const i = list.findIndex((c) => c.name === name);
     return i < 0 ? 0 : Math.min(3, i);
@@ -234,6 +240,7 @@
 
     if (chapterIndex(opts.chapter || 0) === 1) drawAgaveBeds(g, at, w, h);
     else if (chapterIndex(opts.chapter || 0) === 2) drawStrawBeds(g, at, w, h);
+    else if (chapterIndex(opts.chapter || 0) === 4) drawCableBeds(g, at, w, h);
     else drawFlowerBeds(g, at, w, h);
     drawScreeHeaps(g, at, w, h);
 
@@ -263,7 +270,7 @@
     // 4. Предметы на клетках
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const c = at(x, y), px = x * S, py = y * S;
-      if (c === 'Y') ([drawBush, drawCactus, drawPrisonJunk][chapterIndex(opts.chapter || 0)] || drawBush)(g, px, py, hash(x, y));
+      if (c === 'Y') ([drawBush, drawCactus, drawPrisonJunk, drawBush, drawPowerJunk][chapterIndex(opts.chapter || 0)] || drawBush)(g, px, py, hash(x, y));
       // клумбы рисуются отдельно, общим пятном (см. drawFlowerBeds)
       else if (c === 'f') drawFence(g, px, py, at, x, y, fenceToDoor(at, x, y) ? 'metal' : fenceKind(opts.chapter || 0));
       else if (c === 'j' || c === 't') drawWoodGate(g, px, py, at, x, y, c === 't');
@@ -1614,6 +1621,69 @@
     g.restore();
   }
 
+  function drawPowerJunk(g, px, py, seed) {
+    const cx = px + S / 2, base = py + S - 5, K = '#1a1c20';
+    const box = (x, y, w, h, c, r = 2) => {
+      g.fillStyle = K; g.beginPath(); g.roundRect(x - 1.6, y - 1.6, w + 3.2, h + 3.2, r + 1.4); g.fill();
+      g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill();
+    };
+    g.save();
+    shadow(g, cx + 2, base + 1, 15);
+    if (seed % 3 === 0) {
+      box(cx - 12, base - 23, 24, 23, '#6f8a5a');
+      g.fillStyle = '#87a470'; g.fillRect(cx - 12, base - 23, 24, 4);
+      g.fillStyle = '#4c6340'; for (let k = 0; k < 4; k++) g.fillRect(cx - 9 + k * 5, base - 5, 3, 5);
+      for (const k of [-6, 0, 6]) {
+        g.fillStyle = K; g.fillRect(cx + k - 2.6, base - 31, 5.2, 9);
+        g.fillStyle = '#d8dce0'; g.fillRect(cx + k - 1.4, base - 30, 2.8, 7);
+        g.fillStyle = '#9aa2aa'; g.fillRect(cx + k - 1.4, base - 27.5, 2.8, 1.2);
+      }
+      g.fillStyle = K; g.beginPath(); g.moveTo(cx, base - 18.5); g.lineTo(cx + 7, base - 7); g.lineTo(cx - 7, base - 7); g.closePath(); g.fill();
+      g.fillStyle = '#ffd23a'; g.beginPath(); g.moveTo(cx, base - 16); g.lineTo(cx + 4.8, base - 8.4); g.lineTo(cx - 4.8, base - 8.4); g.closePath(); g.fill();
+      g.fillStyle = K; g.beginPath(); g.moveTo(cx + 1, base - 14); g.lineTo(cx - 1.8, base - 11); g.lineTo(cx, base - 11); g.lineTo(cx - 1, base - 8.8); g.lineTo(cx + 1.9, base - 11.8); g.lineTo(cx + 0.2, base - 11.8); g.closePath(); g.fill();
+    } else if (seed % 3 === 1) {
+      const c = ['#d86a2c', '#2f8a86', '#c8a428'][(seed >> 3) % 3];
+      for (const y of [base - 4, base - 21]) { blob(g, cx, y, 14, 6, K); blob(g, cx, y, 12.2, 4.6, '#a8743c'); }
+      g.fillStyle = K; g.fillRect(cx - 10.6, base - 20, 21.2, 16);
+      g.fillStyle = c; g.fillRect(cx - 9, base - 19, 18, 15);
+      g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 1.1;
+      for (let k = 0; k < 5; k++) { g.beginPath(); g.moveTo(cx - 9, base - 16 + k * 3); g.quadraticCurveTo(cx, base - 13.6 + k * 3, cx + 9, base - 16 + k * 3); g.stroke(); }
+      g.fillStyle = 'rgba(255,255,255,0.25)'; g.fillRect(cx - 7, base - 18, 3, 13);
+      blob(g, cx, base - 21, 14, 6, K); blob(g, cx, base - 21.6, 12.2, 4.6, '#c8925a'); blob(g, cx, base - 21.6, 3.4, 1.6, K);
+    } else {
+      box(cx - 11, base - 27, 22, 27, '#8a939c');
+      g.fillStyle = '#a8b1ba'; g.fillRect(cx - 11, base - 27, 22, 4);
+      box(cx - 7.5, base - 20, 15, 7, '#22303a', 1);
+      g.fillStyle = '#7ce08a'; g.fillRect(cx - 6, base - 18, 5, 3);
+      for (const [k, c] of [[-5, '#e04434'], [0, '#ffd23a'], [5, '#4ac86a']]) { blob(g, cx + k, base - 7, 2.7, 2.7, K); blob(g, cx + k, base - 7, 1.7, 1.7, c); }
+    }
+    g.restore();
+  }
+  function drawCableBeds(g, at, w, h) {
+    const bed = (x, y) => at(x, y) === '*';
+    const COL = ['#d86a2c', '#2f8a86', '#c8a428', '#a83c34'];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (!bed(x, y)) continue;
+      const cx = x * S + S / 2, cy = y * S + S / 2 + 2, sag = (hash(x, y) % 9) - 4, c = COL[hash(x >> 1, y >> 1) % 4];
+      blob(g, cx + 2, cy + 4, 16, 11, 'rgba(0,0,0,0.28)');
+      g.lineCap = 'round';
+      const path = () => {
+        g.beginPath();
+        for (let k = 0; k <= 46; k++) {
+          const a = k * 0.44 + (hash(x, y) % 7), q = 4.5 + (k / 46) * 9;
+          const X = cx + Math.cos(a) * q * 1.1, Y = cy + Math.sin(a) * q * 0.82;
+          if (k) g.lineTo(X, Y); else g.moveTo(X, Y);
+        }
+        if (bed(x + 1, y)) g.lineTo(cx + S * 0.7, cy + sag);
+        else if (bed(x, y + 1)) g.lineTo(cx + 4, cy + S * 0.7);
+        else g.lineTo(cx + 14, cy + 11);
+      };
+      path(); g.strokeStyle = '#1a1c20'; g.lineWidth = 5.4; g.stroke();
+      path(); g.strokeStyle = c; g.lineWidth = 3; g.stroke();
+      path(); g.strokeStyle = 'rgba(255,255,255,0.28)'; g.lineWidth = 0.9; g.stroke();
+      if (!bed(x + 1, y)) { g.fillStyle = '#1a1c20'; g.fillRect(cx + 10.5, cy + 7.5, 8, 7); g.fillStyle = '#d8dce0'; g.fillRect(cx + 12, cy + 9, 5, 4); }
+    }
+  }
   function drawStrawBeds(g, at, w, h) {
     const mask = canvas(w * S, h * S);
     const m = mask.getContext('2d');
@@ -2914,7 +2984,7 @@
   }
 
 
-  const FENCE_KINDS = ['wood', 'planks', 'metal', 'metal'];
+  const FENCE_KINDS = ['wood', 'planks', 'metal', 'metal', 'metal'];
   function fenceKind(ch) { return FENCE_KINDS[chapterIndex(ch)]; }
 
   window.Terrain = { drawPotion, drawMirror, drawEye, drawGuard, drawCracks, drawMetal, drawLever, drawNugget, drawFossil, drawRelic, S, OUT, sp, render, PALETTES, palette, chapterIndex, drawBrick, drawStone, drawRubble, rnd, drawHatch, drawRope, drawPrisonWall, drawStick, drawRemote, drawDoor, MARK, drawLantern, drawLamppost, drawSpot, drawSand, drawRails, drawScree, drawBoulder, drawBasalt, drawChunk, drawCart, drawBarrel, drawLily, drawReeds, drawPool, drawCurrent, currentFrom, drawDam, drawDry, seeded, hash, canvas, addNoise, tint, blob, shadow,

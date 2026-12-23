@@ -1058,6 +1058,11 @@
       CHAPTERS.splice(0, CHAPTERS.length, ...b.chapters);
       LEVELS.splice(0, LEVELS.length, ...b.levels);
     }
+    if (!Progress.dev) {
+      const later = CHAPTERS.filter((c) => c.soon).map((c) => c.name);
+      CHAPTERS.splice(0, CHAPTERS.length, ...CHAPTERS.filter((c) => !c.soon));
+      LEVELS.splice(0, LEVELS.length, ...LEVELS.filter((l) => !later.includes(l.chapter)));
+    }
     return LevelStore.init();
   }).then(() => {
     editor = new Editor({ ask, play: startTest, exit: () => showScreen('menu') });

@@ -36,6 +36,7 @@ function parse(text) {
     if (Number.isInteger(c.menu) && c.menu >= 0) o.menu = c.menu;
     if (typeof c.look === 'string' && c.look) o.look = c.look;
     if (typeof c.skip === 'string' && c.skip) o.skip = c.skip;
+    if (c.soon) o.soon = true;
     return o;
   });
   const format = Number(box.window.LEVELS_FORMAT) || 1;
@@ -89,6 +90,7 @@ function format(levels, chapters) {
     if (Number.isInteger(c.menu) && c.menu >= 0) line += `, menu: ${c.menu}`;
     if (c.look) line += `, look: ${q(c.look)}`;
     if (c.skip) line += `, skip: ${q(c.skip)}`;
+    if (c.soon) line += `, soon: true`;
     return line + ' },';
   });
   const lvs = sorted.map((lv) => `  {\n${fields(lv, '    ', '      ', '    ', false).join(',\n')},\n  },`);

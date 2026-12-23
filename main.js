@@ -222,7 +222,7 @@ async function addChapter(op) {
   return { ok: true, local: true, chapters: file.chapters, list: readList('levels'), pending: await pendingLevels() };
 }
 
-const BIOMES = ['Луг', 'Карьер', 'Ночная тюрьма', 'Вулкан'];
+const BIOMES = ['Луг', 'Карьер', 'Ночная тюрьма', 'Вулкан', 'Электростанция'];
 
 async function editChapters(list) {
   if (!Array.isArray(list)) return { ok: false, error: 'неверный запрос' };
