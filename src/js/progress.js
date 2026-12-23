@@ -386,10 +386,17 @@
     const seq = campaign();
     if (!seq.length) return null;
     const free = seq.filter((i) => isUnlocked(i) && !isDone(i));
-    const same = Object.keys(data.skip).length ? free.find((i) => chapterKey(chapterOf(i)) === data.at) : null;
+    const same = DEV_ALL_OPEN || Object.keys(data.skip).length ? free.find((i) => chapterKey(chapterOf(i)) === data.at) : null;
     if (same != null) return same;
     if (free.length) return free[0];
     return seq[seq.length - 1];
+  }
+
+  function lastChapter() {
+    const ch = CHAPTERS.findIndex((c, i) => !c.dev && chapterKey(i) === data.at);
+    if (ch >= 0) return ch;
+    const cur = current();
+    return cur == null ? 0 : chapterOf(cur);
   }
 
   function campaignChapters() {
@@ -437,6 +444,7 @@
     summary,
     golds,
     setKeys,
+    flush: () => toDisk(true),
     save,
     triesOf: (i) => data.tries[keyOf(i)] || 0,
     isDone,
@@ -450,6 +458,7 @@
     hintReady,
     markDone,
     current,
+    lastChapter,
     chapterOf,
     reachedChapter,
     medalFor,

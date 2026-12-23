@@ -434,7 +434,7 @@
           const tile = Game.tileAt(state, x, y);
           const px = ox + x * T;
           const py = oy + y * T;
-          if (tile === 'void') g.drawImage((state.classic ? sp.void : sp.voidBy[Terrain.chapterIndex(state.chapter)])[hash(x, y) % 4], px, py);
+          if (tile === 'void') g.drawImage((state.classic ? sp.void : sp.voidBy[Math.min(3, Terrain.chapterIndex(state.chapter))])[hash(x, y) % 4], px, py);
           else if (!state.classic) continue; // поле нового вида рисуется целиком ниже
           else if (tile === 'stone') g.drawImage(sp.stone[hash(x, y) % 2], px, py);
           else if (tile === 'brick') g.drawImage(sp.brick, px, py);

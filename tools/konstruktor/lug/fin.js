@@ -17,5 +17,6 @@ function fin(c){const b=best(c.f),Hh=b.map.length,W=b.map[0].length;const g=b.ma
  let gg=c.ng;const it=pick.map((p,i)=>[p[0],p[1],i%2&&gg>0?(gg--,'o'):'$']);
  for(;;){const t=g.map(r=>r.map(()=>'.'));for(const[x,y,q]of it)t[y][x]=q;const L={...l,top:t.map(r=>r.join(''))};const r=exec(L,K,true);if(r.left.length){for(const i of r.left)it.splice(it.findIndex(q=>q[0]===i.x&&q[1]===i.y),1);console.log(' убрала',r.left.length);continue}
   const js=Game.joinTop(L.map,L.top);const O={...L,map:js.map,status:'verified',solution:pad(r.out)};if(js.top)O.top=js.top;else delete O.top;const w=Replay.run(O,O.solution),ws=Replay.run(O,pad(short));const st=Game.createState(O);console.log(c.name,w.won,ws.won,w.lostBy||'',w.freed+'/'+w.total,'мон',st.coinsTotal,'кр',st.gemsTotal,'ходов',r.out.length,short.length);return O}}
-const out=[{f:'r1',id:'lug-58',name:'Лента через реку',seed:3,nc:4,ng:2},{f:'r2',id:'lug-59',name:'Два течения',seed:5,nc:4,ng:3},{f:'r3',id:'lug-60',name:'Ящик у плотины',seed:8,nc:4,ng:3},{f:'r4',id:'lug-61',name:'Последний сук',seed:2,nc:5,ng:3}].map(fin);
-fs.writeFileSync('lug.json',JSON.stringify(out));
+module.exports={fin,keys,exec,items};
+if(require.main===module){const out=[{f:'r1',id:'lug-58',name:'Лента через реку',seed:3,nc:4,ng:2},{f:'r2',id:'lug-59',name:'Два течения',seed:5,nc:4,ng:3},{f:'r3',id:'lug-60',name:'Ящик у плотины',seed:8,nc:4,ng:3},{f:'r4',id:'lug-61',name:'Последний сук',seed:2,nc:5,ng:3}].map(fin);
+fs.writeFileSync('lug.json',JSON.stringify(out));}

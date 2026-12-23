@@ -14,10 +14,15 @@ contextBridge.exposeInMainWorld('GameApp', {
     keep: (name, text) => ipcRenderer.send('saves:keep', name, text),
   },
   // → { mode, updated?, offline?, needApp?, chapters?, levels? }
-  boot: (onStatus) => {
-    const h = (_e, text) => onStatus && onStatus(text);
-    ipcRenderer.on('app:status', h);
-    return ipcRenderer.invoke('app:boot').finally(() => ipcRenderer.removeListener('app:status', h));
+  boot: () => ipcRenderer.invoke('app:boot'),
+  update: {
+    check: () => ipcRenderer.invoke('update:check'),
+    run: (onPercent) => {
+      const h = (_e, p) => onPercent(p);
+      ipcRenderer.on('update:percent', h);
+      return ipcRenderer.invoke('update:run').finally(() => ipcRenderer.removeListener('update:percent', h));
+    },
+    restart: () => ipcRenderer.invoke('update:restart'),
   },
 });
 

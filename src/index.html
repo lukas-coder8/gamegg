@@ -249,7 +249,7 @@
 
     <section id="settingsScreen" class="screen wood" hidden>
       <h1>Настройки</h1>
-      <div id="setTabs"><button class="plankBtn" data-tab="sound">Звук</button><button class="plankBtn" data-tab="keys">Клавиши</button><button class="plankBtn" data-tab="help">Помощь</button></div>
+      <div id="setTabs"><button class="plankBtn" data-tab="sound">Звук</button><button class="plankBtn" data-tab="keys">Клавиши</button><button class="plankBtn" data-tab="help">Помощь</button><button class="plankBtn" data-tab="update" hidden>Обновление</button></div>
       <div class="setPage" data-page="sound">
         <div id="volRow">
           <button id="volDown" class="plankBtn" type="button">−</button>
@@ -263,6 +263,7 @@
         <div id="setKeys"></div>
         <button id="keysReset" class="plankBtn">Вернуть как было</button>
       </div>
+      <div class="setPage" data-page="update" hidden><div id="updText"></div><button id="updBtn" class="plankBtn">Проверить ещё раз</button></div>
       <div class="setPage" data-page="help" hidden><div id="setHelp"></div></div>
       <div class="footRow"><button id="setBack" class="plankBtn">← В меню</button></div>
     </section>
@@ -279,6 +280,7 @@
         <div id="overlayTitle">Ура!</div>
         <canvas id="overlayMedal" width="90" height="110" hidden></canvas>
         <div id="overlayText"></div>
+        <div id="overlayBar" hidden><i></i></div>
         <input id="overlayCode" class="edField" type="text" maxlength="24" spellcheck="false" autocomplete="off" hidden>
         <div class="overlayButtons">
           <button id="overlayBtn" class="plankBtn">Дальше</button>
@@ -303,6 +305,7 @@
   <script src="js/ach.js"></script>
   <script src="js/players.js"></script>
   <script src="js/settings.js"></script>
+  <script src="js/update.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/render.js"></script>
   <script src="js/menu.js"></script>

@@ -222,7 +222,7 @@ async function addChapter(op) {
   return { ok: true, local: true, chapters: file.chapters, list: readList('levels'), pending: await pendingLevels() };
 }
 
-const BIOMES = ['Луг', 'Карьер', 'Ночная тюрьма', 'Вулкан'];
+const BIOMES = ['Луг', 'Карьер', 'Ночная тюрьма', 'Вулкан', 'Электростанция'];
 
 async function editChapters(list) {
   if (!Array.isArray(list)) return { ok: false, error: 'неверный запрос' };
@@ -355,51 +355,64 @@ function usable(text) {
 
 const later = (a, b) => (a && (!b || Date.parse(a.date) > Date.parse(b.date)) ? a : null);
 
-function updateApp(status) {
-  if (!app.isPackaged) return Promise.resolve(false);
-  let autoUpdater;
+let updater = null;
+let updateReady = null;
+
+function getUpdater() {
+  if (updater || DEV || !app.isPackaged) return updater;
   try {
-    ({ autoUpdater } = require('electron-updater'));
+    ({ autoUpdater: updater } = require('electron-updater'));
+    updater.autoDownload = false;
+    updater.autoInstallOnAppQuit = true;
+    updater.on('error', (e) => console.warn('Обновление игры:', e && e.message));
   } catch (e) {
-    return Promise.resolve(false);
+    updater = null;
   }
-  autoUpdater.autoDownload = false;
-  autoUpdater.autoInstallOnAppQuit = true;
-  return new Promise((resolve) => {
-    let done = false;
-    const finish = (v) => {
-      if (done) return;
-      done = true;
-      clearTimeout(timer);
-      resolve(v);
-    };
-    const timer = setTimeout(() => finish(false), 5000);
-    autoUpdater.once('update-not-available', () => finish(false));
-    autoUpdater.once('error', (e) => {
-      console.warn('Обновление игры пропущено:', e && e.message);
-      finish(false);
-    });
-    autoUpdater.once('update-available', (info) => {
-      clearTimeout(timer);
-      status('Скачиваем новую версию ' + info.version);
-      autoUpdater.on('download-progress', (p) => status(`Скачиваем новую версию ${info.version}: ${Math.round(p.percent)}%`));
-      autoUpdater.once('update-downloaded', () => {
-        status('Устанавливаем новую версию');
-        setTimeout(() => autoUpdater.quitAndInstall(true, true), 600);
-        done = true;
-        resolve(true);
-      });
-      autoUpdater.downloadUpdate().catch((e) => {
-        console.warn('Не скачалось обновление игры:', e && e.message);
-        finish(false);
-      });
-    });
-    autoUpdater.checkForUpdates().catch(() => finish(false));
-  });
+  return updater;
 }
 
-async function bootPlayer(status) {
-  if (await updateApp(status)) return { mode: 'player', restarting: true };
+async function checkUpdate() {
+  const u = getUpdater();
+  if (!u) return { can: false, found: false };
+  try {
+    const r = await Promise.race([u.checkForUpdates(), new Promise((_, no) => setTimeout(() => no(new Error('долго нет ответа')), 15000))]);
+    const info = r && r.updateInfo;
+    const found = !!info && (r.isUpdateAvailable != null ? r.isUpdateAvailable : info.version !== app.getVersion());
+    return { can: true, found, online: true };
+  } catch (e) {
+    console.warn('Обновление игры не проверилось:', e && e.message);
+    return { can: true, found: false, online: false };
+  }
+}
+
+function runUpdate(onPercent) {
+  const u = getUpdater();
+  if (!u) return Promise.resolve({ ok: false });
+  if (updateReady) return updateReady;
+  updateReady = new Promise((resolve) => {
+    let timer = null;
+    const finish = (ok) => {
+      clearTimeout(timer);
+      u.removeListener('download-progress', step);
+      if (!ok) updateReady = null;
+      resolve({ ok });
+    };
+    const wait = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => finish(false), 60000);
+    };
+    const step = (p) => {
+      wait();
+      onPercent(Math.max(0, Math.min(100, Math.round(p.percent))));
+    };
+    u.on('download-progress', step);
+    wait();
+    u.downloadUpdate().then(() => finish(true), () => finish(false));
+  });
+  return updateReady;
+}
+
+async function bootPlayer() {
   const bundled = bundledVersion() || (await bundledFromGit()) || { sha: '', date: '1970-01-01T00:00:00Z' };
   let cache = readCache();
   const result = { mode: 'player', updated: false, offline: false, needApp: false };
@@ -410,7 +423,6 @@ async function bootPlayer(status) {
     const remote = { sha: top.sha, date: top.commit.committer.date };
     const have = later(cache, bundled) || bundled;
     if (remote.sha !== have.sha && Date.parse(remote.date) > Date.parse(have.date)) {
-      status('Обновляем игру');
       const text = await getText(`https://raw.githubusercontent.com/${REPO}/${remote.sha}/${LEVELS_REL}`, 10000);
       const f = usable(text);
       if (!f) throw new Error('скачанный файл уровней не читается');
@@ -444,9 +456,17 @@ let queue = Promise.resolve();
 ipcMain.on('app:mode', (e) => {
   e.returnValue = { dev: !!DEV, who: DEV ? DEV.who : '' };
 });
-ipcMain.handle('app:boot', (e) => {
+ipcMain.handle('app:boot', () => {
   if (DEV) return { mode: 'dev', who: DEV.who };
-  return bootPlayer((text) => e.sender.send('app:status', text));
+  return bootPlayer();
+});
+ipcMain.handle('update:check', () => checkUpdate());
+ipcMain.handle('update:run', (e) => runUpdate((p) => {
+  if (!e.sender.isDestroyed()) e.sender.send('update:percent', p);
+}));
+ipcMain.handle('update:restart', () => {
+  const u = getUpdater();
+  if (u) setTimeout(() => u.quitAndInstall(true, true), 300);
 });
 
 function devOnly(fn) {
