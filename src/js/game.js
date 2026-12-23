@@ -686,6 +686,14 @@
     const nx = s.hero.x + d.x;
     const ny = s.hero.y + d.y;
 
+    const sleeper = objectAt(s, nx, ny);
+    if (sleeper && sleeper.type === 'guard' && !s.lost) {
+      const res = { moved: false, bump: true, woke: true };
+      saveHistory(s);
+      sleeper.awake = 'touch';
+      lose(s, 'guard', res);
+      return res;
+    }
     if (!heroCanStand(s, nx, ny)) return { moved: false, bump: true };
 
     const obj = objectAt(s, nx, ny);

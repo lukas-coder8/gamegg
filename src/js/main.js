@@ -379,7 +379,7 @@
         cart: 'Фитиля переехала вагонетка. Не стой на рельсах!',
         rock: 'На Фитиля упал камень с осыпи.',
         caught: 'Фитиля поймал прожектор! Прячься за стенами и ящиками.',
-        guard: state.objects.some((o) => o.awake === 'glow') ? 'Ты светишься, и сторож проснулся!' : 'Свет попал на сторожа, и он проснулся!',
+        guard: state.objects.some((o) => o.awake === 'touch') ? 'Фитиль налетел на сторожа и разбудил его!' : state.objects.some((o) => o.awake === 'glow') ? 'Ты светишься, и сторож проснулся!' : 'Свет попал на сторожа, и он проснулся!',
       }[state.lostBy] || 'Фитиль попал в беду.';
       showOverlay('Ещё раз!', why + '\nR — начать заново.', [
         ['Отменить ход', doUndo],
@@ -730,6 +730,10 @@
       renderer.detonated(state);
       updateHud();
       return;
+    }
+    if (res.woke) {
+      rec.add(DIR_LETTER[action], Game.hasLitDynamite(state));
+      updateHud();
     }
     if (res.bump && !res.moved) {
       const d = Game.DIRS[state.hero.dir];

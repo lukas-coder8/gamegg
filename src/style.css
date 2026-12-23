@@ -450,6 +450,9 @@ kbd {
 .overlayButtons { display: flex; gap: 14px; justify-content: center; }
 .overlayButtons .plankBtn {
   min-width: 190px;
+  padding: 0 26px 5px;
+  font-size: 19px;
+  white-space: nowrap;
   height: 56px;
   background-image: var(--plank2);
   filter: brightness(1.1);
