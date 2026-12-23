@@ -944,7 +944,7 @@
       g.globalAlpha = fade;
       if (e.t < 1.25) {
         drawShadow(g, px + T / 2, py + T - 5, 14);
-        if (soot) Sprites.drawFurball(g, px + T / 2 + shake, py + T - 4, { fur: '#4a4644', dark: '#1c1a18', tuft: friend.tuft, coat: 'spiky', mood: 'wow', helm: friend.helm, beard: friend.beard && '#5c5854' });
+        if (soot) Sprites.drawFurball(g, px + T / 2 + shake, py + T - 4, { fur: '#4a4644', dark: '#1c1a18', tuft: friend.tuft, coat: 'spiky', mood: 'wow', helm: friend.helm, beard: friend.beard && '#5c5854', bulbs: friend.bulbs });
         else Sprites.drawFurball(g, px + T / 2, py + T - 4 - jump, friend, { armsUp: true, cheer: true, wave: e.t * 10 });
         for (let i = 0; i < 9; i++) {
           const away = e.t > 0.62, k = away ? (e.t - 0.62) / 0.63 : (e.t * 0.9 + i * 0.37) % 1, a = i / 9 * Math.PI * 2;
