@@ -6,7 +6,7 @@ window.Podarki = (function () {
     tur: { name: 'Перчатки', from: 'от Тёти Розетки' },
     tok: { name: 'Подзорная труба', from: 'от Мигалыча' },
     por: { name: 'Дудка', from: 'от Боцмана Свистуна' },
-    ost: { name: 'Веер', from: 'от Бабули Лианы' },
+    ost: { name: 'Зубастик', from: 'от Бабули Лианы' },
     vul: { name: 'Шапка', from: 'от родных' },
   };
 
@@ -80,8 +80,13 @@ window.Podarki = (function () {
       g.save(); g.translate(20, 74); g.rotate(0.16); g.beginPath(); g.roundRect(0, -9, 66, 17, 7); sh(g, lin(g, 0, -9, 0, 8, '#fff6b0', '#f0b428', '#a86c10'), 5); g.beginPath(); g.arc(74, 8, 20, 0, TAU); sh(g, lin(g, 60, -10, 88, 28, '#fff6b0', '#f0b428', '#a86c10'), 5); g.beginPath(); g.ellipse(66, -8, 8, 4.5, 0, 0, TAU); sh(g, K, 0); g.beginPath(); g.ellipse(67, 2, 5, 8, 0.5, 0, TAU); g.fillStyle = 'rgba(255,255,255,0.85)'; g.fill(); g.restore();
     },
     ost(g) {
-      for (let i = 0; i < 7; i++) { g.save(); g.translate(64, 92); g.rotate((i - 3) * 0.37); g.beginPath(); g.moveTo(0, 4); g.bezierCurveTo(-17, -24, -15, -62, 0, -82); g.bezierCurveTo(15, -62, 17, -24, 0, 4); g.closePath(); sh(g, lin(g, -12, 0, 12, 0, '#a8e05a', i % 2 ? '#4aa83a' : '#62bc42', '#2a7a2e'), 4.6); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -68); g.strokeStyle = 'rgba(20,70,20,0.7)'; g.lineWidth = 2.6; g.stroke(); g.restore(); }
-      g.beginPath(); g.roundRect(57, 86, 14, 36, 6); sh(g, '#a86c34', 4.6); for (const y of [92, 101]) { g.beginPath(); g.moveTo(55, y); g.lineTo(73, y + 3); g.strokeStyle = '#f0d898'; g.lineWidth = 5; g.stroke(); }
+      const pts = (a) => { g.beginPath(); a.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p))); g.closePath(); };
+      for (const k of [-1, 1]) { g.beginPath(); g.moveTo(64, 80); g.quadraticCurveTo(64 + k * 22, 56, 64 + k * 46, 68); g.quadraticCurveTo(64 + k * 26, 86, 64, 80); g.closePath(); sh(g, lin(g, 0, 58, 0, 86, '#8ad84a', '#2f8a34'), 4.4); }
+      g.beginPath(); g.moveTo(64, 84); g.lineTo(64, 60); g.strokeStyle = K; g.lineWidth = 13; g.stroke(); g.strokeStyle = '#4aa83a'; g.lineWidth = 6; g.stroke();
+      pts([[26, 38], [36, 47], [46, 38], [56, 48], [66, 38], [76, 48], [86, 38], [94, 47], [102, 36], [92, 62], [64, 70], [36, 62]]); sh(g, lin(g, 0, 36, 0, 70, '#ff7ac8', '#c42a8a'), 5);
+      pts([[26, 32], [32, 14], [48, 5], [80, 5], [96, 14], [102, 30], [93, 24], [85, 34], [75, 24], [65, 34], [55, 24], [45, 34], [35, 24]]); sh(g, lin(g, 0, 5, 0, 34, '#ff9ad8', '#e03aa0'), 5);
+      for (const x of [51, 77]) { g.beginPath(); g.arc(x, 13, 6, 0, TAU); sh(g, '#ffffff', 3); g.beginPath(); g.arc(x, 14, 2.6, 0, TAU); sh(g, K, 0); }
+      pts([[34, 88], [94, 88], [86, 122], [42, 122]]); sh(g, lin(g, 34, 0, 94, 0, '#f0a060', '#c8662e', '#8a3c16'), 5); g.beginPath(); g.roundRect(28, 78, 72, 14, 5); sh(g, lin(g, 28, 0, 100, 0, '#f8b478', '#d87a3c', '#9a4a1e'), 5);
     },
     vul(g) {
       g.beginPath(); g.moveTo(24, 86); g.bezierCurveTo(20, 26, 108, 26, 104, 86); g.closePath(); sh(g, lin(g, 24, 30, 104, 90, '#ff9ac8', '#ec6aa8', '#a8306a'), 5); g.save(); g.clip(); g.strokeStyle = '#3b86dc'; g.lineWidth = 11; g.beginPath(); for (let x = 16; x < 116; x += 20) { g.lineTo(x, 70); g.lineTo(x + 10, 57); } g.stroke(); g.restore();
