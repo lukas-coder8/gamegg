@@ -435,7 +435,7 @@
         this.map.forEach((r, y) => r.forEach((c, x) => {
           if (c === 'A' || isFriend(c)) colors[`${x},${y}`] = n++;
         }));
-        const friendAt = (x, y) => Sprites.FRIENDS[colors[`${x},${y}`] % Sprites.FRIENDS.length];
+        const friendAt = (x, y) => (this.map[y] && this.map[y][x] >= '7' && this.map[y][x] <= '9' ? Sprites.friendOf(Number(this.map[y][x]) - 1) : Sprites.FRIENDS[colors[`${x},${y}`] % Sprites.FRIENDS.length]);
         const draw = {
           A: (g, px, py, x, y) => Terrain.drawIronCage(g, px, py, friendAt(x, y), x + y),
         };

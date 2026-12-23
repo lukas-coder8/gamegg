@@ -1146,7 +1146,7 @@ window.LEVELS = [
       "HW.****L....L....LWH",
       "HW.WWW**......L.W.WH",
       "HWGW2WW*.L.....WWdWH",
-      "HW2W.G........L...WH",
+      "HW7W.G........L...WH",
       "HTWWWWWWWWWWWWWWWW$H",
       "Hoo$W$W$W$$W$W$W$ooH",
     ],

@@ -295,7 +295,7 @@
               objects.push({ id: nextId++, type: 'cage', kind: 'old', x, y, friend: Number(ch) - 1 });
             } else {
               penCells.push({ x, y });
-              objects.push({ id: nextId++, type: 'cage', kind: 'pen', x, y, friend: friendNo++ });
+              objects.push({ id: nextId++, type: 'cage', kind: 'pen', x, y, friend: Number(ch) >= 7 ? Number(ch) - 1 : friendNo++ });
             }
           } else {
             console.warn(`Неизвестный символ '${ch}' в уровне "${def.name}" (${x}, ${y})`);
