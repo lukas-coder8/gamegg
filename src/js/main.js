@@ -107,7 +107,7 @@
   });
 
   function refreshKeys() {
-    for (const [id, act] of [['tipPlace', 'place'], ['tipGift', 'gift'], ['tipUse', 'use'], ['btnUndo', 'undo'], ['btnRestart', 'restart'], ['btnHint', 'hint']]) $(id).querySelector('kbd').textContent = Keys.label(act);
+    for (const [id, act] of [['tipPlace', 'place'], ['tipGift', 'gift'], ['tipScope', 'gift'], ['tipUse', 'use'], ['btnUndo', 'undo'], ['btnRestart', 'restart'], ['btnHint', 'hint']]) $(id).querySelector('kbd').textContent = Keys.label(act);
   }
   refreshKeys();
 
@@ -231,6 +231,7 @@
   function begin(s) {
     state = s;
     steer(false);
+    scope(false);
     undoLeft = UNDO_MAX;
     platesKey = null;
     wiresKey = null;
@@ -291,7 +292,7 @@
   function refreshTips() {
     const h = state.hero;
     const lit = Game.hasLitDynamite(state);
-    const key = [steering, h.x, h.y, h.dir, state.moves, state.sticks, state.lost, state.left, finished, lit].join();
+    const key = [steering, scoping, h.x, h.y, h.dir, state.moves, state.sticks, state.lost, state.left, finished, lit].join();
     if (key === tipsKey) return;
     tipsKey = key;
     const off = state.lost || state.left || finished;
@@ -306,7 +307,9 @@
     $('tipPlace').lastChild.textContent = put === 'taken' ? 'забрать' : 'положить';
     $('tipGift').hidden = off || !Game.gift(copy()).spat;
     $('tipGift').lastChild.textContent = 'выплюнуть';
-    $('tipUse').hidden = !wheel && !use.detonated && !use.remote && !use.lever;
+    $('tipScope').hidden = off || !$('tipGift').hidden || !Game.hasScope(state);
+    $('tipScope').lastChild.textContent = scoping ? 'убрать трубу' : 'труба';
+    $('tipUse').hidden = scoping || !wheel && !use.detonated && !use.remote && !use.lever;
     $('tipUse').lastChild.textContent = wheel ? (steering ? 'отпустить' : 'штурвал') : use.power ? (use.on ? 'включить' : 'выключить') : use.lever ? 'рычаг' : 'взорвать';
   }
 
@@ -383,7 +386,7 @@
   }
 
   function refreshLight() {
-    $('btnLight').hidden = !(Progress.dev && state && state.dark);
+    $('btnLight').hidden = !(Progress.dev && state && (state.dark || state.fog));
     $('btnLight').style.filter = Renderer.lightsOff ? '' : 'brightness(0.65)';
   }
 
@@ -742,7 +745,8 @@
         restart();
         break;
       case 'Escape':
-        if (steering) steer(false);
+        if (scoping) scope(false);
+        else if (steering) steer(false);
         else if (testLevel) backToEditor();
         else openLevels(Progress.chapterOf(levelIndex));
         break;
@@ -789,6 +793,7 @@
       return;
     }
     const steps = Game.undo(state);
+    renderer.view = null;
     if (steering && !Game.wheelNear(state)) steer(false);
     if (steps) {
       held.length = 0;
@@ -827,6 +832,47 @@
     if (state.lamps.filter((l) => !l.big && l.left > 0).length < litBefore) Sfx.lampOut();
   }
 
+  function onLever(res, letter) {
+    if (res.jammed) {
+      renderer.leverPulled(res.jammed);
+      Sfx.bump();
+      return true;
+    }
+    if (res.lever) {
+      rec.add(letter, Game.hasLitDynamite(state));
+      if (res.power) Sfx.knife(res.on);
+      else Sfx.lampClick();
+      if (res.power && state.tiles.some((r) => r.some((t) => Game.DOOR_COLOR[t] === res.power))) Sfx.gate();
+      if (res.crane) {
+        Sfx.crane();
+        renderer.craned(res.crane);
+      } else if (!res.lamp && !res.power) { Sfx.cart(); award('cart'); }
+      renderer.leverPulled(res.lever);
+      ramSound(res.ev);
+      renderer.spawn(res.ev);
+      updateHud();
+      return true;
+    }
+    return false;
+  }
+
+  const LOOK_LETTER = { up: 'n', down: 's', left: 'w', right: 'e' };
+  let scoping = false;
+  function scope(on) {
+    scoping = on;
+    renderer.scoping = on;
+    renderer.view = null;
+    tipsKey = '';
+  }
+
+  function doLook(dir) {
+    const res = Game.look(state, dir);
+    if (!res) return;
+    renderer.looked(dir, res);
+    Sfx.look();
+    onLever(res, LOOK_LETTER[dir]);
+  }
+
   const TILT_LETTER = { up: '^', down: 'v', left: '<', right: '>' };
   let steering = false;
   function steer(on) {
@@ -850,6 +896,12 @@
   }
 
   function doAct(action) {
+    if (scoping) {
+      if (Game.DIRS[action]) return doLook(action);
+      scope(false);
+      Sfx.scope();
+      if (action === 'gift' || action === 'use') return;
+    }
     if (steering) {
       if (Game.DIRS[action]) return doTilt(action);
       if (action === 'use') {
@@ -888,6 +940,10 @@
       } else if (got.full) {
         renderer.refused(got.full);
         Sfx.bump();
+      } else if (Game.hasScope(state)) {
+        steer(false);
+        scope(true);
+        Sfx.scope();
       }
       return;
     }
@@ -900,26 +956,7 @@
       updateHud();
       return;
     }
-    if (res.jammed) {
-      renderer.leverPulled(res.jammed);
-      Sfx.bump();
-      return;
-    }
-    if (res.lever) {
-      rec.add('r', Game.hasLitDynamite(state));
-      if (res.power) Sfx.knife(res.on);
-      else Sfx.lampClick();
-      if (res.power && state.tiles.some((r) => r.some((t) => Game.DOOR_COLOR[t] === res.power))) Sfx.gate();
-      if (res.crane) {
-        Sfx.crane();
-        renderer.craned(res.crane);
-      } else if (!res.lamp && !res.power) { Sfx.cart(); award('cart'); }
-      renderer.leverPulled(res.lever);
-      ramSound(res.ev);
-      renderer.spawn(res.ev);
-      updateHud();
-      return;
-    }
+    if (onLever(res, 'r')) return;
     if (res.detonated) {
       rec.add('!', Game.hasLitDynamite(state));
       Sfx.detonate();

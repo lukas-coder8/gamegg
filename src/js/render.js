@@ -46,6 +46,8 @@
       this.flights = new Map();
       this.chewed = new Map();
       this.hop = null;
+      this.view = null;
+      this.fogK = null;
       this.sinkStart = null;
       this.hold = new Map();
       this.doors = new Map();
@@ -434,6 +436,110 @@
       return { x: q.x * a, y: q.y * a };
     }
 
+    looked(dir, res) {
+      this.view = { dir, t: this.time, long: res.cells.length };
+      if (!res.mate || !res.lever) return;
+      this.path = this.path || new Map();
+      const steps = res.mate.path.slice(1);
+      if (steps.length) this.path.set(res.mate.id, steps);
+      this.pulls = { id: res.mate.id, t: this.time, x: res.mate.at.x };
+    }
+
+    drawView(g, px, py, state) {
+      const v = this.view;
+      const d = Game.DIRS[v ? v.dir : state.hero.dir];
+      const age = v ? this.time - v.t : 0;
+      const cx = px + T / 2, cy = py + T / 2;
+      g.save();
+      g.translate(cx, cy);
+      g.rotate(Math.atan2(d.y, d.x));
+      if (v && age < 1.6) {
+        const far = Math.min(1, age / 0.35) * (v.long + 0.45) * T, a = Math.min(1, (1.6 - age) / 0.5);
+        const grd = g.createLinearGradient(T * 0.6, 0, far + 1, 0);
+        grd.addColorStop(0, `rgba(255,240,150,${0.6 * a})`);
+        grd.addColorStop(1, `rgba(255,240,150,${0.18 * a})`);
+        g.fillStyle = grd;
+        g.beginPath();
+        g.moveTo(T * 0.6, -5); g.lineTo(far, -T * 0.48); g.lineTo(far, T * 0.48); g.lineTo(T * 0.6, 5);
+        g.closePath();
+        g.fill();
+      }
+      for (const [x, w, h, c, hi] of [[8, 13, 9, '#8a5426', '#c88a4a'], [19, 12, 12, '#d8a02a', '#ffe08a'], [29, 9, 15, '#b87a1c', '#ffd23a']]) {
+        g.fillStyle = '#1c1008';
+        g.fillRect(x - 1.5, -h / 2 - 1.5, w + 3, h + 3);
+        g.fillStyle = c;
+        g.fillRect(x, -h / 2, w, h);
+        g.fillStyle = hi;
+        g.fillRect(x, -h / 2 + 1, w, 2.4);
+      }
+      g.restore();
+    }
+
+    drawFog(g, state, ox, oy, dt) {
+      if (!Renderer.puff) {
+        Renderer.puff = [0, 1, 2, 3].map((v) => {
+          const c = document.createElement('canvas');
+          c.width = c.height = T * 3.4;
+          const q = c.getContext('2d'), m = T * 1.7;
+          for (let i = 0; i < 7; i++) {
+            const a = hash(i + 3, v * 11 + 5) % 628 / 100, d = i ? 14 + hash(i, v + 40) % 16 : 0, r = i ? 24 + hash(v + 9, i) % 16 : 44;
+            const x = m + Math.cos(a) * d, y = m + Math.sin(a) * d * 0.8, col = ['190,206,219', '236,243,247', '202,216,227', '226,235,241'][(hash(i, v) >> 3) % 4];
+            const grd = q.createRadialGradient(x, y, 0, x, y, r);
+            grd.addColorStop(0, `rgba(${col},${i ? 0.6 : 0.95})`);
+            grd.addColorStop(0.45, `rgba(${col},${i ? 0.4 : 0.8})`);
+            grd.addColorStop(1, `rgba(${col},0)`);
+            q.fillStyle = grd;
+            q.fillRect(0, 0, c.width, c.height);
+          }
+          return c;
+        });
+      }
+      const first = !this.fogK;
+      const k = this.fogK || (this.fogK = {});
+      const t = this.time;
+      const unseen = (x, y) => x < 0 || y < 0 || x >= state.w || y >= state.h || !state.seen[x + ',' + y];
+      const list = [];
+      for (let y = 0; y < state.h; y++) for (let x = 0; x < state.w; x++) {
+        const key = x + ',' + y, want = unseen(x, y) ? 1 : 0;
+        k[key] = first ? want : want ? 1 : Math.max(0, (k[key] ?? 1) - 0.035);
+        if (k[key] > 0) list.push([x, y, k[key]]);
+      }
+      const make = (key, w, h) => {
+        const c = this[key] && this[key].width === w && this[key].height === h ? this[key] : document.createElement('canvas');
+        if (c !== this[key]) { c.width = w; c.height = h; this[key] = c; }
+        const q = c.getContext('2d');
+        q.globalCompositeOperation = 'source-over';
+        q.globalAlpha = 1;
+        q.clearRect(0, 0, w, h);
+        return q;
+      };
+      const W = state.w + 2, H = state.h + 2;
+      const m = make('fogMask', W * 2, H * 2);
+      m.fillStyle = '#d3dfe7';
+      for (const [x, y, a] of list) { m.globalAlpha = a; m.fillRect((x + 1) * 2, (y + 1) * 2, 2, 2); }
+      const q = make('fogFull', W * T, H * T);
+      q.imageSmoothingEnabled = true;
+      for (let i = 0; i < 2; i++) q.drawImage(this.fogMask, 0, 0, W * T, H * T);
+      const spot = (x, y) => {
+        const h = hash(x, y), size = T * (2.2 + (h % 9) / 8);
+        return [Renderer.puff[h % 4], (x + 1.5) * T - size / 2 + ((h >> 4) % 21) - 10 + Math.sin(t * 0.45 + h % 50) * 6, (y + 1.5) * T - size / 2 + ((h >> 8) % 21) - 10 + Math.cos(t * 0.35 + h % 70) * 5, size, size, h];
+      };
+      for (const [x, y, a] of list) {
+        const [c, px, py, sw, sh, h] = spot(x, y), edge = !unseen(x - 1, y) || !unseen(x + 1, y) || !unseen(x, y - 1) || !unseen(x, y + 1);
+        q.globalCompositeOperation = edge ? 'source-over' : 'source-atop';
+        q.globalAlpha = a * (edge ? 0.55 : 0.85);
+        if (h % 3 || edge) q.drawImage(c, px, py, sw, sh);
+      }
+      g.drawImage(this.fogFull, ox - T, oy - T);
+    }
+
+    drawMate(g, px, py, o) {
+      const run = !this.arrived(o) || this.travels(o.id);
+      const p = this.pulls && this.pulls.id === o.id ? this.time - this.pulls.t : 9;
+      drawShadow(g, px + T / 2, py + T - 5, 14);
+      Sprites.drawFurball(g, px + T / 2, py + T - 4 - (run ? Math.abs(Math.sin(this.time * 14)) * 3 : 0), Sprites.friendOf(9), { helmet: false, armsUp: !run && p < 1.6, wave: this.time * (p < 1.6 ? 14 : 3), walk: run ? this.time * 14 : 0 });
+    }
+
     drawSteer(g, px, py) {
       const p = 3 + Math.sin(this.time * 6) * 2;
       for (const [a, dx, dy] of [[0, 1, 0], [Math.PI / 2, 0, 1], [Math.PI, -1, 0], [-Math.PI / 2, 0, -1]]) {
@@ -613,6 +719,10 @@
           else lift = Math.round((0.35 * (1 - k) + Math.sin(k * Math.PI) * 0.8) * T);
         }
         const py = Math.round(oy + p.y * T) - rideBob - lift;
+        if (o.type === 'mate') {
+          this.drawMate(g, px, py, o);
+          continue;
+        }
         if (o.type === 'cat') {
           this.drawCat(g, state, px, py, o, p);
           continue;
@@ -730,7 +840,9 @@
       }
 
       if (!state.classic) this.drawCranes(g, state, ox, oy);
-      if (this.steering && !state.lost) this.drawSteer(g, ox + hp.x * T, oy + hp.y * T);
+      if (state.fog && !Renderer.lightsOff) this.drawFog(g, state, ox, oy);
+      if (this.scoping && !state.lost) this.drawView(g, ox + hp.x * T, oy + hp.y * T, state);
+      if ((this.steering || this.scoping) && !state.lost) this.drawSteer(g, ox + hp.x * T, oy + hp.y * T);
       if (!state.classic) this.drawLight(g, state, ox, oy, vw, vh);
       this.drawEffects(g);
     }

@@ -67,7 +67,7 @@
     <section id="gameScreen" class="screen" hidden>
       <header id="topbar">
         <div class="sign plankBtn"><span id="levelTitle">Уровень 1</span></div>
-        <div id="keyTips"><span id="tipPlace" hidden><kbd>C</kbd><b></b></span><span id="tipGift" hidden><kbd>F</kbd><b></b></span><span id="tipUse" hidden><kbd>Пробел</kbd><b></b></span></div>
+        <div id="keyTips"><span id="tipPlace" hidden><kbd>C</kbd><b></b></span><span id="tipGift" hidden><kbd>F</kbd><b></b></span><span id="tipScope" hidden><kbd>F</kbd><b></b></span><span id="tipUse" hidden><kbd>Пробел</kbd><b></b></span></div>
       </header>
 
       <div id="boardFrame">
@@ -184,6 +184,7 @@
             <button class="edBtn red" id="edUnmark" type="button" hidden>Снять отметку</button>
           </div>
           <label class="edMeta" id="edSandboxRow" title="Только в обучении: уровень для пробы, без медалей и кристаллов"><input type="checkbox" id="edSandbox"> Песочница (без медалей и кристаллов)</label>
+          <label class="edMeta" id="edFogRow" title="Видно только рядом с Фитилём и там, куда посмотрели в подзорную трубу"><input type="checkbox" id="edFog"> Туман</label>
           <label class="edMeta" id="edNeedRow">Кристаллов для открытия <input id="edNeed" class="edField" type="number" min="0" max="999"><small id="edNeedHint"></small></label>
           <label class="edMeta" id="edHintRow">Подсказка <input id="edHint" class="edField" maxlength="140" spellcheck="false"></label>
           <label class="edMeta" id="edLookRow">Вид поля <select id="edLook" class="edField"></select></label>

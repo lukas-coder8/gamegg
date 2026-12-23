@@ -197,7 +197,7 @@
     }).join(''));
     return { map: map.map((r) => String(r).replace(/[$oГФЮ]/g, '.').replace(/[{}]/g, 'u')), top: t };
   }
-  const COVER_CHARS = 'шЙёЯюЦцЖИЛШЭПcdLbm&|qAT123456789#%H/Y*OwesyrDFZ0';
+  const COVER_CHARS = 'эшЙёЯюЦцЖИЛШЭПcdLbm&|qAT123456789#%H/Y*OwesyrDFZ0';
   const COVER_TILES = new Set(Array.from(COVER_CHARS, (c) => TILE_BY_CHAR[c]).filter(Boolean));
   const coversItem = (tile) => COVER_TILES.has(tile);
   function joinTop(map, top) {
@@ -241,6 +241,11 @@
     if (c && BIOMES.includes(c.look)) return BIOMES.indexOf(c.look);
     const i = list.indexOf(c);
     return i < 0 ? 0 : Math.min(3, i);
+  }
+
+  function around(seen, x, y) {
+    for (let b = y - 1; b <= y + 1; b++) for (let a = x - 1; a <= x + 1; a++) seen[a + ',' + b] = 1;
+    return seen;
   }
 
   function createState(def) {
@@ -297,6 +302,7 @@
           else if ((ch === 'И' || ch === 'Л') && !classic) objects.push({ id: nextId++, type: 'mirror', face: ch === 'И' ? '/' : '\\', x, y });
           else if (ch === 'ю' && !classic) objects.push({ id: nextId++, type: 'crate', fish: true, x, y });
           else if (ch === 'ё' && !classic) objects.push({ id: nextId++, type: 'plank', x, y });
+          else if (ch === 'э' && !classic) objects.push({ id: nextId++, type: 'mate', x, y });
           else if (ch === 'Я' && !classic) objects.push({ id: nextId++, type: 'cat', x, y });
           else if ((ch === 'Ц' || ch === 'ц') && !classic) objects.push({ id: nextId++, type: ch === 'Ц' ? 'flower' : 'zubastik', x, y });
           else if (ch === 'Ш' && !classic) objects.push({ id: nextId++, type: 'guard', x, y });
@@ -537,6 +543,8 @@
       dark: !classic && (def.dark != null ? !!def.dark : chapterNo === 2),
       lamps,
       cranes,
+      fog: !classic && !!def.fog,
+      seen: around({}, hero.x, hero.y),
       under: {},
       spots,
       eyes,
@@ -730,6 +738,7 @@
     }
     s.hero.x = nx;
     s.hero.y = ny;
+    if (s.fog) around(s.seen, nx, ny);
     if (tileAt(s, nx, ny) === 'pool') lose(s, 'drown', res);
     checkShock(s, res);
     if (s.goals.includes('exit') && (tileAt(s, nx, ny) === 'rope' || tileAt(s, nx, ny) === 'entrance')) s.left = true;
@@ -1318,6 +1327,10 @@
   function lever(s) {
     if (s.lost || s.left) return false;
     const sw = switchNear(s, true) || (!leverNear(s) && switchNear(s));
+    return pull(s, sw, sw ? null : leverNear(s, true) || leverNear(s));
+  }
+
+  function pull(s, sw, lv) {
     if (sw) {
       const kind = SWITCH_KIND[tileAt(s, sw.x, sw.y)];
       saveHistory(s);
@@ -1327,7 +1340,6 @@
       afterTurn(s, res);
       return res;
     }
-    const lv = leverNear(s, true) || leverNear(s);
     const crane = lv && s.cranes.find((q) => q.lever === lv.x + ',' + lv.y && q.ends.length === 2);
     if (crane) return swing(s, crane, lv);
     const c = lv && leverPlan(s, lv);
@@ -1348,6 +1360,71 @@
     const res = { lever: lv, ev };
     afterTurn(s, res);
     if (ev.heroHit) res.lostBy = s.lostBy;
+    return res;
+  }
+
+  function hasScope(s) {
+    return !s.lost && !s.left && (s.fog || s.objects.some((o) => o.type === 'mate'));
+  }
+
+  function clearView(s, x, y) {
+    const t = tileAt(s, x, y);
+    if (DOOR_COLOR[t]) return doorOpen(s, x, y);
+    return !!(WALKABLE[t] || SINKS[t] || WIRE_KIND[t]) || ['fence', 'gate', 'wgate', 'branch', 'snapped', 'reed'].includes(t);
+  }
+
+  function matePath(s, mate, at) {
+    const from = { [mate.x + ',' + mate.y]: null };
+    const q = [{ x: mate.x, y: mate.y }];
+    for (const c of q) {
+      if (Math.abs(c.x - at.x) + Math.abs(c.y - at.y) === 1) {
+        const path = [];
+        for (let p = c; p; p = from[p.x + ',' + p.y]) path.unshift(p);
+        return path;
+      }
+      for (const d of Object.values(DIRS)) {
+        const x = c.x + d.x, y = c.y + d.y, key = x + ',' + y;
+        if (key in from || !catFree(s, x, y)) continue;
+        from[key] = c;
+        q.push({ x, y });
+      }
+    }
+    return null;
+  }
+
+  function look(s, dirName) {
+    if (!hasScope(s)) return false;
+    const d = DIRS[dirName];
+    s.hero.dir = dirName;
+    const cells = [];
+    let x = s.hero.x, y = s.hero.y;
+    for (let i = 0; i < 200; i++) {
+      x += d.x;
+      y += d.y;
+      if (tileAt(s, x, y) === 'void') break;
+      cells.push({ x, y });
+      if (s.fog) s.seen[x + ',' + y] = 1;
+      const o = objectAt(s, x, y);
+      if (!clearView(s, x, y) || (o && o.type !== 'raft')) break;
+    }
+    const res = { cells };
+    const end = cells[cells.length - 1];
+    const tile = end && tileAt(s, end.x, end.y);
+    if (!end || (tile !== 'lever' && !SWITCH_KIND[tile])) return res;
+    for (const mate of s.objects) {
+      if (mate.type !== 'mate') continue;
+      const path = matePath(s, mate, end);
+      if (!path) continue;
+      const done = pull(s, SWITCH_KIND[tile] ? end : null, SWITCH_KIND[tile] ? null : end);
+      if (!done) return res;
+      if (done.lever) {
+        const to = path[path.length - 1], m = s.objects.find((o) => o.id === mate.id);
+        m.x = to.x;
+        m.y = to.y;
+        if (s.fog) for (const p of path) around(s.seen, p.x, p.y);
+      }
+      return { ...res, ...done, cells, mate: { id: mate.id, path, at: end } };
+    }
     return res;
   }
 
@@ -1458,6 +1535,7 @@
       if (c.lost || snap(c) !== before) return false;
     }
     if (gift(copy()).spat) return false;
+    if (hasScope(s) && Object.keys(DIRS).some((d) => look(copy(), d).lever)) return false;
     if (wheelNear(s) && Object.keys(DIRS).some((d) => { const t = tilt(copy(), d); return t && !t.idle; })) return false;
     const r = act(copy());
     return !r.detonated && !r.remote && !r.lever;
@@ -1641,7 +1719,7 @@
     const t = tileAt(s, x, y);
     if (!isWalkableTile(s, x, y) && t !== 'sand') return;
     const o = objectAt(s, x, y);
-    if (o && (o.type === 'cage' || o.type === 'detonator' || o.type === 'guard' || o.type === 'cat' || FLOWERS[o.type])) return;
+    if (o && (o.type === 'cage' || o.type === 'detonator' || o.type === 'guard' || o.type === 'cat' || o.type === 'mate' || FLOWERS[o.type])) return;
     if (o) {
       s.objects = s.objects.filter((q) => q !== o);
       ev.destroyed.push(o);
@@ -1671,6 +1749,8 @@
 
   window.Game = {
     gift,
+    hasScope,
+    look,
     wheelNear,
     wheelFirst,
     tilt,

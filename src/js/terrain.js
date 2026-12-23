@@ -51,7 +51,7 @@
     g.fill();
   }
 
-  const PATH = '←→↑↓БИЛШЭПДЖЧГФЮщъыжзиЩЪЫйёшюЯЦцS.@dL|$oTEYA*cP^>v<#%_`RmbO0iFZQUVwenxgaystjlCp([)]&+';
+  const PATH = '←→↑↓БИЛШЭПДЖЧГФЮщъыжзиЩЪЫйёшэюЯЦцS.@dL|$oTEYA*cP^>v<#%_`RmbO0iFZQUVwenxgaystjlCp([)]&+';
   const LEVER_DIR = { '←': 'left', '→': 'right', '↑': 'up', '↓': 'down' };
   const ARROW_DIR = { '^': 'up', '>': 'right', v: 'down', '<': 'left' };
   const GRASS = ',123456789fGX';
@@ -353,6 +353,7 @@
       else if (c === 'И' || c === 'Л') drawMirror(g, px, py, c === 'И' ? '/' : '\\');
       else if (c === 'ю') drawFishCrate(g, px, py);
       else if (raw(x, y) === 'Й' && !opts.doorsApart) drawCrane(g, px, py, { x: 26, y: 4, lift: 14 });
+      else if (c === 'э') drawCritter(g, px, py, Sprites.friendOf(9), {});
       else if (c === 'ш') drawWheel(g, px, py, 0);
       else if (c === 'ё') drawPlank(g, px, py);
       else if (c === 'Я') drawCat(g, px, py, { t: 0 });

@@ -4,7 +4,7 @@
   const MECH = {
     'шашки и ТНТ': /[dT]/, 'одиночный динамит': /x/, 'ящики': /[cю]/, 'сук': /K/, 'стрелки': /[\^>v<]/, 'плиты и ворота': /[PQUV]/,
     'кувшинки': /u/, 'течение и брёвна': /[IJMNq]/, 'плотина': /D/, 'омут': /h/, 'зыбучий песок': /S/, 'вагонетка': /[Rm]/,
-    'осыпь': /O/, 'бочка': /b/, 'фонари': /[iF]/, 'прожектор': /[ZП]/, 'зеркала и световой замок': /[ИЛЭ]/, 'сторож': /Ш/, 'зелье': /Б/, 'тюремная стена': /[wen]/, 'ток': /[C(\[p)\]]/, 'лава': /l/, 'глыбы': /&/, 'зубастые цветы': /[Цц]/, 'портовый кот': /Я/, 'кран': /Й/, 'штурвал': /ш/, 'доска на один раз': /ё/,
+    'осыпь': /O/, 'бочка': /b/, 'фонари': /[iF]/, 'прожектор': /[ZП]/, 'зеркала и световой замок': /[ИЛЭ]/, 'сторож': /Ш/, 'зелье': /Б/, 'тюремная стена': /[wen]/, 'ток': /[C(\[p)\]]/, 'лава': /l/, 'глыбы': /&/, 'зубастые цветы': /[Цц]/, 'портовый кот': /Я/, 'кран': /Й/, 'штурвал': /ш/, 'Мигалыч': /э/, 'доска на один раз': /ё/,
   };
 
 // Очередь с приоритетом (двоичная куча): достаёт состояние с наименьшей оценкой.
@@ -286,6 +286,7 @@ function* solveNew(def, limit, opts) {
     while (seen.get(to)) { const [p, m] = seen.get(to); path = m + path; to = p; }
     return path;
   };
+  const hasMate = /э/.test(all);
   const hasWheel = /ш/.test(all);
   const hasLever = /[Ч←→↑↓щъыжзи]/.test(all);
   const key = (s, r) => {
@@ -466,6 +467,16 @@ function* solveNew(def, limit, opts) {
           if (way) c.hero.dir = MOVES.find((mv) => mv[1] === way[way.length - 1])[0];
           return G().place(c) === true;
         }]);
+        if (hasMate) for (const [m, dir] of [['n', 'up'], ['s', 'down'], ['w', 'left'], ['e', 'right']]) {
+          const [dx, dy] = { n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] }[m];
+          let a = x + dx, b = y + dy, sees = false;
+          for (; a >= 0 && b >= 0 && a < s.w && b < s.h && !sees; a += dx, b += dy) sees = /^(lever|switch)/.test(s.tiles[b][a]);
+          if (sees) extra.push([m, (c) => {
+            if (!G().look(c, dir).lever) return false;
+            for (let i = 0; i < 200 && G().hasLitDynamite(c); i++) G().tick(c, 0.05);
+            return G().resolve(c);
+          }]);
+        }
         if (hasWheel && DIR.some(([dx, dy]) => G().tileAt(s, x + dx, y + dy) === 'wheel')) for (const [m, dir] of [['^', 'up'], ['v', 'down'], ['<', 'left'], ['>', 'right']]) extra.push([m, (c) => {
           const r2 = G().tilt(c, dir);
           return !!r2 && !r2.idle && G().resolve(c);
