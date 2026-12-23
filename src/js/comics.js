@@ -819,5 +819,5 @@
       else if (code === 'Escape') this.close();
     }
   }
-  window.Komiks = { ComicView, has: (k) => !!BOOKS[k], shots: (k) => (BOOKS[k] || []).flat().length, PAGES, KAR, TUR, TOK, ZAPAS, page, villain, villainSheet };
+  window.Komiks = { hat, ComicView, has: (k) => !!BOOKS[k], shots: (k) => (BOOKS[k] || []).flat().length, PAGES, KAR, TUR, TOK, ZAPAS, page, villain, villainSheet };
 })();

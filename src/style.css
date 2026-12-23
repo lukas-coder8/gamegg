@@ -183,6 +183,7 @@ html, body {
 .lsPlaque .lab { font: 900 15px "Arial Black", Arial, sans-serif; color: #fff3d0; text-transform: uppercase; white-space: nowrap; text-shadow: -2px -2px 0 #2a1404, 2px -2px 0 #2a1404, -2px 2px 0 #2a1404, 2px 2px 0 #2a1404, 0 -2px 0 #2a1404, 0 2px 0 #2a1404, -2px 0 0 #2a1404, 2px 0 0 #2a1404, 0 4px 0 rgba(0,0,0,.45); }
 .lsPlaque .cond { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px; border-radius: 18px; background: rgba(15,10,6,.65); border: 2px solid #120a04; }
 .lsPlaque .cond i { width: 30px; height: 23px; background-size: 100% 100%; flex: 0 0 auto; }
+.lsPlaque .cond i.gift { width: 32px; height: 32px; filter: drop-shadow(0 0 1px #ffe0a0); }
 .lsPlaque .cond i.gem { width: 20px; height: 24px; background-image: var(--iconGem); }
 .lsPlaque .tx { font: 900 14px "Arial Black", Arial, sans-serif; color: #fff3d0; white-space: nowrap; text-shadow: 0 2px 0 #000; }
 .lsPlaque .tx em { font-style: normal; color: #ff8a6a; font-size: 12px; }
@@ -452,6 +453,11 @@ kbd {
 .winList .mark { font-size: 25px; line-height: 1; text-align: center; }
 .winList .yes { color: #2f8a1c; }
 .winList .no { color: #c4301c; }
+.winGift { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 10px; }
+.winGift .pic { width: 84px; height: 84px; background: center / 100% 100% no-repeat; }
+.winGift .tx { text-align: left; }
+.winGift .nm { font-size: 24px; }
+.winGift .from { font-size: 15px; color: #8a4a10; }
 .winNote { margin-top: 8px; font-size: 16px; }
 .overlayButtons { display: flex; gap: 14px; justify-content: center; }
 .overlayButtons .plankBtn {
@@ -1129,4 +1135,6 @@ canvas.r4 { border-color: #d8fbff #5cd0f4 #35aee0 #a4f0ff !important; }
 #btnComicSkip { left: 50%; transform: translateX(-50%); }
 #btnComicNext { right: 60px; }
 #btnComic { position: absolute; left: 60px; top: 14px; width: 54px; height: 54px; padding: 0; border: none; cursor: pointer; background: var(--iconBook) center / 100% 100% no-repeat; filter: brightness(.85) drop-shadow(0 3px 2px rgba(0,0,0,.5)); }
+#chapGift { position: absolute; right: 52px; top: 6px; width: 68px; height: 68px; background: center / 100% 100% no-repeat; opacity: .75; filter: drop-shadow(0 0 1px #c89a5a); }
+#chapGift.got { opacity: 1; filter: drop-shadow(0 4px 3px rgba(0,0,0,.55)); }
 #btnComic:hover { filter: brightness(1.15) drop-shadow(0 3px 2px rgba(0,0,0,.5)); }

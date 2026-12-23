@@ -506,7 +506,7 @@
       }
       const next = Progress.nextAfter(levelIndex);
       const last = Progress.isLastOfGame(levelIndex);
-      const keyLine = res.key ? `🔑 Получен ключ главы «${LEVELS[levelIndex].chapter}»!` : '';
+      const prize = res.key ? Progress.chapterKey(Progress.chapterOf(levelIndex)) : '';
       const toLevels = ['Уровни', () => openLevels(Progress.chapterOf(levelIndex))];
       const toMenu = ['Меню', () => showScreen('menu')];
       const again = ['Переиграть', restart];
@@ -514,7 +514,7 @@
       const buttons = next != null ? [['Дальше', () => startLevel(next)], ...(gold ? [toLevels, toMenu] : [again, toLevels])]
         : last ? [['Дальше', () => showComic('tok', () => showScreen('menu'))], ...(gold ? [toLevels] : [again, toLevels])]
         : [toLevels, ...(gold ? [toMenu] : [again, toMenu])];
-      showWin(medal, [keyLine], buttons);
+      showWin(medal, [], buttons, prize);
     }
   }
 
@@ -580,7 +580,7 @@
     return (winIcons[kind] = o.toDataURL());
   }
 
-  function showWin(medal, notes, buttons) {
+  function showWin(medal, notes, buttons, prize) {
     showOverlay(state.sandbox ? 'Пройдено!' : 'Победа!', '', buttons, medal);
     const box = $('overlayText');
     const add = (parent, cls, text) => {
@@ -603,6 +603,14 @@
         add(grid, 'num', `${got} из ${total}`);
         add(grid, 'mark ' + (got >= total ? 'yes' : 'no'), got >= total ? '✔' : '✘');
       }
+    }
+    const gift = prize && Podarki.get(prize);
+    if (gift) {
+      const row = add(box, 'winGift');
+      add(row, 'pic').style.backgroundImage = Podarki.icon(prize, true);
+      const t = add(row, 'tx');
+      add(t, 'nm', `${gift.name}!`);
+      add(t, 'from', gift.from);
     }
     for (const n of notes) if (n) add(box, 'winNote', n.trim());
   }

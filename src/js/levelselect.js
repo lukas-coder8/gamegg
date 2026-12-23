@@ -105,6 +105,14 @@
         k.onclick = () => this.onComic(this.chapter);
         nav.appendChild(k);
       }
+      if (Podarki.get(key)) {
+        const p = document.createElement('i');
+        const got = Progress.hasKey(this.chapter);
+        p.id = 'chapGift';
+        p.className = got ? 'got' : '';
+        p.style.backgroundImage = Podarki.icon(key, got);
+        nav.appendChild(p);
+      }
       const t = name.querySelector('.t');
       let s = 27;
       t.style.fontSize = s + 'px';
@@ -173,6 +181,8 @@
       const st = Progress.bonusState(list[0]);
       const need = st.need;
       const open = (st.key && st.gems >= need) || this.peek;
+      const gk = Progress.chapterKey(this.chapter);
+      const gift = Podarki.get(gk);
       const wrap = document.createElement('div');
       wrap.className = 'lsBonusWrap ' + (open ? 'open' : 'shut');
       const row = document.createElement('div');
@@ -191,7 +201,7 @@
       else {
         const pct = need ? Math.min(100, (st.gems / need) * 100) : 100;
         wrap.insertAdjacentHTML('beforeend', `<div class="lsPlaque"><span class="lock"></span><span class="lab">Закрыто</span>
-          <div class="cond"><i style="background-image:var(--iconPass)"></i><span class="tx">Пропуск${st.key ? '' : ' <em>— пройди ФИНАЛ</em>'}</span><span class="ok ${st.key ? 'y' : 'n'}">${st.key ? '✓' : '✕'}</span></div>
+          <div class="cond"><i class="gift" style="background-image:${gift ? Podarki.icon(gk, st.key) : 'var(--iconFlag)'}"></i><span class="tx">${st.key && gift ? gift.name : 'Пройди ФИНАЛ'}</span><span class="ok ${st.key ? 'y' : 'n'}">${st.key ? '✓' : '✕'}</span></div>
           ${need ? `<div class="cond"><i class="gem"></i><span class="tx">${Math.min(st.gems, need)} / ${need}</span><span class="bar"><span style="width:${pct}%"></span></span><span class="ok ${st.gems >= need ? 'y' : 'n'}">${st.gems >= need ? '✓' : '✕'}</span></div>` : ''}</div>`);
       }
       if (!open && Progress.dev) {
@@ -228,7 +238,7 @@
         'lvl' + (open ? '' : ' locked') + (Progress.isDone(i) ? ' done' : '') + (medal ? ' medal' + medal : '') + (Progress.isFinal(i) ? ' final' : '') + (i === Progress.current() && !Progress.isDone(i) ? ' now' : '');
       if (open) b.innerHTML = `<span>${Progress.number(i)}</span>`;
       if (open) b.title = LEVELS[i].name;
-      else if (Progress.sectionOf(i) === 'bonus') b.title = 'Нужны пропуск главы и кристаллы';
+      else if (Progress.sectionOf(i) === 'bonus') b.title = 'Нужно пройти финал и собрать кристаллы';
       else b.title = 'Сначала пройди предыдущий уровень';
       if (open) b.onclick = () => this.onPick(i);
       if (Progress.dev && this.onEdit) {
