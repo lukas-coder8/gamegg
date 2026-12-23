@@ -70,6 +70,7 @@
     } else {
       menu.hide();
     }
+    players.hold(name === 'comic');
     if (name === 'menu') updater.offer();
     if (editor) {
       if (name === 'editor') editor.show();
@@ -643,6 +644,7 @@
       }
       if (code === 'Escape' && askOpen) $('overlayBtn2').click();
       if (key === 'KeyZ' && screen === 'game') doUndo();
+      if (key === 'KeyR' && !e.repeat && screen === 'game' && finished && !Game.isWon(state)) restart();
       return;
     }
 

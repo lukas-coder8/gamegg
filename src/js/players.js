@@ -16,11 +16,21 @@ class Players {
     $('hallNext').onclick = () => this.flip(1);
     $('playersBack').onclick = () => this.back();
     $('toastClose').onclick = () => this.closeToast();
-    $('toast').addEventListener('mouseenter', () => {
+    let over = false;
+    $('toast').addEventListener('mousemove', (e) => {
+      if (over || (!e.movementX && !e.movementY)) return;
+      over = true;
       clearTimeout(this.toastTimer);
       $('toast').classList.remove('bye');
     });
-    $('toast').addEventListener('mouseleave', () => this.fadeToast(1500));
+    const away = () => {
+      if (!over) return;
+      over = false;
+      this.fadeToast(1500);
+    };
+    $('toast').addEventListener('mouseleave', away);
+    window.addEventListener('keydown', away);
+    this.forget = () => { over = false; };
     Ach.listen((a) => this.toast(a));
   }
 
@@ -259,9 +269,20 @@ class Players {
     if (this.$('toast').hidden) this.nextToast();
   }
 
+  hold(on) {
+    if (on === !!this.held) return;
+    this.held = on;
+    if (on && this.shown) {
+      this.toasts.unshift(this.shown);
+      this.closeToast();
+    } else if (!on) this.nextToast();
+  }
+
   nextToast() {
-    const a = this.toasts.shift();
+    const a = this.held ? null : this.toasts.shift();
     const box = this.$('toast');
+    this.shown = a;
+    this.forget();
     box.hidden = !a;
     if (!a) return;
     box.classList.remove('in', 'bye');
