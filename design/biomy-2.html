@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><title>Биомы: Порт, Остров, Вулкан</title><style>body{margin:0;background:#1a120c}canvas{width:1000px}</style></head>
+<body><canvas id="c"></canvas>
+<script src="../src/js/sprites.js"></script><script src="../src/js/comics.js"></script><script src="../src/js/terrain.js"></script>
+<script src="biomy-2.js"></script>
+<script>
+const c = document.getElementById('c'), g = c.getContext('2d'), w = 936, h = 576, n = location.hash ? [Number(location.hash.slice(1))] : Biomy.LIST.map((_, i) => i);
+const cols = n.length > 1 ? 2 : 1; c.width = 24 + cols * (w + 24); c.height = 24 + Math.ceil(n.length / cols) * (h + 104);
+g.fillStyle = '#2a1a0e'; g.fillRect(0, 0, c.width, c.height);
+n.forEach((k, i) => { const [t, s, q] = Biomy.LIST[k], x = 24 + (i % cols) * (w + 24), y = 24 + Math.floor(i / cols) * (h + 104);
+  g.fillStyle = '#1e140c'; g.fillRect(x - 5, y - 5, w + 10, h + 10); g.drawImage(q, x, y);
+  g.textAlign = 'left'; g.font = '900 34px "Arial Black", Arial, sans-serif'; g.fillStyle = '#ffd23a'; g.fillText(t, x, y + h + 42); g.font = 'bold 22px Arial, sans-serif'; g.fillStyle = '#f0dcb0'; g.fillText(s, x, y + h + 74); });
+</script></body></html>
