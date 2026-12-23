@@ -1,0 +1,13 @@
+#include "lug.h"
+int main(int c,char**v){ifstream f(v[1]);vector<string> g;string s;while(getline(f,s))if(s.size())g.push_back(s);double secs=atof(v[2]);mt19937 R(atoi(v[3]));int cap=atoi(v[4]);double dens=atof(v[5]);int target=atoi(v[6]);
+ auto U=[&](){return uniform_real_distribution<>(0,1)(R);};vector<int> fr;H=g.size();W=g[0].size();for(int y=0;y<H;y++)for(int x=0;x<W;x++)if(g[y][x]=='.'||(getenv("REED")&&g[y][x]=='W'))fr.push_back(y*W+x);
+ set<int> used;{Lv L=parse(g);int p;string pl=v[7];lines(L,pl,p,&used);}auto g0=g;int tr=0;for(;tr<300;tr++){g=g0;double de=1.0-0.002*tr;for(int z:fr)if(!used.count(z)&&U()<de)g[z/W][z%W]=g[z/W][z%W]=='W'?'r':'Y';Lv L=parse(g);auto r=solve(L,cap);if(tr<2)printf("пробa %d ok%d %d\n",tr,r.ok,r.states);if(r.ok)break;}if(tr==300){printf("нет старта\n");return 0;}
+ vector<int> mv;for(int y=0;y<H;y++)for(int x=0;x<W;x++)if(strchr("cdLxPQ",g[y][x]))mv.push_back(y*W+x);
+ 
+vector<int> rm(W*H,0);{int id=0;for(int i=0;i<W*H;i++){auto ok=[&](int c){return strchr(".,Y^v<>cdLxPQ@",g0[c/W][c%W])!=0;};if(rm[i]||!ok(i))continue;id++;vector<int> q{i};rm[i]=id;for(size_t k=0;k<q.size();k++)for(int d=0;d<4;d++){int n=q[k]+DD[d];if(n>=0&&n<W*H&&!rm[n]&&ok(n)){rm[n]=id;q.push_back(n);}}}}
+ int last=0;auto ev=[&](vector<string>&m,Res&r,int cp)->double{Lv L=parse(m);r=solve(L,cp);if(!r.ok)return -1e9;int p;int l=lines(L,r.path,p);int y=0;for(int q:fr)y+=m[q/W][q%W]=='Y'||m[q/W][q%W]=='r';double d=(double)y/fr.size();double pen=fabs(d-dens)*18;return (l<=target?l:target-0.7*(l-target))+0.03*min(p,60)-pen;};
+ Res q;double cs=ev(g,q,cap),best=-1e9;auto cur=g,b=g;auto t0=chrono::steady_clock::now();int n=0;printf("start %.1f\n",cs);
+ for(;;){double el=chrono::duration<double>(chrono::steady_clock::now()-t0).count();if(el>secs)break;n++;double T=2.2*(1-el/secs)+0.15;auto a=cur;int k=1+R()%4;for(int i=0;i<k;i++){if(U()<0.78||mv.empty()){int z=fr[R()%fr.size()];char&ch=a[z/W][z%W];if(ch=='.')ch='Y';else if(ch=='Y')ch='.';else if(ch=='W')ch='r';else if(ch=='r')ch='W';}
+   else{vector<int> ob;for(int y=0;y<H;y++)for(int x=0;x<W;x++)if(strchr("cdLx",a[y][x]))ob.push_back(y*W+x);int z=ob[R()%ob.size()];int e=U()<0.6?z+DD[R()%4]*(1+R()%2):fr[R()%fr.size()];if(e<0||e>=W*H||!strchr(".Y",a[e/W][e%W])||rm[e]!=rm[z]||find(fr.begin(),fr.end(),e)==fr.end())continue;a[e/W][e%W]=a[z/W][z%W];a[z/W][z%W]='.';}}
+  Res r;double s=ev(a,r,min(cap,(int)(q.states*2.5+3000)));if(s<-1e8)continue;if(s>cs||U()<exp((s-cs)/T)){cur=a;cs=s;q=r;if(s>best){best=s;b=a;Lv L=parse(a);int p,l=lines(L,r.path,p);printf("== %.1f n=%d el=%.0f lines=%d pushes=%d states=%d\n",s,n,el,l,p,r.states);for(auto&x:a)printf("%s\n",x.c_str());printf("%s\n",r.path.c_str());fflush(stdout);}}}
+ printf("evals %d\n",n);}
