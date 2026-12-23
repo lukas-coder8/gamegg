@@ -76,6 +76,7 @@
     back: () => showScreen('menu'),
     changed: () => {
       menu.cache.length = 0;
+      levelSelect.seen = false;
       refreshKeys();
     },
   });
@@ -139,8 +140,8 @@
 
   function openLevels(chapter) {
     showScreen('levels');
-    const cur = Progress.current();
-    levelSelect.show(chapter != null ? chapter : cur != null ? Progress.chapterOf(cur) : 0);
+    levelSelect.show(chapter != null ? chapter : levelSelect.seen ? levelSelect.chapter : Progress.lastChapter());
+    levelSelect.seen = true;
   }
 
   // ---------- Уровень ----------
@@ -691,8 +692,7 @@
         break;
       case 'Escape':
         if (testLevel) backToEditor();
-        else if (fromLevels) openLevels(Progress.chapterOf(levelIndex));
-        else showScreen('menu');
+        else openLevels(Progress.chapterOf(levelIndex));
         break;
       case 'PageUp':
         if (!testLevel && Progress.isUnlocked(levelIndex - 1)) startLevel(levelIndex - 1);
