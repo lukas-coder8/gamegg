@@ -158,6 +158,7 @@ Res solve(const Lv&L,int cap,bool wantDead=false,string ban=""){
     bool done=false;
     { for(size_t k=0;k<S.o.size()&&!done;k++)if(S.o[k].t=='x')for(cp=0;cp<TT&&!done;cp++)if(vz[S.o[k].c*TT+cp]){Sim Z=S;Z.tm=cp;int c=Z.o[k].c;Z.o.erase(Z.o.begin()+k);Z.sticks++;Z.hero=c;{string pp=pth(c);if(pp.empty())pp="";int sv=cp;cp=(cp+TT-1)%TT;string keep=pp;done=add(Z,keep);cp=sv;}} }
     for(int ce:cells){ if(done)break;int c=ce/TT;cp=ce%TT;S.tm=cp; for(int d=0;d<4;d++){int n=c+DD[d];int j=S.objAt(n);
+        if(j<0&&S.belt(n)&&S.t[c]!='S'){Sim Z=S;int h=n;for(int g=0;g<300;g++){int e=Sim::bd(Z.t[h]);if(e<0)break;int m=h+DD[e];int y=Z.objAt(m);if(y>=1000)break;if(y>=0){if(Z.belt(m)||Z.o[y].t=='Z'||!Z.stand(m)||!Z.canPush(Z.o[y].t,m+DD[e]))break;Z.o[y].c=m+DD[e];}else if(!Z.stand(m))break;h=m;}Z.hero=h;if(add(Z,pth(c)+DC[d])){done=true;break;}}
         if(j>=0&&j<1000){char ty=S.o[j].t;if(ty=='Z'||ban.find(ty)!=string::npos)continue;{int b0=n+DD[d];if((ty=='d'&&!ld[b0]&&S.t[b0]!='S')||(ty=='c'&&!lc[b0]&&S.t[b0]!='S')||(ty=='b'&&!lb[b0]&&S.t[b0]!='S'))continue;}if(!S.stand(n)||S.belt(n))continue;if(S.t[n]=='S'&&S.t[c]=='S')continue;int b=n+DD[d];if(!S.canPush(ty,b))continue;
           Sim Z=S;Z.hero=n;bool hadx=false;(void)hadx;
           if(ty=='m'){ if(Z.o[j].ride==1)for(auto&x:Z.singles)if(x==n)x=b; Z.o[j].c=b;if(L.two)Z.o[j].hits=(Z.o[j].hits&7)|((d+1)<<4);Z.roll(j,d,1,-1,0);if(!Z.fz.empty())Z.doBooms();}
@@ -185,7 +186,7 @@ Res solve(const Lv&L,int cap,bool wantDead=false,string ban=""){
     }
     if(done)break;
     if(!s.singles.empty()){ short x=s.singles.back(); vector<int> tr; for(int ce:cells){int c=ce/TT;int hx=c%W-x%W,hy=c/W-x/W;if(hx*hx+hy*hy>=4&&S.t[c]!='S')tr.push_back(ce);} 
-      int tries=0; for(int ce:tr){ if(tries>=40)break; tries++;int c=ce/TT;cp=ce%TT;S.tm=cp; Sim Z=S;Z.hero=c;Z.fz.push_back({0.55,'x',x,0});Z.doBooms();if(Z.lost)continue;if(add(Z,pth(c)+"*")){done=true;break;}if(TT==1)break; }
+      int tries=0; bool carts=false;for(auto&o:s.o)if(o.t=='m')carts=L.belts;for(int ce:tr){ if(tries>=(carts?400:40))break; tries++;int c=ce/TT;cp=ce%TT;S.tm=cp; Sim Z=S;Z.hero=c;Z.fz.push_back({0.55,'x',x,0});Z.doBooms();if(Z.lost)continue;if(add(Z,pth(c)+"*")){done=true;break;}if(TT==1&&!carts)break; }
       if(done)break; }
   }
   r.states=N.size();
