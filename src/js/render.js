@@ -406,7 +406,7 @@
     draw(state) {
       Sprites.noHelmet = Terrain.chapterIndex(state.chapter) === 0;
       Terrain.setYard(Terrain.chapterIndex(state.chapter) === 4);
-      this.pens = Sprites.noHelmet && !state.classic ? state.pens || [] : [];
+      this.pens = state.classic ? [] : (state.pens || []).filter((p) => p.vip || Sprites.noHelmet);
       const g = this.ctx;
       const sp = this.sprites;
       // Рисуем в родном разрешении, браузер растягивает поле под окно —

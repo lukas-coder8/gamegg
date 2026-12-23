@@ -9,3 +9,4 @@ gamegg-dev-key.json
 build-info.json
 # личные заметки владельцев, на GitHub не уходят
 *.lichnoe.md
+__pycache__/
