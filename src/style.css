@@ -455,7 +455,9 @@ kbd {
   filter: brightness(1.1);
 }
 .overlayButtons .plankBtn[hidden] { display: none; }
-.overlayButtons:has(#overlayBtn3:not([hidden])) .plankBtn { min-width: 150px; font-size: 17px; padding: 0 6px; }
+.bigMessage:has(#overlayBtn3:not([hidden])) { width: 640px; }
+.overlayButtons:has(#overlayBtn3:not([hidden])) { gap: 12px; }
+.overlayButtons:has(#overlayBtn3:not([hidden])) .plankBtn { flex: 1 1 0; min-width: 0; font-size: 16px; padding: 0 4px 4px; white-space: nowrap; }
 @keyframes popIn {
   from { transform: scale(0.3) rotate(-6deg); opacity: 0; }
   to { transform: scale(1); opacity: 1; }
