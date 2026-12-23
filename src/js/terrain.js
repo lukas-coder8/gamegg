@@ -2551,7 +2551,7 @@
       return;
     }
     const bars = [x0];
-    for (let c = p.x; c < p.x + p.w; c++) for (const q of p.cells.some((a) => a[0] === c) ? [4, 29] : [5, 17, 29]) if (c * S + q > x0 + 5 && c * S + q < x1 - 8) bars.push(c * S + q);
+    for (let x = p.x * S + 11; x < x1 - 9; x += 12) bars.push(x);
     bars.push(x1 - 3);
     for (const x of bars) {
       if (open && x > Math.min(...p.core.map((c) => c[0] * S)) - 1 && x < Math.max(...p.core.map((c) => c[0] * S)) + S - 2) continue;
@@ -2570,12 +2570,23 @@
       r(3, 8, -3, 16, 5, 24); r(33, 8, 39, 16, 31, 26);
       return;
     }
-    for (const x of p.gx === p.x ? [dx + S - 5] : p.gx === p.x + p.w - 1 ? [dx - 1] : [dx - 1, dx + S - 5]) {
-      g.fillStyle = OUT; g.fillRect(x, y0 + 8, 6, y1 - y0 - 15);
-      g.fillStyle = '#5c6472'; g.fillRect(x + 1, y0 + 8, 4, y1 - y0 - 15);
-      g.fillStyle = '#c8ced8'; g.fillRect(x + 1, y0 + 8, 1.2, y1 - y0 - 15);
+    const side = !p.core.some((c) => c[0] === p.gx && c[1] !== p.gy) ? (p.gx === p.x ? -1 : 1) : 0;
+    if (side) {
+      const ex = side < 0 ? x0 - 2 : x1 + 2, ey = Math.min(y1 - 22, dy + S - 24);
+      g.fillStyle = OUT; g.fillRect(ex - 4, ey - 4, 8, 5); g.fillStyle = '#8d95a2'; g.fillRect(ex - 3, ey - 3, 6, 3);
+      const lx = ex + side * 3;
+      g.lineCap = 'round'; g.beginPath(); g.moveTo(lx, ey - 2); g.lineTo(lx, ey + 6); g.strokeStyle = OUT; g.lineWidth = 4.4; g.stroke(); g.strokeStyle = '#d4dae2'; g.lineWidth = 2; g.stroke();
+      g.fillStyle = OUT; g.beginPath(); g.roundRect(lx - 4, ey + 4, 8, 13, 2.5); g.fill();
+      g.fillStyle = '#c8960f'; g.beginPath(); g.roundRect(lx - 2.6, ey + 5.4, 5.2, 10.2, 1.5); g.fill();
+      g.fillStyle = '#ffe070'; g.fillRect(side < 0 ? lx - 2.6 : lx + 0.8, ey + 6, 1.8, 9);
+      return;
     }
-    const lx = dx + S / 2, ly = !p.core.some((c) => c[0] === p.gx && c[1] !== p.gy) ? (y0 + y1) / 2 - 2 : low ? y1 - 8 : y0 + 4;
+    if (!low) {
+      g.fillStyle = OUT; g.fillRect(dx + 1, y0 - 1.5, S - 2, 12);
+      g.fillStyle = '#e2b070'; g.fillRect(dx + 2.5, y0, S - 5, 9); g.fillStyle = '#b87c40'; g.fillRect(dx + 2.5, y0 + 6, S - 5, 3);
+      for (const q of [dx + 7, dx + S - 13]) { g.fillStyle = OUT; g.fillRect(q - 1, y0 - 3, 8, 8); g.fillStyle = '#a4acb8'; g.fillRect(q, y0 - 2, 6, 6); }
+    }
+    const lx = dx + S / 2, ly = y1 - 8;
     g.strokeStyle = OUT; g.lineWidth = 4.4; g.beginPath(); g.arc(lx, ly - 1, 4.2, Math.PI, 0); g.stroke();
     g.strokeStyle = '#d4dae2'; g.lineWidth = 2; g.stroke();
     g.fillStyle = OUT; g.beginPath(); g.roundRect(lx - 7.5, ly - 2, 15, 11.5, 3); g.fill();
