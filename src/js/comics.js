@@ -38,9 +38,7 @@
     paw(g, L[0], L[1], turn(L, -28, cy + 14), false);
     if (!o.front) { if (o.item) { o.item(g, Q[0], Q[1]); paw(g, Q[0], Q[1], Q[2] || 0, true); } else paw(g, Q[0], Q[1], turn(Q, 28, cy + 14), false); }
     if (c.bald) {
-      E(g, 0, cy + 3, 37, 39); sh(g, rad(g, -12, cy - 16, 6, 56, mix(c.fur, '#ffffff', 0.62), mix(c.fur, '#ffffff', 0.38), c.fur), 3.4);
-      g.strokeStyle = c.dark; g.lineWidth = 2.2; g.lineCap = 'round'; for (let i = 0; i < 40; i++) { const a = i * 2.4, r = 7 + Math.sqrt(i) * 4.4, q = Math.cos(a) * r, v = cy + 4 + Math.sin(a) * r; g.beginPath(); g.moveTo(q, v); g.lineTo(q + 1.5, v - 5); g.stroke(); }
-      for (const a of [-0.5, 0, 0.6]) lock(g, a * 8, cy - 33, a, 15, 4.4, a * 6, c.fur, 2.6);
+      Sprites.drawBald(g, c, cy);
     } else coat(g, c, cy, R, 41, { back: o.back });
     if (!o.helmet && !c.bald) drawCrown(g, c, cy - R + 5, o.tilt || 0, o.crown);
     if (!o.back) {
@@ -1018,5 +1016,5 @@
       else if (code === 'Escape') this.close();
     }
   }
-  window.Komiks = { hat, ComicView, has: (k) => !!BOOKS[k], shots: (k) => (BOOKS[k] || []).flat().length, PAGES, KAR, TUR, TOK, POR, NEXT: { tur: 'tok', tok: 'por' }, ZAPAS, page, villain, villainSheet };
+  window.Komiks = { art: { sh, P, E, lin, rad, lock, mix, puff, ship, harbor, plant, pylon, wires, bolt, ray, tufts, keg, hat }, hat, ComicView, has: (k) => !!BOOKS[k], shots: (k) => (BOOKS[k] || []).flat().length, PAGES, KAR, TUR, TOK, POR, NEXT: { tur: 'tok', tok: 'por' }, ZAPAS, page, villain, villainSheet };
 })();

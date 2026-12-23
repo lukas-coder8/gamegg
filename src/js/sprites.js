@@ -461,6 +461,13 @@
       g.beginPath(); g.arc(x - 1.6 * k, y + 6, 1.7 * k, 0, TAU); paint(g, 'rgba(255,255,255,0.9)', 0);
     });
   }
+  function drawBald(g, c, cy, grow = 0) {
+    const q = g.createRadialGradient(-12, cy - 16, 6, 0, cy, 56); q.addColorStop(0, mix(c.fur, '#ffffff', 0.62)); q.addColorStop(0.6, mix(c.fur, '#ffffff', 0.38)); q.addColorStop(1, c.fur);
+    g.beginPath(); g.ellipse(0, cy + 3, 37, 39, 0, 0, TAU); paint(g, q, 3.4);
+    g.strokeStyle = c.dark; g.lineWidth = 2.2; g.lineCap = 'round';
+    for (let i = 0; i < 40 + grow * 50; i++) { const a = i * 2.4, r = (7 + Math.sqrt(i) * 4.4) * (1 - grow * 0.28), x = Math.cos(a) * r, y = cy + 4 + Math.sin(a) * r, l = 5 + grow * 8; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 1.5, y - l); g.stroke(); }
+    for (const a of [-0.5, 0, 0.6]) lock(g, a * 8, cy - 33, a, 15 + grow * 14, 4.4 + grow * 2, a * 6, c.fur, 2.6);
+  }
   function drawSkipper(g, cy, small) {
     const w = small ? 4 : 3.2, T = cy - 30;
     g.beginPath(); g.moveTo(-27, T); g.bezierCurveTo(-46, T - 14, -40, T - 30, -20, T - 29); g.lineTo(20, T - 29); g.bezierCurveTo(40, T - 30, 46, T - 14, 27, T); g.closePath(); paint(g, '#f6f2e8', w);
@@ -578,7 +585,8 @@
       g.stroke();
     }
 
-    g.drawImage(coatImage(g, c, back, !helmet), -28, by - 34, 56, 60);
+    if (opts.bald != null) { g.save(); g.translate(0, by); g.scale(14 / 38, 14 / 38); drawBald(g, c, 0, opts.bald); g.restore(); }
+    else g.drawImage(coatImage(g, c, back, !helmet), -28, by - 34, 56, 60);
     g.lineWidth = 1;
     g.strokeStyle = OUTLINE;
     if (!back) drawFace(g, by, look, opts, c);
@@ -727,5 +735,5 @@
     };
   }
 
-  window.Sprites = { T, FRIENDS, HERO, FURS, EYES, MOODS, COATS, LOOK, heroOf, setHero, build, drawFurball, roundRect, mix, lock, drawCoat, drawCrown, drawBeard, drawBulbs, drawSpecs, drawSkipper, HEROES, friendOf, noHelmet: false };
+  window.Sprites = { T, FRIENDS, HERO, FURS, EYES, MOODS, COATS, LOOK, heroOf, setHero, build, drawFurball, roundRect, mix, lock, drawCoat, drawCrown, drawBeard, drawBulbs, drawSpecs, drawSkipper, drawBald, HEROES, friendOf, noHelmet: false };
 })();

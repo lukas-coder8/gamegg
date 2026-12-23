@@ -5,9 +5,9 @@ window.CHAPTERS = [
   { name: "Луг", from: 5, prefix: "lug" },
   { name: "Карьер", from: 33, prefix: "kar" },
   { name: "Ночная тюрьма", from: 56, prefix: "tur", menu: 2, look: "Ночная тюрьма", skip: "побег" },
-  { name: "Электростанция", from: 80, prefix: "tok", menu: 6, look: "Электростанция", soon: true },
+  { name: "Электростанция", from: 80, prefix: "tok", menu: 9, look: "Электростанция", soon: true },
   { name: "Вулкан", from: 86, prefix: "vul", menu: 4, look: "Вулкан", soon: true },
-  { name: "Мастерская", from: 101, prefix: "gla", menu: 6, soon: true },
+  { name: "Мастерская", from: 101, prefix: "gla", menu: 12, soon: true },
 ];
 
 window.LEVELS = [

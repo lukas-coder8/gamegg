@@ -684,7 +684,7 @@
 
     if (screen === 'menu') {
       if (e.ctrlKey && /^Digit[1-9]$/.test(code) && Number(code.slice(-1)) <= Menu.SCENES.length) {
-        menuChapterOverride = Number(code.slice(-1)) - 1;
+        menuChapterOverride = Math.min(Menu.SCENES.length - 1, Number(code.slice(-1)) - 1 + (e.shiftKey ? 9 : 0));
         menu.show(menuChapterOverride);
       } else if (code === 'Enter' || code === 'Space') {
         onMenuAction('play');
