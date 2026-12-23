@@ -266,7 +266,10 @@
   const chapterKey = (ch) => (CHAPTERS[ch] ? CHAPTERS[ch].prefix || CHAPTERS[ch].name : '');
   const isSkipped = (ch) => !!data.skip[chapterKey(ch)];
 
+  const SKIP_ON = false;
+
   function canSkip(ch) {
+    if (!SKIP_ON) return false;
     const c = CHAPTERS[ch];
     if (!c || !c.skip || isSkipped(ch)) return false;
     const chs = campaignChapters();
