@@ -1416,8 +1416,8 @@ window.LEVELS = [
       "###.S.S.S.S.S.S.S###",
       "#%#..............#S#",
       "##########.#########",
-      "##%S#S#SO#.#O##%%#O#",
-      "##########E#########",
+      "##%S#S#SO#@#O##%%#O#",
+      "####################",
     ],
   },
   {
@@ -1458,8 +1458,8 @@ window.LEVELS = [
       "###$%.x.x........#S#",
       "####......T......###",
       "######.#############",
-      "#O###O.%%###O#S#####",
-      "######E#############",
+      "#O###O@%%###O#S#####",
+      "####################",
     ],
   },
   {
@@ -1502,8 +1502,8 @@ window.LEVELS = [
       "###.%mRRRRRRRRR###%#",
       "#O#.###$###o########",
       "###.################",
-      "###.%##%####SOO#####",
-      "###E################",
+      "###@%##%####SOO#####",
+      "####################",
     ],
   },
   {
@@ -1543,8 +1543,8 @@ window.LEVELS = [
       "#S#..x......x....###",
       "###......T.......###",
       "#%####.#############",
-      "#O##O#.##%O##%OSSS%#",
-      "######E#############",
+      "#O##O#@##%O##%OSSS%#",
+      "####################",
     ],
   },
   {
@@ -1571,7 +1571,7 @@ window.LEVELS = [
       "....................",
     ],
     map: [
-      "///a////////////////",
+      "////////////////////",
       "/Y.@..$//%s//....Y#/",
       "/.....y///////.S..A/",
       "/..d...//%%//..S.../",
@@ -1627,7 +1627,7 @@ window.LEVELS = [
       "/S..d.d./*...R..S.S/",
       "/S....../**..m..S.A/",
       "/x@..O.%/Y*T......Y/",
-      "//E/////////////////",
+      "////////////////////",
     ],
   },
   {
@@ -1671,7 +1671,7 @@ window.LEVELS = [
       "/S.d.....O/ffGf*..R.SS.//",
       "/.$..%..../f22f*..m.Sx%//",
       "/Y#..@..y%/ffffY.....#0//",
-      "/////E///////////////////",
+      "/////////////////////////",
     ],
   },
   {
@@ -1698,7 +1698,7 @@ window.LEVELS = [
       "....................",
     ],
     map: [
-      "/////a//////////////",
+      "////////////////////",
       "/Y...@.#//%//O#.$.Y/",
       "/.......S.S.S.....A/",
       "/..c.....S.S......./",
@@ -1740,7 +1740,7 @@ window.LEVELS = [
       "....................",
     ],
     map: [
-      "//E/////////////////",
+      "////////////////////",
       "/%%$//Y/Y/OS$.**Sf1/",
       "/%@../////***....G2/",
       "/.SY..////***..#Yff/",
@@ -1782,7 +1782,7 @@ window.LEVELS = [
       "......................",
     ],
     map: [
-      "//E///////////////////",
+      "//////////////////////",
       "/$@.S///////////yof12/",
       "/.....././/././/..fGf/",
       "/%.Ч.S//.SS././/Y.O../",
@@ -1838,7 +1838,7 @@ window.LEVELS = [
       "/S..S.S.%%%S**S.V$.../",
       "/.S.Q.#.S%%.**T#/fGf#/",
       "/$#.@S......S.../f3fy/",
-      "////E/////////////////",
+      "//////////////////////",
     ],
   },
   {
@@ -1866,7 +1866,7 @@ window.LEVELS = [
       ".......................",
     ],
     map: [
-      "//E////////////////////",
+      "///////////////////////",
       "/S...**SY/%%%S.S//$fff/",
       "/S@S..d../%S...%//..G1/",
       "/.....0../...**./*..ff/",
@@ -1891,7 +1891,7 @@ window.LEVELS = [
     status: "verified",
     solution: "LRDRDDDRRRRUUURLDDDLLLLUUUULDRDDDRDDRDDLDLRURUUUULLUUUULDRDDDRDDRDRRRDRDRDRULLULULUUULLLLUUUULDRDRRRURDDDDDUUURRRDLLULDDLLDDDLDDRUUUULUURRRRRDRRDRDDDLLLULULLRRDRDRRRUUULUULLLLDDUULLLDDRDDDLDRRRLLUUUULUURDDDDDLDRRLUUUUUURRRRDRRDRDDDLLLULULLRUULLDDDDLDRUUUUUURRRRRRRDRRRRRDULLLLLRRDDD!",
     map: [
-      "//E/////////////////",
+      "////////////////////",
       "/$@.S*####%%R///#/%/",
       "/...**..$O#SR//%////",
       "/.Y.b...OO##R//%////",
@@ -1916,7 +1916,7 @@ window.LEVELS = [
     status: "verified",
     solution: "LRDDRRRRRDUUULLLLLRRRRRRRRDRRLLULLLLLLLLDDRRRRRRRRRDDDDRRRRLULULLUUULULLLLLLLLDDRRRRRRRRRDDRRUULLLLLLLLRUULLLDRDRRRRRRRDDDDLLLURDLLLLUUUDDDRRRRRRUUUULLLLLLRUULLLDDDRLUURDRDDDLDRRRRRRRUUUULLLLLLLLDRURDDULLDLDDRRRRRRRRRRRDDLLLDLDDUURURRRUULLLLLLLLLLRRRRURRRDLLLLLLLLUUURRRDDLDRRRRRRRRLLLLLLLUUUURRRRRRDDDLDRUURRDDDDDRDDLLURRURDLDRUUULLUUUULLDDRLUURRDDDDRDDLUUUUDDLLLDLDLLLLLLDLLDUURRU!",
     map: [
-      "//a/////////////////",
+      "////////////////////",
       "/$@.S......//Y////%/",
       "/...S#...Y..o/./#/Y/",
       "/...........b..//#//",
@@ -1941,7 +1941,7 @@ window.LEVELS = [
     status: "verified",
     solution: "LRDRRRRRRUDLLLLLULDDDDDDRDDDLLRURUUUULUUUUDDDDRRRRRRRRRRLLLLLLLLLLUUUUDDDDDDRDRRRRRRRRRRRRRRUURRRLLLDDLLLLLLLLLLLLLLUUULUUUUDDDDDDRDRRRRRRRRRRRRRRDDDLLRURUULLLLLLLLLLLLLLUUULUUUUDRRRRRRRDDUULLLLLLLDDDRRRRRRRURDLLLLLLDLDDDDLDDRRRDRRRLLLUURDLDRRLLDLLRRURRRRRRDRULUUURRDDLRUULLDDRDLLLLLLULLLDDRRURULLLDLUUURUURRRRRRRRRRRRRRUUUUUULLLLLLULDDDDLLLLLLDLDLLDRRDDLUUUUUUULURRRRRRRRRRRRRRRURDDDDDDDDDLDRURDULUUUUUUUULLLLLLLDDDLLLLLLDLDDDDLDDRRRDRRRRRRUU!",
     map: [
-      "//E///////////////////",
+      "//////////////////////",
       "/$@.//.#o0.SS....S..//",
       "/.........m.......s.//",
       "/../%%%//bR#////....//",
@@ -1967,7 +1967,7 @@ window.LEVELS = [
     status: "verified",
     solution: "LRDRDRDDRLUUUULLDRDRDDDDRDDRDDLLLRRRUUULULUUUUUULLDRDRRRDLULDDDUURRRULUURRDLULDDRDLLULDDLDDDDRRUULRDDRDDLLDRDDLLURDRUULURRRLUULLLULUURDDLDRRRRRLULULLUURDLDDDRRUULLDLURULDDDRRRRDDRRRRRRUDDDDUUUDRRURRRRRRLLLLLLDLLUDDDUUURRRRLLLLLLLLUcDRRRRRRRRDRRULLL*~60LDLLULLUUULUURUUUUURLDDDDDLDDRDDDRRDRRUDLLULLUUULUURRRRRUUUUURRRRRRLLDLDDLDDLLLLLLLDDRDDDRRDRRUDLLURRRRDRRUULDLDRRURDULLLLLLLLLUUULUURRRRRRRRR!",
     map: [
-      "//a///////////////////",
+      "//////////////////////",
       "/$@..#.../.o%.S.....$/",
       "/....y.../.YS..S...///",
       "///..c..y/..OO.%.S////",
@@ -2011,7 +2011,7 @@ window.LEVELS = [
       "....................",
     ],
     map: [
-      "//a/////////////////",
+      "////////////////////",
       "/$@.....S///..S%o../",
       "/0.y.*...%%/S...Y../",
       "/...**.Y$/#/#....../",
@@ -2037,7 +2037,7 @@ window.LEVELS = [
     status: "verified",
     solution: "LRDDRRDRRUUUDDDLLULLRRDDDDRRDUUUULLULLDDRRURRUULDRDLULDRDLDDDDDRDRDLLLLULRUUULURRLDDDDDRRRRUUULLUUUURUULLLDDDUUURRRDDLUDDDDDDRDRDLLLLUUUULURRLUUUURRDRRUULDLDRURDDDUUULLLLDDDDDDDDDRRRRUUULLUUUUUDDDRRRLLLLLUURLUURRDDDDDUUUURRUULDLDRDRRRRDDRRRRLLLLRRRDDRDDRRRRRLLULLULLUULLLUULLLDDRRRRRRLLLUULLLLUURDLDRRRLLDDRRRRRRDDRDRRR!",
     map: [
-      "//E/////////////////",
+      "////////////////////",
       "/o@.SY$///##//Y#//%/",
       "/..**S.//#%%##Y///Y/",
       "//dS.cS//#//#O///%//",
@@ -2062,7 +2062,7 @@ window.LEVELS = [
     status: "verified",
     solution: "RRRDRRUDLLULLLLDDRDDDLRUUULUURLDDRDDDDDDLDDRDULUUURUUUUULUURLDDRDDDDDDLDDRDDUULUUURUUUUULUURLDDRDDDDDDLDDRDULUUUr~60r~60r~60r~60r~60r~60RRURRRRRRRRRRRRDRRDDDLLLLRRURRUUULLLLLLLLLLLLLLDLLDDDRRRRRUUULURRRRRRRRRRRURDDDDDUUUULLLLLLLLLLLLLLDLLr~60RUUUUURUURDRDLULDRDLULDDDDRDDLLURURDDDULLDDRRUUUULUUUURRRRRDDRRcLLU*~60DRRRRLLRRURURRRRRUURLDDLLLLDLLDLLRRURURRRRDRRDRDDRDUULUULULLLLLDLLDLLRRURUURRURDLDRRRDRUDDR!",
     map: [
-      "//a///////////////////",
+      "//////////////////////",
       "/.@...Oo////SS../S$ff/",
       "/.%.c.../%%/.d../.>G2/",
       "/......./%//..S....ff/",
@@ -2110,7 +2110,7 @@ window.LEVELS = [
       "//////O/o0.S////Y/%#//",
       "/%%%%#//.d..../%/%%/Y/",
       "////////...S#.//O///Y/",
-      "E.@...%//.////A///////",
+      "/.@...%//.////A///////",
       "/%.y...//%//..^$0.////",
       "/.dc.%./..O///....x../",
       "/..Y......U.....**..o/",

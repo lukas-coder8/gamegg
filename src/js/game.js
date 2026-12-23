@@ -216,6 +216,8 @@
   }
 
   const BIOMES = ['Луг', 'Карьер', 'Ночная тюрьма', 'Вулкан', 'Электростанция'];
+  const ENTRY = { 'Карьер': 'rope' };
+
   function biomeIndex(look) {
     if (typeof look === 'number') return Math.max(0, Math.min(4, look));
     const b = BIOMES.indexOf(look);
@@ -458,6 +460,8 @@
       }
     }
     if (!hero) throw new Error(`В уровне "${def.name}" нет героя '@' и некуда его поставить`);
+
+    if (!entrance && ENTRY[look]) entrance = { kind: ENTRY[look], x: hero.x, y: hero.y };
 
     const leverDirs = {};
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (LEVER_DIR[at(x, y)]) leverDirs[x + ',' + y] = LEVER_DIR[at(x, y)];

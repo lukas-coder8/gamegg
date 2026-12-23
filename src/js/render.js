@@ -975,6 +975,13 @@
 
     drawHero(g, px, py, state) {
       const ik = this.introK();
+      if (this.introT != null && this.intro && this.intro.kind === 'rope') {
+        const age = this.time - this.introT, rx = this.ox + this.intro.x * T, ry = this.oy + this.intro.y * T, gone = Math.max(0, (age - 1) / 0.5);
+        if (gone < 1) {
+          const len = (ry + T * 2) / T * 0.9;
+          inCell36(g, rx, ry - gone * (ry + T * 2), (gg) => Terrain.drawRope(gg, 0, 0, len));
+        }
+      }
       if (ik < 1 && this.intro) {
         const e = this.intro;
         if (e.kind === 'hatch') {
@@ -987,7 +994,7 @@
           return;
         }
         if (e.kind === 'rope') {
-          Sprites.drawFurball(g, px + T / 2, py + T - 4 - (1 - ik) * T * 3, Sprites.HERO, { helmet: true, armsUp: true, wave: 0 });
+          Sprites.drawFurball(g, px + T / 2, py + T - 4 - (1 - ik) * (1 - ik) * (py + T), Sprites.HERO, { helmet: true, armsUp: true, wave: 0 });
           return;
         }
         if (e.kind === 'log') {
