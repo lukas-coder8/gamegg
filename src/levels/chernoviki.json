@@ -23,7 +23,7 @@
     ]
   },
   {
-    "id": "tur-45",
+    "id": "tur-52",
     "name": "Проба: ток",
     "chapter": "Ночная тюрьма",
     "status": "verified",
@@ -88,7 +88,7 @@
     ]
   },
   {
-    "id": "tur-46",
+    "id": "tur-53",
     "name": "Проба: прожектор",
     "chapter": "Ночная тюрьма",
     "map": [
@@ -100,7 +100,7 @@
     ]
   },
   {
-    "id": "tur-47",
+    "id": "tur-54",
     "name": "Проба: ворота и фонарь",
     "chapter": "Ночная тюрьма",
     "map": [
@@ -1847,7 +1847,7 @@
     ]
   },
   {
-    "id": "tur-41",
+    "id": "tur-55",
     "name": "Луч по кругу",
     "chapter": "Ночная тюрьма",
     "solution": "URRRRRDRULLLLLLLURRRDRUUULURDDDLLLDLLLULLDDRUUUUUDDDDD!",
@@ -1887,7 +1887,7 @@
     ]
   },
   {
-    "id": "tur-42",
+    "id": "tur-56",
     "name": "Толстая стена",
     "chapter": "Ночная тюрьма",
     "solution": "ULUUUUUDRRRRRcLL*RRcLL*DDLLULURRRRRRDRULURLDLLLDDDDLUUULURRRRRURDDDDLDRRLLUUUULLLLLLDDDDL!",
@@ -1927,7 +1927,7 @@
     ]
   },
   {
-    "id": "tur-43",
+    "id": "tur-57",
     "name": "Под напряжением",
     "chapter": "Ночная тюрьма",
     "solution": "LRRRRULDLUUULURRRRRRDLLLLLDDDLLURDRUUULURRDRUUURULLLRRDDDDLLDDDRRRRRULLLLDLUUULURRDRUUURULLRDDDDLLDDDRRRRRRRULLLLLLDLUUULURRDRUUDDLLDDDRRRRRRR!",
@@ -2088,7 +2088,7 @@
     ]
   },
   {
-    "id": "tur-44",
+    "id": "tur-58",
     "name": "Два прожектора",
     "chapter": "Ночная тюрьма",
     "solution": "UULLULLLLURDRDRRRRURRRUUUDDDLLLDLLLDLLUUUUDDDDRDRRUUUULURDDDDDLL!",

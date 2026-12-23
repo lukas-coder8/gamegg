@@ -233,6 +233,7 @@
     g.drawImage(leaves, 0, 0);
 
     if (chapterIndex(opts.chapter || 0) === 1) drawAgaveBeds(g, at, w, h);
+    else if (chapterIndex(opts.chapter || 0) === 2) drawStrawBeds(g, at, w, h);
     else drawFlowerBeds(g, at, w, h);
     drawScreeHeaps(g, at, w, h);
 
@@ -262,7 +263,7 @@
     // 4. Предметы на клетках
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const c = at(x, y), px = x * S, py = y * S;
-      if (c === 'Y') chapterIndex(opts.chapter || 0) === 1 ? drawCactus(g, px, py, hash(x, y)) : drawBush(g, px, py, hash(x, y));
+      if (c === 'Y') ([drawBush, drawCactus, drawPrisonJunk][chapterIndex(opts.chapter || 0)] || drawBush)(g, px, py, hash(x, y));
       // клумбы рисуются отдельно, общим пятном (см. drawFlowerBeds)
       else if (c === 'f') drawFence(g, px, py, at, x, y, fenceToDoor(at, x, y) ? 'metal' : fenceKind(opts.chapter || 0));
       else if (c === 'j' || c === 't') drawWoodGate(g, px, py, at, x, y, c === 't');
@@ -1557,6 +1558,133 @@
       }
     }
     g.restore();
+  }
+
+  const JAIL = '#17130f';
+
+  function drawSack(g, x, y, k, col) {
+    const [dk, md, lt] = col;
+    const body = () => {
+      g.beginPath();
+      g.moveTo(x - 4 * k, y - 17 * k);
+      g.bezierCurveTo(x - 13 * k, y - 13 * k, x - 14 * k, y, x - 8 * k, y);
+      g.lineTo(x + 8 * k, y);
+      g.bezierCurveTo(x + 14 * k, y, x + 13 * k, y - 13 * k, x + 4 * k, y - 17 * k);
+      g.lineTo(x + 7 * k, y - 23 * k);
+      g.lineTo(x + 1 * k, y - 21 * k);
+      g.lineTo(x - 6 * k, y - 23 * k);
+      g.closePath();
+    };
+    body();
+    g.strokeStyle = JAIL; g.lineWidth = 4; g.lineJoin = 'round'; g.stroke();
+    const grd = g.createLinearGradient(x - 10 * k, y - 18 * k, x + 10 * k, y);
+    grd.addColorStop(0, lt); grd.addColorStop(0.45, md); grd.addColorStop(1, dk);
+    g.fillStyle = grd; g.fill();
+    g.strokeStyle = 'rgba(40,24,8,0.5)'; g.lineWidth = 1;
+    for (const q of [-5, 0, 5]) { g.beginPath(); g.moveTo(x + q * 0.5 * k, y - 15 * k); g.quadraticCurveTo(x + q * 1.4 * k, y - 8 * k, x + q * 1.1 * k, y - 2); g.stroke(); }
+    g.strokeStyle = JAIL; g.lineWidth = 3.4; g.beginPath(); g.moveTo(x - 5 * k, y - 17 * k); g.lineTo(x + 5 * k, y - 17 * k); g.stroke();
+    g.strokeStyle = '#d8c08a'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x - 5 * k, y - 17 * k); g.lineTo(x + 5 * k, y - 17 * k); g.stroke();
+  }
+
+  function drawBucket(g, x, y) {
+    g.beginPath(); g.moveTo(x - 11, y - 17); g.lineTo(x - 8, y); g.quadraticCurveTo(x, y + 3, x + 8, y); g.lineTo(x + 11, y - 17); g.closePath();
+    g.strokeStyle = JAIL; g.lineWidth = 4; g.lineJoin = 'round'; g.stroke();
+    const grd = g.createLinearGradient(x - 11, 0, x + 11, 0);
+    grd.addColorStop(0, '#6a4628'); grd.addColorStop(0.35, '#b08048'); grd.addColorStop(1, '#5a3a20');
+    g.fillStyle = grd; g.fill();
+    g.strokeStyle = 'rgba(30,16,6,0.6)'; g.lineWidth = 1;
+    for (const q of [-5, 0, 5]) { g.beginPath(); g.moveTo(x + q * 1.2, y - 16); g.lineTo(x + q, y); g.stroke(); }
+    for (const [dy, half] of [[-13, 10.4], [-4, 8.8]]) { g.strokeStyle = '#8a92a4'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(x - half, y + dy); g.quadraticCurveTo(x, y + dy + 3, x + half, y + dy); g.stroke(); }
+    blob(g, x, y - 17, 13, 5, JAIL); blob(g, x, y - 17, 11, 3.6, '#c0925a'); blob(g, x, y - 16.6, 9, 2.6, '#26405c'); blob(g, x - 3, y - 17.4, 3, 0.7, '#8ab0d0');
+    g.strokeStyle = JAIL; g.lineWidth = 3.4; g.beginPath(); g.arc(x, y - 17, 11, Math.PI * 1.08, Math.PI * 1.92); g.stroke();
+    g.strokeStyle = '#a4acbc'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y - 17, 11, Math.PI * 1.08, Math.PI * 1.92); g.stroke();
+  }
+
+  function drawPrisonJunk(g, px, py, seed) {
+    const cx = px + S / 2, base = py + S - 5;
+    const cloth = [['#6a4c28', '#a07c48', '#cba870'], ['#4a4a46', '#7c7a70', '#a8a698'], ['#5a4a36', '#8e7a58', '#b8a47c']];
+    g.save();
+    shadow(g, cx + 2, base + 1, 16);
+    if (seed % 3 === 0) drawBucket(g, cx, base - 1);
+    else if (seed % 3 === 1) drawSack(g, cx, base, 1.15, cloth[(seed >> 3) % 3]);
+    else {
+      drawSack(g, cx + 6, base - 5, 0.95, cloth[(seed >> 3) % 3]);
+      drawSack(g, cx - 6, base, 0.9, cloth[((seed >> 3) + 1) % 3]);
+    }
+    g.restore();
+  }
+
+  function drawStrawBeds(g, at, w, h) {
+    const mask = canvas(w * S, h * S);
+    const m = mask.getContext('2d');
+    m.fillStyle = '#000';
+    const bed = (x, y) => at(x, y) === '*';
+    let any = false;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (!bed(x, y)) continue;
+      any = true;
+      const px = x * S, py = y * S, rr = seeded(hash(x, y) % 1000 + 21);
+      for (const [ox, oy] of [[11, 13], [25, 13], [11, 25], [25, 25]]) { m.beginPath(); m.arc(px + ox, py + oy, 10.5, 0, Math.PI * 2); m.fill(); }
+      if (bed(x + 1, y)) m.fillRect(px + 12, py + 5, S, S - 9);
+      if (bed(x, y + 1)) m.fillRect(px + 4, py + 12, S - 8, S);
+      m.lineCap = 'round'; m.lineWidth = 2;
+      for (let i = 0; i < 14; i++) {
+        const a = rr() * Math.PI * 2, bx = px + 18 + Math.cos(a) * 13, by = py + 19 + Math.sin(a) * 12;
+        m.beginPath(); m.moveTo(bx, by); m.lineTo(bx + Math.cos(a) * 5, by + Math.sin(a) * 4); m.stroke();
+      }
+    }
+    if (!any) return;
+    g.globalAlpha = 0.35;
+    g.drawImage(tint(mask, '#000'), 2, 4);
+    g.globalAlpha = 1;
+    const dark = tint(mask, JAIL);
+    for (const [ox, oy] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) g.drawImage(dark, ox, oy);
+    const straw = canvas(w * S, h * S);
+    const lg = straw.getContext('2d');
+    lg.drawImage(mask, 0, 0);
+    lg.globalCompositeOperation = 'source-in';
+    lg.fillStyle = '#8c7434';
+    lg.fillRect(0, 0, w * S, h * S);
+    lg.globalCompositeOperation = 'source-atop';
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (!bed(x, y)) continue;
+      const rr = seeded(hash(x, y) % 1000 + 33);
+      for (let i = 0; i < 95; i++) {
+        const bx = x * S + rr() * S, by = y * S + rr() * S, a = (rr() - 0.5) * 2.2 + (rr() < 0.5 ? 0 : Math.PI), len = 5 + rr() * 8, t = i / 95;
+        lg.strokeStyle = ['#665222', '#7c6428', '#a88c42', '#c8ac5c', '#e2cc82'][Math.min(4, Math.floor(t * 4 + rr() * 1.4))];
+        lg.lineWidth = 1.1 + rr() * 0.8;
+        lg.beginPath(); lg.moveTo(bx, by); lg.lineTo(bx + Math.cos(a) * len, by + Math.sin(a) * len * 0.6); lg.stroke();
+      }
+    }
+    lg.drawImage(tint(mask, 'rgba(255,240,190,0.16)'), 0, -9);
+    lg.globalCompositeOperation = 'destination-in';
+    lg.drawImage(mask, 0, 0);
+    g.drawImage(straw, 0, 0);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (!bed(x, y)) continue;
+      const sd = hash(x, y), cx = x * S + S / 2, cy = y * S + S / 2 + 2;
+      if (sd % 4 === 0) {
+        g.save(); g.translate(cx, cy); g.rotate(-0.25);
+        g.fillStyle = JAIL; g.beginPath(); g.roundRect(-12, -8, 24, 16, 5); g.fill();
+        g.fillStyle = '#7c8290'; g.beginPath(); g.roundRect(-10, -6, 20, 12, 4); g.fill();
+        g.clip();
+        g.fillStyle = '#4a5268'; for (let k = -9; k < 12; k += 6) g.fillRect(k, -7, 2.6, 14);
+        g.fillStyle = 'rgba(255,255,255,0.22)'; g.fillRect(-10, -6, 20, 2.5);
+        g.restore();
+      } else if (sd % 4 === 1) {
+        blob(g, cx, cy + 2, 10.5, 6.4, JAIL); blob(g, cx, cy + 2, 8.6, 4.6, '#7c8494'); blob(g, cx, cy + 0.8, 8.6, 4.2, '#b4bccc'); blob(g, cx, cy + 1.2, 6.6, 2.9, '#5a4a34'); blob(g, cx - 2, cy + 0.6, 2, 0.8, '#9a8258');
+      } else if (sd % 4 === 2) {
+        g.lineWidth = 3.6; g.strokeStyle = JAIL;
+        const links = [[-9, -4], [-5, -6], [-1, -5], [3, -2]];
+        for (const [lx, ly] of links) { g.beginPath(); g.ellipse(cx + lx, cy + ly, 2.6, 1.9, 0.3, 0, Math.PI * 2); g.stroke(); }
+        g.lineWidth = 1.5; g.strokeStyle = '#a8b0c0';
+        for (const [lx, ly] of links) { g.beginPath(); g.ellipse(cx + lx, cy + ly, 2.6, 1.9, 0.3, 0, Math.PI * 2); g.stroke(); }
+        blob(g, cx + 7, cy + 4, 7.4, 7.4, JAIL);
+        const grd = g.createRadialGradient(cx + 4.5, cy + 1, 0.5, cx + 7, cy + 4, 6);
+        grd.addColorStop(0, '#aab2c2'); grd.addColorStop(0.45, '#5a6272'); grd.addColorStop(1, '#30343e');
+        g.fillStyle = grd; g.beginPath(); g.arc(cx + 7, cy + 4, 5.8, 0, Math.PI * 2); g.fill();
+      }
+    }
   }
 
   function drawAgaveBeds(g, at, w, h) {
