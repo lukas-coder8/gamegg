@@ -1,19 +1,19 @@
 const F=require('../tyurma/fin3.js');const {keys,exec}=require('../lug/fin.js');const fs=require('fs');
 const M={U:'up',D:'down',L:'left',R:'right'},V={U:[0,-1],D:[0,1],L:[-1,0],R:[1,0]};const DD=Object.values(V);
 const h=(x,y,s)=>{let v=(x*374761393+y*668265263+s*982451653)|0;v=Math.imul(v^(v>>>13),1274126177);return (v^(v>>>16))>>>0};
-const TB={',':'.',n:'C',N:'p',k:'(',K:')',C:'Ч',Z:'Ж',h:'щ',i:'ъ',B:'Щ',F:'Ъ'};const pad=F.pad;const CH='Электростанция';
+const TB={',':'.',n:'C',N:'p',k:'(',K:')',C:'Ч',Z:'Ж',h:'щ',i:'ъ',a:'ж',p:'з',B:'Щ',F:'Ъ'};const pad=F.pad;const CH='Электростанция';
 function decor(map,seed){const H=map.length,W=map[0].length,g=map.map(r=>[...r]);
  let q=[];g.forEach((r,y)=>r.forEach((c,x)=>c==='@'&&q.push([x,y])));const seen=new Set(q.map(String));
  while(q.length){const[x,y]=q.pop();for(const[a,b]of DD){const X=x+a,Y=y+b,c=(g[Y]||[])[X];if(!c||'/YfG123T'.includes(c)||seen.has(X+','+Y))continue;seen.add(X+','+Y);q.push([X,Y])}}
- const gr=g.map((r,y)=>r.map((c,x)=>h(x>>2,y>>2,seed+9)%7<2||c==='f'&&h(x>>1,y>>1,seed+3)%3===0?',':'.'));
+ const gr=g.map((r,y)=>r.map((c,x)=>'.'));
  g.forEach((r,y)=>r.forEach((c,x)=>{if('.,'.includes(c)&&!seen.has(x+','+y))g[y][x]='Y'}));
  const o=g.map(r=>r.map(c=>TB[c]||c));const id=new Set();
  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(g[y][x]==='Y'&&!id.has(x+','+y)){const c=[],st=[[x,y]];id.add(x+','+y);while(st.length){const[a,b]=st.pop();c.push([a,b]);for(const[p,r]of DD){const k=(a+p)+','+(b+r);if((g[b+r]||[])[a+p]==='Y'&&!id.has(k)){id.add(k);st.push([a+p,b+r])}}}
   const touch=c.some(([a,b])=>DD.some(([p,r])=>g[b+r][a+p]==='/'));const v=h(x,y,seed);const set=f=>c.forEach(([a,b])=>o[b][a]=f(a,b));
-  if(c.length>=2&&touch&&v%10<5)set(()=>'/');
+  if(c.length>=2)set(()=>'/');
   else if(c.length>=3)set((a,b)=>'Y*YY*'[h(a>>1,b>>1,seed)%5]);
   else if(c.length===2)set((a,b)=>['*','*','Y'][v%3]);
-  else set(()=>'YYY*Y'[v%5])}
+  else set(()=>'Y')}
  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++)if(g[y][x]==='/'&&[-1,0,1].every(a=>[-1,0,1].every(b=>g[y+b][x+a]==='/'))&&h(x>>1,y,seed+5)%10<0)o[y][x]='Y*'[h(x>>1,y>>1,seed)%2];
  return{g:o,gr}}
 function fin(c){const b=c.map?{map:c.map,plan:c.plan}:F.best(c.f,c.want);const{g,gr}=decor(b.map,c.seed);for(const[x,y,t]of c.set||[])g[y][x]=t;

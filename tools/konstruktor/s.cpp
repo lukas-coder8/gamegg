@@ -4,7 +4,7 @@ typedef unsigned char u8; typedef uint64_t u64;
 int W,H; const int DX[4]={0,0,-1,1},DY[4]={-1,1,0,0}; const char DC[]="UDLR"; int DD[4];
 struct Obj{ char t; short c; u8 hits; u8 ride; bool operator<(const Obj&o)const{return tie(t,c,hits,ride)<tie(o.t,o.c,o.hits,o.ride);} };
 struct St{ short hero; u8 sticks; vector<Obj> o; vector<pair<short,char>> chg; vector<short> singles; u8 left; bool sand; u8 tm=0; u8 pw=0; };
-struct Lv{ vector<char> t; vector<u8> railed; vector<Obj> o; int hero; int T; int nf; map<int,vector<int>> gate; vector<int> friends; vector<pair<int,int>> spots; vector<int> eyes; int TT=1; bool two=false; set<int> ns; u8 sw=0; };
+struct Lv{ vector<char> t; vector<u8> railed; vector<Obj> o; int hero; int T; int nf; map<int,vector<int>> gate; vector<int> friends; vector<pair<int,int>> spots; vector<int> eyes; int TT=1; bool two=false; set<int> ns; u8 sw=0,pw0=0; };
 static bool R(char c){return c=='R';}
 Lv parse(const vector<string>&m){
   H=m.size();W=m[0].size();DD[0]=-W;DD[1]=W;DD[2]=-1;DD[3]=1;
@@ -25,7 +25,7 @@ Lv parse(const vector<string>&m){
     else if(ch>='1'&&ch<='9'){L.friends.push_back(c);t='1';}
     else if(strchr("/HY*fysE",ch))t='/';
     if((ch=='%'||ch=='#')&&ru(x,y))L.railed[c]=1;
-    if(ch=='h')L.sw|=1;if(ch=='i')L.sw|=2;
+    if(ch=='a'){t='h';L.pw0|=1;}if(ch=='p'){t='i';L.pw0|=2;}if(t=='h')L.sw|=1;if(t=='i')L.sw|=2;
     if(ch=='j')L.ns.insert(c);
     if(ch=='j'||ch=='$'||ch=='o'||ch=='`'||ch==',')t='.';
     if(strchr("{}[]",ch))L.two=true;
@@ -101,7 +101,7 @@ struct Node{St s;int par;string act;int cost;int from;};
 struct Res{bool ok=false;bool over=false;int states=0;string plan;int pushes=0,lines=0;double dead=0;map<char,int> acts;};
 u64 hs(const St&s,u64 rep){u64 h=1469598103934665603ULL;auto a=[&](u64 v){h^=v+0x9e3779b97f4a7c15ULL+(h<<6)+(h>>2);h*=1099511628211ULL;h^=h>>29;};a(rep);a(s.pw*131+7);a(s.sticks);a(s.left);for(auto&o:s.o)a(o.t*1000000007ULL+o.c*65536ULL+o.hits*256ULL+o.ride);a(77);for(auto&p:s.chg)a(p.first*256+p.second);a(78);for(short x:s.singles)a(x+1);return h;}
 Res solve(const Lv&L,int cap,bool wantDead=false,string ban=""){
-  Res r; St s0;s0.hero=L.hero;s0.sticks=0;s0.o=L.o;sort(s0.o.begin(),s0.o.end());s0.left=0;s0.sand=false;
+  Res r; St s0;s0.hero=L.hero;s0.sticks=0;s0.o=L.o;sort(s0.o.begin(),s0.o.end());s0.left=0;s0.sand=false;s0.pw=L.pw0;
   vector<Node> N;unordered_set<u64> seen,seen2;unsigned all=(1u<<L.nf)-1;
   const int TT=L.TT; vector<int> prev(W*H*TT),q;vector<u8> vis(W*H*TT);
   vector<u8> ok(W*H*TT),lit(W*H*TT);bool gl[4];u64 rh=0;

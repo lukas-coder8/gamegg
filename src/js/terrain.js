@@ -51,7 +51,7 @@
     g.fill();
   }
 
-  const PATH = '←→↑↓БИЛШЭПДЖЧГФЮщъыЩЪЫS.@dL|$oTEYA*cP^>v<#%_`RmbO0iFZQUVwenxgaystjlCp([)]&+';
+  const PATH = '←→↑↓БИЛШЭПДЖЧГФЮщъыжзиЩЪЫS.@dL|$oTEYA*cP^>v<#%_`RmbO0iFZQUVwenxgaystjlCp([)]&+';
   const LEVER_DIR = { '←': 'left', '→': 'right', '↑': 'up', '↓': 'down' };
   const ARROW_DIR = { '^': 'up', '>': 'right', v: 'down', '<': 'left' };
   const GRASS = ',123456789fGX';
@@ -308,7 +308,7 @@
       else if (c === ']') drawPlate(g, px, py, 0, 0, 'tri');
       else if (c === 'C' || c === '(' || c === '[') drawWireAny(g, px, py, at, x, y, true, 0);
       else if ('UVДЩЪЫ'.includes(c) && !opts.doorsApart) drawDoor(g, px, py, 0, { U: 'red', V: 'blue', Д: 'light', Щ: 'bolt', Ъ: 'diamond', Ы: 'tri' }[c], at, x, y);
-      else if ('щъы'.includes(c)) drawSwitch(g, px, py, 0, { щ: 'bolt', ъ: 'diamond', ы: 'tri' }[c]);
+      else if ('щъыжзи'.includes(c)) drawSwitch(g, px, py, 'жзи'.includes(c) ? 1 : 0, ['bolt', 'diamond', 'tri']['щъыжзи'.indexOf(c) % 3]);
       else if (ARROW_DIR[c]) drawArrow(g, px, py, ARROW_DIR[c], 0);
     }
     // персонажи и шашки — сверху, чтобы перекрывали соседей
@@ -1697,7 +1697,7 @@
       g.fillStyle = '#ffd23a'; g.beginPath(); g.moveTo(cx, base - 16); g.lineTo(cx + 4.8, base - 8.4); g.lineTo(cx - 4.8, base - 8.4); g.closePath(); g.fill();
       g.fillStyle = K; g.beginPath(); g.moveTo(cx + 1, base - 14); g.lineTo(cx - 1.8, base - 11); g.lineTo(cx, base - 11); g.lineTo(cx - 1, base - 8.8); g.lineTo(cx + 1.9, base - 11.8); g.lineTo(cx + 0.2, base - 11.8); g.closePath(); g.fill();
     } else if (seed % 3 === 1) {
-      const c = ['#d86a2c', '#2f8a86', '#c8a428'][(seed >> 3) % 3];
+      const c = ['#7d6a58', '#68737a', '#78725a'][(seed >> 3) % 3];
       for (const y of [base - 4, base - 21]) { blob(g, cx, y, 14, 6, K); blob(g, cx, y, 12.2, 4.6, '#a8743c'); }
       g.fillStyle = K; g.fillRect(cx - 10.6, base - 20, 21.2, 16);
       g.fillStyle = c; g.fillRect(cx - 9, base - 19, 18, 15);
@@ -2994,6 +2994,25 @@
         posts.push(cx);
         segs.forEach((s) => { if (s[0] === node) s[0] = [cx, hy - 4]; else s[1] = [cx, hy - 4]; });
       }
+    }
+    if (PAL === PALETTES[4]) {
+      const mid = py + 27, ends = [];
+      if (n === 0) ends.push([[px + 6, mid], [px + S - 6, mid]]);
+      if (link.l) ends.push([[px, mid], [cx, mid]]);
+      if (link.r) ends.push([[cx, mid], [px + S, mid]]);
+      if (link.u) ends.push([[cx, py], [cx, mid]]);
+      if (link.d) ends.push([[cx, mid], [cx, py + S]]);
+      g.save();
+      g.lineCap = 'butt';
+      for (const [[ax, ay], [bx, by]] of ends) {
+        const ln = (w, c, d) => { g.setLineDash(d || []); g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.lineWidth = w; g.strokeStyle = c; g.stroke(); };
+        ln(8, 'rgba(30,20,12,0.55)');
+        ln(5.6, '#d9b02a');
+        g.lineDashOffset = ax === bx ? ay % 12 : ax % 12;
+        ln(5.6, '#2c2a28', [6, 6]);
+        g.lineDashOffset = 0;
+      }
+      g.restore();
     }
     if (on) {
       for (const [a, b] of segs) cable(g, a, b, on);

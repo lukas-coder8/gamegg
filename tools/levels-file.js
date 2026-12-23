@@ -37,6 +37,7 @@ function parse(text) {
     if (typeof c.look === 'string' && c.look) o.look = c.look;
     if (typeof c.skip === 'string' && c.skip) o.skip = c.skip;
     if (c.soon) o.soon = true;
+    if (Array.isArray(c.waves) && c.waves.length) o.waves = c.waves.map(Number);
     return o;
   });
   const format = Number(box.window.LEVELS_FORMAT) || 1;
@@ -91,6 +92,7 @@ function format(levels, chapters) {
     if (c.look) line += `, look: ${q(c.look)}`;
     if (c.skip) line += `, skip: ${q(c.skip)}`;
     if (c.soon) line += `, soon: true`;
+    if (c.waves) line += `, waves: ${q(c.waves)}`;
     return line + ' },';
   });
   const lvs = sorted.map((lv) => `  {\n${fields(lv, '    ', '      ', '    ', false).join(',\n')},\n  },`);

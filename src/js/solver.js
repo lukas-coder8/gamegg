@@ -284,7 +284,7 @@ function* solveNew(def, limit, opts) {
     while (seen.get(to)) { const [p, m] = seen.get(to); path = m + path; to = p; }
     return path;
   };
-  const hasLever = /[Ч←→↑↓щъы]/.test(all);
+  const hasLever = /[Ч←→↑↓щъыжзи]/.test(all);
   const key = (s, r) => {
     const objs = s.objects.filter((o) => o.type !== 'cage' && o.type !== 'detonator')
       .map((o) => (o.type === 'mirror' ? o.face : o.type[0]) + o.x + ',' + o.y).sort().join(';');

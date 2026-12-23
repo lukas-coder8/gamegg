@@ -1,6 +1,6 @@
 const fs=require('fs');const R=__dirname+'/../../../src/js/';global.window=globalThis;['game','replay'].forEach(f=>require(R+f+'.js'));
 const D={U:[0,-1,'up'],D:[0,1,'down'],L:[-1,0,'left'],R:[1,0,'right']};
-const TB={',':'.',n:'C',N:'p',k:'(',K:')',C:'Ч',Z:'Ж',h:'щ',i:'ъ',B:'Щ',F:'Ъ'};
+const TB={',':'.',n:'C',N:'p',k:'(',K:')',C:'Ч',Z:'Ж',h:'щ',i:'ъ',a:'ж',p:'з',B:'Щ',F:'Ъ'};
 const lv=m=>({id:'t',name:'t',chapter:'Электростанция',map:m.map(r=>[...r].map(c=>TB[c]||c).join(''))});
 const cl=s=>({...JSON.parse(JSON.stringify({...s,history:[]})),history:[]});
 const pad=p=>p.replace(/([r*])(?=.)/g,'$1~60');

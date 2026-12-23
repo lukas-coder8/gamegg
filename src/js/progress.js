@@ -203,12 +203,13 @@
     return list.indexOf(i) + 1;
   }
 
-  // Обучение и основная часть всех настоящих глав — одна цепочка, открывается по порядку.
   function campaign() {
     const list = [];
     CHAPTERS.forEach((c, ch) => {
       if (c.dev) return;
-      list.push(...places(ch, 'tutorial'), ...places(ch, 'main'));
+      const left = [places(ch, 'tutorial'), places(ch, 'main')];
+      (c.waves || []).forEach((n, k) => list.push(...left[k % 2].splice(0, n)));
+      list.push(...left[0], ...left[1]);
     });
     return list;
   }
