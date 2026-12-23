@@ -16,6 +16,7 @@
   $('btnComicSkip').addEventListener('click', () => comic.close());
   function showComic(key, after) {
     showScreen('comic');
+    $('btnComicSkip').style.display = Komiks.shots(key) > 1 ? '' : 'none';
     comic.open(key, after);
   }
 
@@ -510,9 +511,9 @@
       const again = ['Переиграть', restart];
       const gold = medal === 3;
       const buttons = next != null ? [['Дальше', () => startLevel(next)], ...(gold ? [toLevels, toMenu] : [again, toLevels])]
-        : last ? [toMenu, ...(gold ? [toLevels] : [again, toLevels])]
+        : last ? [['Дальше', () => showComic('tok', () => showScreen('menu'))], ...(gold ? [toLevels] : [again, toLevels])]
         : [toLevels, ...(gold ? [toMenu] : [again, toMenu])];
-      showWin(medal, [last ? 'Это последний уровень — новые скоро будут!' : '', keyLine], buttons);
+      showWin(medal, [keyLine], buttons);
     }
   }
 
