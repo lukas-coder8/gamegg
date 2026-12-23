@@ -210,6 +210,26 @@
     menu.refreshSound();
   }
 
+  let tipsKey = '';
+  function refreshTips() {
+    const h = state.hero;
+    const lit = Game.hasLitDynamite(state);
+    const key = [h.x, h.y, h.dir, state.moves, state.sticks, state.lost, state.left, finished, lit].join();
+    if (key === tipsKey) return;
+    tipsKey = key;
+    const off = state.lost || state.left || finished;
+    const copy = () => {
+      const { history, ...rest } = state;
+      return Object.assign(JSON.parse(JSON.stringify(rest)), { history: [] });
+    };
+    const put = off ? false : Game.place(copy());
+    const use = off || lit ? {} : Game.act(copy());
+    $('tipPlace').hidden = !put;
+    $('tipPlace').lastChild.textContent = put === 'taken' ? 'забрать' : 'положить';
+    $('tipUse').hidden = !use.detonated && !use.remote && !use.lever;
+    $('tipUse').lastChild.textContent = use.lever ? 'рычаг' : 'взорвать';
+  }
+
   function hintText() {
     const def = testLevel || LEVELS[levelIndex];
     return (def && def.hint) || '';
@@ -895,6 +915,7 @@
 
     if (screen === 'game') {
       hintFrame(dt);
+      refreshTips();
       if (renderer.isIdle(state)) {
         settleWater();
         runConveyor();

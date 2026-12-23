@@ -541,7 +541,7 @@
       [['......', '.$.o..', '......'], 'Монетки и кристаллы — для <b>медалей</b>', null],
     ];
     box.innerHTML = '<div class="helpGrid"></div><div class="hRow"><div class="hBox hMedals"></div><div class="hBox keys">' +
-      '<span><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> ходить</span><span><kbd>Z</kbd> отмена</span><span><kbd>R</kbd> заново</span><span><kbd>M</kbd> звук вкл/выкл</span></div></div>';
+      '<span><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> ходить</span><span><kbd>C</kbd> положить динамит</span><span><kbd>Пробел</kbd> взорвать, рычаг</span><span><kbd>Z</kbd> отмена</span><span><kbd>R</kbd> заново</span><span><kbd>M</kbd> звук вкл/выкл</span></div></div>';
     const grid = box.querySelector('.helpGrid');
     for (const [map, text, extra] of CARDS) {
       const card = document.createElement('div');
