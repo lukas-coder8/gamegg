@@ -64,7 +64,7 @@
     [262, 596],
     [262, 610],
     [262, 624],
-    [36, 560],
+    [274, 410, 54, 74],
   ];
   // Прямоугольник надписи «ТНТ» относительно корпуса рубильника.
   const TNT_LABEL = { x: 6, y: 12, w: 34, h: 16 };
@@ -2134,7 +2134,7 @@
     const { sh, lin } = Komiks.art;
     for (const [a, h] of [[x, 96], [x + w, 70]]) { g.beginPath(); g.roundRect(a - 5, y - h, 10, h + 34, 4); sh(g, lin(g, a - 5, 0, a + 5, 0, '#ffffff', '#a8b4c0'), 3.2); }
     g.beginPath(); g.roundRect(x + 4, y - 26, w - 8, 30, 7); sh(g, '#f8fbff', 3.4); g.beginPath(); g.roundRect(x + 12, y - 44, 62, 26, 10); sh(g, '#ffffff', 3.2);
-    g.beginPath(); g.moveTo(x + 66, y - 32); g.quadraticCurveTo(x + w * 0.6, y - 46, x + w - 8, y - 30); g.lineTo(x + w - 6, y + 18); g.lineTo(x + 66, y + 18); g.closePath(); sh(g, col, 3.4);
+    g.beginPath(); g.rect(x + 5, y + 2, w - 10, 12); sh(g, '#c8d4e0', 3);
   }
   function bgClinic(g) {
     const { sh, lin, rad, P, E, lock } = Komiks.art;
@@ -2146,13 +2146,13 @@
     P(g, [[36, 244], [96, 244], [72, 320], [40, 396]]); sh(g, '#ff9ab0', 3.4); P(g, [[232, 244], [172, 244], [196, 320], [228, 396]]); sh(g, '#ff9ab0', 3.4); g.beginPath(); g.roundRect(24, 238, 220, 12, 5); sh(g, '#c89054', 3.4);
     g.beginPath(); g.roundRect(336, 258, 288, 372, 12); sh(g, lin(g, 336, 0, 624, 0, '#ffffff', '#e4f0f0'), 4.4); g.beginPath(); g.roundRect(348, 270, 264, 348, 8); g.strokeStyle = '#3aa89a'; g.lineWidth = 4; g.stroke(); g.beginPath(); g.roundRect(440, 246, 80, 24, 6); sh(g, lin(g, 0, 246, 0, 270, '#e8eef4', '#8a96a6'), 3.6);
     g.beginPath(); g.rect(686, 250, 236, 124); sh(g, '#fffdf0', 4); const c = Sprites.HERO;
-    for (let i = 0; i < 4; i++) { g.save(); g.translate(716 + i * 59, 358); g.scale(1.42, 1.42); if (i < 3) Sprites.drawFurball(g, 0, 0, c, { bald: i * 0.5, look: { x: 0, y: 0.5 } }); else Sprites.drawFurball(g, 0, 0, c, { look: { x: 0, y: 0.5 } }); g.restore(); if (i) { P(g, [[683 + i * 59, 290], [692 + i * 59, 296], [683 + i * 59, 302]]); sh(g, '#e8583a', 2); } }
+    for (let i = 0; i < 4; i++) { g.save(); g.translate(717 + i * 58, 356); g.scale(1.22, 1.22); if (i < 3) Sprites.drawFurball(g, 0, 0, c, { bald: [0, 0.2, 0.58][i], look: { x: 0, y: 0.5 } }); else Sprites.drawFurball(g, 0, 0, c, { look: { x: 0, y: 0.5 } }); g.restore(); if (i) { P(g, [[683 + i * 59, 290], [692 + i * 59, 296], [683 + i * 59, 302]]); sh(g, '#e8583a', 2); } }
     g.fillStyle = OUTLINE; g.font = `900 17px ${UI.FONT}`; g.textAlign = 'center'; g.fillText('РОСТ ШЕРСТИ', 804, 274);
     beam(g, 676, 470, 256, 14, false, 3);
     [['#7ad04a', 700], ['#ff8a3a', 742], ['#5ab4f0', 784], ['#ec6aa8', 826]].forEach(([q, x], i) => { g.beginPath(); g.roundRect(x - 14, 430, 28, 40, 6); sh(g, lin(g, x - 14, 0, x + 14, 0, '#ffffff', q, q), 3.2); g.beginPath(); g.rect(x - 8, 418, 16, 12); sh(g, '#8a5428', 3); g.beginPath(); g.rect(x - 10, 444, 20, 14); sh(g, '#fffdf0', 1.8); });
     g.beginPath(); g.roundRect(858, 428, 60, 42, 5); sh(g, '#ffffff', 3.4); g.beginPath(); g.moveTo(888, 462); g.bezierCurveTo(860, 446, 872, 430, 888, 441); g.bezierCurveTo(904, 430, 916, 446, 888, 462); g.closePath(); sh(g, '#e8303a', 2.6);
     bed(g, 722, 636, 212, '#7ac8e8');
-    g.beginPath(); g.roundRect(20, 594, 78, 74, 5); sh(g, lin(g, 0, 594, 0, 668, '#ffffff', '#c8d8dc'), 3.6); g.beginPath(); g.moveTo(20, 630); g.lineTo(98, 630); g.stroke(); plunger(g, 36, 560);
+    g.beginPath(); g.roundRect(20, 594, 78, 74, 5); sh(g, lin(g, 0, 594, 0, 668, '#ffffff', '#c8d8dc'), 3.6); g.beginPath(); g.moveTo(20, 630); g.lineTo(98, 630); g.stroke(); g.beginPath(); g.moveTo(44, 556); g.lineTo(74, 556); g.lineTo(69, 594); g.lineTo(49, 594); g.closePath(); sh(g, lin(g, 44, 0, 74, 0, '#d8f4ff', '#6ab8e0'), 3.2); for (const [x, y, q] of [[46, 532, '#ff6a8a'], [72, 536, '#ffd23a'], [59, 518, '#ff8a3a']]) { g.beginPath(); g.moveTo(59, 556); g.quadraticCurveTo(59, y + 14, x, y); g.strokeStyle = '#3a8a2e'; g.lineWidth = 4; g.stroke(); for (let k = 0; k < 5; k++) { E(g, x + Math.cos(k * 1.256) * 7, y + Math.sin(k * 1.256) * 7, 5.6); sh(g, q, 1.8); } E(g, x, y, 4); sh(g, '#fff6c0', 1.6); }
     g.beginPath(); g.moveTo(276, 654); g.lineTo(276, 412); g.lineTo(300, 412); sh(g, null, 9); g.strokeStyle = '#c8d4e0'; g.lineWidth = 4.4; g.stroke(); for (const k of [-1, 1]) { g.beginPath(); g.moveTo(276, 650); g.lineTo(276 + k * 24, 668); g.strokeStyle = OUTLINE; g.lineWidth = 8; g.stroke(); g.strokeStyle = '#c8d4e0'; g.lineWidth = 3.6; g.stroke(); }
   }
   function liveClinic(g, t) {
@@ -2163,8 +2163,10 @@
   }
   function charsClinic(g, t) {
     const { sh, E, hat, P } = Komiks.art, D = Sprites.HEROES[6], N = Sprites.HEROES[8];
-    drawChar(g, 780, 634, 2, D, { look: { x: 0.4, y: 0.6 } });
-    g.beginPath(); g.moveTo(736, 604); g.quadraticCurveTo(830, 588, 928, 606); g.lineTo(930, 654); g.lineTo(736, 654); g.closePath(); sh(g, '#7ac8e8', 3.4); g.strokeStyle = 'rgba(255,255,255,0.75)'; g.lineWidth = 5; for (const x of [780, 832, 884]) { g.beginPath(); g.moveTo(x, 600); g.lineTo(x + 4, 650); g.stroke(); }
+    const sl = Math.sin(t * 1.3) * 1.6;
+    g.save(); g.translate(846, 580); g.rotate(-Math.PI / 2 + 0.22); g.scale(2.15, 2.15); Sprites.drawFurball(g, 0, 0, { ...D, helm: false, mood: 'sleepy' }, { look: { x: 0, y: 1 } }); g.restore();
+    g.beginPath(); g.moveTo(824, 656); g.quadraticCurveTo(818, 606, 830, 566 - sl); g.quadraticCurveTo(856, 542 - sl, 886, 564); g.quadraticCurveTo(912, 588, 932, 604); g.lineTo(932, 656); g.closePath(); sh(g, '#7ac8e8', 3.4); g.beginPath(); g.moveTo(824, 656); g.quadraticCurveTo(818, 606, 830, 566 - sl); g.lineTo(848, 554 - sl); g.quadraticCurveTo(836, 604, 842, 656); g.closePath(); sh(g, '#ffffff', 3); g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 5; for (const [a, b] of [[868, 556], [900, 582]]) { g.beginPath(); g.moveTo(a, b + 6); g.quadraticCurveTo(a - 4, 610, a, 650); g.stroke(); }
+    [[740, 536, 20], [724, 512, 16], [712, 492, 12]].forEach(([x, y, q], i) => { const u = Math.sin(t * 1.3 + i) * 2; g.font = `900 ${q}px ${UI.FONT}`; g.lineWidth = 5; g.strokeStyle = OUTLINE; g.lineJoin = 'round'; g.textAlign = 'center'; g.strokeText('z', x, y + u); g.fillStyle = '#ffffff'; g.fillText('z', x, y + u); });
     const j = Math.abs(Math.sin(t * 2.1)) * 3;
     drawChar(g, 672, 700 - j, 2.3, N, { look: { x: 1, y: 0.2 } });
     g.save(); g.translate(672, 700 - j - 85); g.beginPath(); g.moveTo(-27, 12); g.quadraticCurveTo(-34, -14, -20, -16); g.lineTo(20, -16); g.quadraticCurveTo(34, -14, 27, 12); g.quadraticCurveTo(0, 4, -27, 12); g.closePath(); sh(g, '#ffffff', 3.2); g.beginPath(); g.moveTo(0, 2); g.bezierCurveTo(-15, -6, -8, -15, 0, -9); g.bezierCurveTo(8, -15, 15, -6, 0, 2); g.closePath(); sh(g, '#e8303a', 2); g.restore();
@@ -2187,7 +2189,7 @@
     { name: 'Электростанция', bg: bgPower, live: livePower, chars: charsPower, logoY: 14, glow: '150,170,255' },
     { name: 'Порт', bg: bgPort, live: livePort, chars: charsPort, logoY: 14 },
     { name: 'Остров', bg: bgIsland, live: liveIsland, chars: charsIsland, logoY: 14 },
-    { name: 'Больничка', bg: bgClinic, live: liveClinic, chars: charsClinic, logoY: 14 },
+    { name: 'Больница', bg: bgClinic, live: liveClinic, chars: charsClinic, logoY: 14 },
   ];
 
   // ---------- Экран меню ----------
@@ -2234,13 +2236,9 @@
       Object.assign(this.hero.style, { left: `${hx - 25 * hs}px`, top: `${hy - 46 * hs}px`, width: `${50 * hs}px`, height: `${48 * hs}px` });
       this.hero.firstElementChild.style.marginLeft = `${this.chapter === 0 ? -136 : -86}px`;
       if (this.tnt) {
-        const [x, y] = TNT_SPOTS[this.chapter];
-        Object.assign(this.tnt.style, {
-          left: `${x + TNT_LABEL.x}px`,
-          top: `${y + TNT_LABEL.y}px`,
-          width: `${TNT_LABEL.w}px`,
-          height: `${TNT_LABEL.h}px`,
-        });
+        const [x, y, w, h] = TNT_SPOTS[this.chapter];
+        const [tx, ty, tw, th] = w ? [x, y, w, h] : [x + TNT_LABEL.x, y + TNT_LABEL.y, TNT_LABEL.w, TNT_LABEL.h];
+        Object.assign(this.tnt.style, { left: `${tx}px`, top: `${ty}px`, width: `${tw}px`, height: `${th}px` });
       }
       if (!this.running) {
         this.running = true;

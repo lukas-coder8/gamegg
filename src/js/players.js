@@ -1,3 +1,5 @@
+const LOOK_EDIT = false;
+
 class Players {
   constructor({ show, overlay, hide, back, changed }) {
     Object.assign(this, { show, overlay, hide, back, changed });
@@ -117,6 +119,7 @@ class Players {
     this.$('heroName').value = s ? s.name : '';
     this.$('heroName').placeholder = 'Фитиль';
     this.$('heroDelete').hidden = isNew;
+    for (const row of document.querySelectorAll('#heroForm [data-pick]')) row.style.display = isNew || LOOK_EDIT ? '' : 'none';
     this.show('hero');
     this.drawHero();
     if (isNew) this.$('heroName').focus();

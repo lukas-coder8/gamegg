@@ -461,12 +461,17 @@
       g.beginPath(); g.arc(x - 1.6 * k, y + 6, 1.7 * k, 0, TAU); paint(g, 'rgba(255,255,255,0.9)', 0);
     });
   }
-  function drawBald(g, c, cy, grow = 0) {
-    const q = g.createRadialGradient(-12, cy - 16, 6, 0, cy, 56); q.addColorStop(0, mix(c.fur, '#ffffff', 0.62)); q.addColorStop(0.6, mix(c.fur, '#ffffff', 0.38)); q.addColorStop(1, c.fur);
+  function drawBald(g, c, cy, grow = 0, stubble = false) {
+    const q = g.createRadialGradient(-12, cy - 16, 6, 0, cy, 56); q.addColorStop(0, mix(c.fur, '#ffffff', 0.7)); q.addColorStop(0.6, mix(c.fur, '#ffffff', 0.42)); q.addColorStop(1, mix(c.fur, '#ffffff', 0.1));
     g.beginPath(); g.ellipse(0, cy + 3, 37, 39, 0, 0, TAU); paint(g, q, 3.4);
-    g.strokeStyle = c.dark; g.lineWidth = 2.2; g.lineCap = 'round';
-    for (let i = 0; i < 40 + grow * 50; i++) { const a = i * 2.4, r = (7 + Math.sqrt(i) * 4.4) * (1 - grow * 0.28), x = Math.cos(a) * r, y = cy + 4 + Math.sin(a) * r, l = 5 + grow * 8; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 1.5, y - l); g.stroke(); }
-    for (const a of [-0.5, 0, 0.6]) lock(g, a * 8, cy - 33, a, 15 + grow * 14, 4.4 + grow * 2, a * 6, c.fur, 2.6);
+    g.beginPath(); g.ellipse(-13, cy - 26, 9, 5, -0.6, 0, TAU); paint(g, 'rgba(255,255,255,0.85)', 0);
+    if (stubble) { g.strokeStyle = c.dark; g.lineWidth = 2.2; g.lineCap = 'round'; for (let i = 0; i < 40; i++) { const a = i * 2.4, r = 7 + Math.sqrt(i) * 4.4, x = Math.cos(a) * r, y = cy + 4 + Math.sin(a) * r; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 1.5, y - 5); g.stroke(); } }
+    const r = seeded(41), L = [];
+    for (const [m, k, l, w] of [[20, 0.86, 25, 10], [14, 0.56, 24, 10]]) for (let i = 0; i < m; i++) { const a = -Math.PI / 2 + ((i % 2 ? 1 : -1) * Math.ceil(i / 2) / m) * TAU; L.push([Math.cos(a) * 38 * k, cy + Math.sin(a) * 38 * k, a, l * (0.85 + r() * 0.3), w]); }
+    L.sort((a, b) => a[1] - b[1]);
+    const cnt = Math.round(L.length * Math.max(0, (grow - 0.2) / 0.8));
+    L.slice(0, cnt).reverse().forEach(([x, y, a, l, w], i) => lock(g, x, y, a + Math.PI / 2 + Math.cos(a) * 0.35, l * 0.8, w, x < 0 ? -6 : 6, mix(c.fur, i % 3 ? c.dark : '#ffffff', i % 3 ? 0.16 : 0.18), 2.6));
+    if (grow > 0 || stubble) for (const a of [-0.5, 0.6, 0]) lock(g, a * 8, cy - 33, a, 15 + grow * 14, 4.4 + grow * 3, a * 6, c.fur, 2.6);
   }
   function drawSkipper(g, cy, small) {
     const w = small ? 4 : 3.2, T = cy - 30;

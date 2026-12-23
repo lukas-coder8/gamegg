@@ -38,7 +38,7 @@
     paw(g, L[0], L[1], turn(L, -28, cy + 14), false);
     if (!o.front) { if (o.item) { o.item(g, Q[0], Q[1]); paw(g, Q[0], Q[1], Q[2] || 0, true); } else paw(g, Q[0], Q[1], turn(Q, 28, cy + 14), false); }
     if (c.bald) {
-      Sprites.drawBald(g, c, cy);
+      Sprites.drawBald(g, c, cy, 0, true);
     } else coat(g, c, cy, R, 41, { back: o.back });
     if (!o.helmet && !c.bald) drawCrown(g, c, cy - R + 5, o.tilt || 0, o.crown);
     if (!o.back) {
