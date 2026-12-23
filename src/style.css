@@ -1109,6 +1109,6 @@ canvas.r4 { border-color: #d8fbff #5cd0f4 #35aee0 #a4f0ff !important; }
 .personBtn .nm { line-height: 25px; }
 #menuHero { position: absolute; padding: 0; border: none; background: none; cursor: pointer; }
 #menuHero span { position: absolute; left: 50%; bottom: 100%; width: 172px; height: 40px; margin-left: -86px; padding-top: 11px; background: var(--plank2) center / 100% 100% no-repeat; color: #fff3d0; font: 900 13px/14px "Arial Black", Arial, sans-serif; white-space: nowrap; text-shadow: -1px -1px 0 #2a1404, 1px -1px 0 #2a1404, -1px 1px 0 #2a1404, 1px 1px 0 #2a1404, 0 3px 0 rgba(0,0,0,.4); opacity: 0; transform: translateY(8px); transition: opacity .25s, transform .25s; pointer-events: none; }
-#menuHero:hover span, #menuHero.tell span { opacity: 1; transform: none; }
+#menuHero:hover span { opacity: 1; transform: none; }
 #tntSecret { z-index: 2; }
 .menuBtn { z-index: 1; }

@@ -2064,11 +2064,7 @@
       this.buildButtons();
       const [hx, hy, hs] = HERO_SPOTS[this.chapter];
       Object.assign(this.hero.style, { left: `${hx - 25 * hs}px`, top: `${hy - 46 * hs}px`, width: `${50 * hs}px`, height: `${48 * hs}px` });
-      if (!this.signShown) {
-        this.signShown = true;
-        this.hero.classList.add('tell');
-        setTimeout(() => this.hero.classList.remove('tell'), 5000);
-      }
+      this.hero.firstElementChild.style.marginLeft = `${this.chapter === 0 ? -136 : -86}px`;
       if (this.tnt) {
         const [x, y] = TNT_SPOTS[this.chapter];
         Object.assign(this.tnt.style, {
@@ -2133,8 +2129,8 @@
       const g = this.g;
       g.drawImage(this.background(this.chapter), 0, 0);
       scene.live(g, this.time);
-      this.heroGlow = Math.max(0, Math.min(1, this.heroGlow + (this.hero.matches(':hover, .tell') ? dt : -dt) * 5));
-      if (this.heroGlow) {
+      this.heroGlow = Math.max(0.45, Math.min(1, this.heroGlow + (this.hero.matches(':hover') ? dt : -dt) * 4));
+      {
         const [hx, hy, hs] = HERO_SPOTS[this.chapter];
         const cy = hy - 20 * hs;
         const halo = g.createRadialGradient(hx, cy, 10, hx, cy, 38 * hs);
