@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8"><title>Глава «Порт и корабль»: план</title><style>body{margin:0;background:#1a120c}canvas{width:1280px}</style></head>
-<body><canvas id="c" data-w="1280" data-h="1034"></canvas>
+<body><canvas id="c" data-w="1280" data-h="716"></canvas>
 <script src="../src/js/sprites.js"></script><script src="../src/js/comics.js"></script><script src="idei-obshee.js"></script>
 <script>
 g.fillStyle = lin(g, 0, 0, W, H, '#f6ead0', '#e0c894'); g.fillRect(0, 0, W, H);
@@ -13,16 +13,14 @@ const gull = (x, y, d = 1, fly = false) => cell(x, y, () => { g.translate(28, 28
 const post = (x, y) => cell(x, y, () => { g.beginPath(); g.rect(17, 20, 22, 32); sh(g, lin(g, 17, 0, 39, 0, '#a8743c', '#5e3816'), 3); E(g, 28, 20, 11, 5); sh(g, '#d8a868', 2.8); });
 head('ГЛАВА «ПОРТ И КОРАБЛЬ»', 640, 38, '#1a6a9a', 28);
 const T = [
-  ['1–4', 'ПРИЧАЛ', 'что-то своё из порта', () => { for (let y = 0; y < 3; y++) for (let x = 0; x < 5; x++) (y === 2 ? water : quay)(x, y); crate(3, 0); barrel(4, 1); hero(1, 1); }],
+  ['1–4', 'ПРИЧАЛ', 'портовый кот', () => { for (let y = 0; y < 3; y++) for (let x = 0; x < 5; x++) (y === 2 ? water : quay)(x, y); fishes(1, 1); hero(0, 1); cat(3, 1, -1); barrel(4, 0); }],
   ['5–8', 'С ПРИЧАЛА НА КОРАБЛЬ', 'кран и доска', () => { for (let y = 0; y < 3; y++) for (let x = 0; x < 5; x++) (x === 2 ? water : x < 2 ? quay : plank)(x, y); hero(0, 1); board(1, 1); crate(3, 1); crane(2, 2, 3, 0.95); }],
   ['9–12', 'КОРАБЛЬ', 'штурвал', () => { for (let y = 0; y < 3; y++) for (let x = 0; x < 5; x++) plank(x, y); wheel(0, 1, 0.3); hero(1, 1); crate(3, 0); barrel(4, 1); arrow(196, 70, 196, 118); }],
   ['13–16', 'ТУМАН У ОСТРОВА', 'труба и Мигалыч', () => { for (let y = 0; y < 3; y++) for (let x = 0; x < 5; x++) plank(x, y); lever(3, 1, true); mig(4, 1); for (let x = 1; x < 5; x++) { fog(x, 0); fog(x, 2); } look(0.7, 3.2, 1); hero(0, 1, { look: { x: 1, y: 0 } }); scope(0, 1); }],
 ];
 T.forEach(([n, a, b, f], i) => { const X = 18 + i * 314; g.beginPath(); g.roundRect(X, 56, 302, 270, 10); g.fillStyle = 'rgba(255,252,240,0.9)'; g.fill(); g.lineWidth = 3; g.strokeStyle = K; g.stroke(); g.save(); g.translate(X + 11, 68); g.save(); g.beginPath(); g.rect(0, 0, 280, 168); g.clip(); f(); g.restore(); g.lineWidth = 4; g.strokeStyle = K; g.strokeRect(0, 0, 280, 168); g.restore(); say(n, X + 50, 86, 20); head(a, X + 151, 268, K, a.length > 14 ? 17 : 20); head(b, X + 151, 300, '#1a6a9a', 18); });
-head('ЧТО МОЖНО В САМОМ ПОРТУ', 640, 372, '#1a6a9a', 25);
+head('ПОРТОВЫЙ КОТ', 640, 372, '#1a6a9a', 25);
 [
-  ['А. Лебёдка', 'Всё в игре толкается, а она тянет к себе!', 'Груз едет к лебёдке, пока не упрётся.', () => { field((x, y) => (y === 2 ? water : quay)); winch(0, 1, 0); hero(0, 0); rope(0.85, 4.2, 1); crate(4, 1); rock(2, 0); }, () => { field((x, y) => (y === 2 ? water : quay)); winch(0, 1, 2); hero(0, 0); rope(0.85, 1.2, 1); crate(1, 1); rock(2, 0); arrow(256, 84, 134, 84); }],
-  ['Б. Портовый кот', 'Развалился в проходе и не уходит.', 'Подвинь ящик с рыбой — побежит к ней.', () => { field((x, y) => (x === 3 && y !== 1 ? wall : quay)); cat(3, 1, -1); hero(0, 2); fishes(0, 0); }, () => { field((x, y) => (x === 3 && y !== 1 ? wall : quay)); fishes(2, 0); hero(1, 0); cat(2, 1.05, -1, true); arrow(182, 86, 246, 86, '#5ae04a'); }],
-  ['В. Чайка-воровка', 'Хватает лёгкое — шашку или стик —', 'и уносит на другой столб. Можно и схитрить!', () => { field((x, y) => (x === 2 ? water : quay)); post(0, 1); gull(0, 0.62); stick(1, 1); post(4, 2); hero(1, 2); }, () => { field((x, y) => (x === 2 ? water : quay)); post(0, 1); post(4, 2); gull(4, 1.62, -1); stick(3, 2); hero(1, 2); arrow(60, 66, 204, 104, '#3a9ae8'); }],
-].forEach((q, i) => card(i < 2 ? 18 + i * 636 : 336, i < 2 ? 390 : 710, q));
+  ['Кот и рыба', 'Развалился в проходе и не уходит.', 'Подвинь ящик с рыбой — побежит к ней.', () => { field((x, y) => (x === 3 && y !== 1 ? wall : quay)); cat(3, 1, -1); hero(0, 2); fishes(0, 0); }, () => { field((x, y) => (x === 3 && y !== 1 ? wall : quay)); fishes(2, 0); hero(1, 0); cat(2, 1.05, -1, true); arrow(182, 86, 246, 86, '#5ae04a'); }],
+].forEach((q, i) => card(336, 390, q));
 </script></body></html>
