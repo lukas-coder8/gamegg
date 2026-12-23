@@ -1112,3 +1112,12 @@ canvas.r4 { border-color: #d8fbff #5cd0f4 #35aee0 #a4f0ff !important; }
 #menuHero:hover span { opacity: 1; transform: none; }
 #tntSecret { z-index: 2; }
 .menuBtn { z-index: 1; }
+#overlayBar { height: 30px; margin: 4px 10px 12px; border: 3px solid #2a1404; border-radius: 9px; background: #4a2a10; overflow: hidden; }
+#overlayBar[hidden], .overlayButtons[hidden] { display: none; }
+#overlayBar i { display: block; height: 100%; background: linear-gradient(#ffe27a, #f0a818 55%, #c97c08); transition: width .3s; }
+#setTabs .plankBtn[hidden] { display: none; }
+#setTabs { gap: 14px; }
+#updText { margin-top: 120px; text-align: center; font: 900 26px "Arial Black", Arial, sans-serif; color: #ffe08a; text-shadow: 0 3px 0 #1a0e05; }
+#updBtn { display: block; margin: 40px auto 0; height: 58px; padding: 0 34px 5px; font-size: 19px; background-image: var(--plank2); }
+#updBtn.off { filter: brightness(.5); cursor: default; }
+#overlayTitle { white-space: nowrap; }

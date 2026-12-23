@@ -444,6 +444,7 @@
     summary,
     golds,
     setKeys,
+    flush: () => toDisk(true),
     save,
     triesOf: (i) => data.tries[keyOf(i)] || 0,
     isDone,

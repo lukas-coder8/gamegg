@@ -63,6 +63,7 @@
     } else {
       menu.hide();
     }
+    if (name === 'menu') updater.offer();
     if (editor) {
       if (name === 'editor') editor.show();
       else editor.hide();
@@ -88,6 +89,12 @@
       refreshKeys();
       $('btnSound').textContent = soundLabel();
     },
+  });
+
+  const updater = new Updater({
+    overlay: showOverlay,
+    hide: hideOverlay,
+    free: () => (screen === 'menu' || screen === 'players') && $('overlay').hidden,
   });
 
   function refreshKeys() {
@@ -391,6 +398,10 @@
       $('overlayBtn2').onclick = b2[1];
     }
     $('overlay').hidden = false;
+    const t = $('overlayTitle');
+    let size = 44;
+    t.style.fontSize = '44px';
+    while (t.scrollWidth > t.clientWidth && size > 26) t.style.fontSize = --size + 'px';
   }
 
   function hideOverlay() {
@@ -604,6 +615,10 @@
     }
     lastKey = performance.now();
     // Сообщение на экране: Enter/пробел — главная кнопка, Esc — закрыть справку.
+    if (updater.busy) {
+      e.preventDefault();
+      return;
+    }
     if (!$('overlay').hidden) {
       if (!$('overlayCode').hidden && code !== 'Enter' && code !== 'Escape') return;
       if (code === 'Escape' && !$('overlayCode').hidden) hideOverlay();
@@ -1037,14 +1052,12 @@
   fit();
   // Сначала подгружаем записанные уровни и черновики, потом показываем меню.
   Loading.start();
-  const boot = window.GameApp ? window.GameApp.boot((text) => Loading.status(text)).catch(() => null) : Promise.resolve(null);
+  const boot = window.GameApp ? window.GameApp.boot().catch(() => null) : Promise.resolve(null);
   boot.then((b) => {
-    if (b && b.restarting) return new Promise(() => {});
     if (b && b.levels && b.chapters) {
       CHAPTERS.splice(0, CHAPTERS.length, ...b.chapters);
       LEVELS.splice(0, LEVELS.length, ...b.levels);
     }
-    Loading.status(b && b.needApp ? 'Нужна новая версия игры' : '');
     return LevelStore.init();
   }).then(() => {
     editor = new Editor({ ask, play: startTest, exit: () => showScreen('menu') });
@@ -1052,6 +1065,7 @@
       Ach.sync();
       if (Progress.dev && Progress.slot()) showScreen('menu');
       else players.openPlayers(true);
+      updater.start();
       requestAnimationFrame(frame);
     });
   });
