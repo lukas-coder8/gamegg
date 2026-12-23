@@ -52,6 +52,7 @@
       this.glowK = state.glow > 0 ? 1 : 0;
       this.introT = state.entrance && !state.moves ? this.time : null;
       this.intro = state.entrance;
+      this.introHeard = 0;
     }
 
     introK() {
@@ -975,6 +976,15 @@
 
     drawHero(g, px, py, state) {
       const ik = this.introK();
+      if (this.introT != null && this.intro) {
+        const kind = this.intro.kind, age = this.time - this.introT;
+        if (this.noisy && Vhody.NOISE[kind]) Vhody.NOISE[kind].forEach(([at, snd], i) => { if (age >= at && this.introHeard <= i) { this.introHeard = i + 1; if (age < at + 0.3) Sfx[snd](); } });
+        if (Vhody.has(kind) && age < Vhody.LONG[kind]) {
+          const k = Terrain.S / T, ix = this.ox + this.intro.x * T, iy = this.oy + this.intro.y * T, away = !!state.moves || state.lost;
+          inCell36(g, ix, iy, (gg) => Vhody.draw(gg, kind, age, { x: ix * k, y: iy * k, w: (this.ox * 2 + state.w * T) * k }, away));
+          if (!away) return;
+        }
+      }
       if (this.introT != null && this.intro && this.intro.kind === 'rope') {
         const age = this.time - this.introT, rx = this.ox + this.intro.x * T, ry = this.oy + this.intro.y * T, gone = Math.max(0, (age - 1) / 0.5);
         if (gone < 1) {

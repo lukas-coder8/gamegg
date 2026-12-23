@@ -9,6 +9,7 @@
   UI.installTextures();
 
   const renderer = new Renderer($('board'));
+  renderer.noisy = true;
   const menu = new Menu($('menuCanvas'), $('menuButtons'), onMenuAction, $('tntSecret'));
   let fromLevels = false;
   const levelSelect = new LevelSelect((i) => { fromLevels = true; startLevel(i); }, (name) => openInEditor(name), (ch) => askCode(ch), (ch) => showComic(Progress.chapterKey(ch), () => openLevels(ch)));

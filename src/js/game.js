@@ -216,7 +216,13 @@
   }
 
   const BIOMES = ['Луг', 'Карьер', 'Ночная тюрьма', 'Вулкан', 'Электростанция'];
-  const ENTRY = { 'Карьер': 'rope' };
+  const ENTRY = { kar: 'rope', tok: 'wire', por: 'cannon', ost: 'coconut', vul: 'vine', gla: 'bed' };
+  const ENTRY_LOOK = { 'Карьер': 'rope', 'Электростанция': 'wire', 'Вулкан': 'vine' };
+
+  function entryKind(def) {
+    const c = ((globalThis.window && globalThis.window.CHAPTERS) || globalThis.CHAPTERS || []).find((x) => x.name === def.chapter);
+    return ENTRY[(c && c.prefix) || String(def.id || '').split('-')[0]] || ENTRY_LOOK[def.look || def.chapter] || null;
+  }
 
   function biomeIndex(look) {
     if (typeof look === 'number') return Math.max(0, Math.min(4, look));
@@ -461,7 +467,8 @@
     }
     if (!hero) throw new Error(`В уровне "${def.name}" нет героя '@' и некуда его поставить`);
 
-    if (!entrance && ENTRY[look]) entrance = { kind: ENTRY[look], x: hero.x, y: hero.y };
+    const kind = entryKind(def);
+    if (kind && !(entrance && entrance.kind === 'hatch')) entrance = { kind, x: hero.x, y: hero.y };
 
     const leverDirs = {};
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (LEVER_DIR[at(x, y)]) leverDirs[x + ',' + y] = LEVER_DIR[at(x, y)];
