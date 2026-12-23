@@ -232,7 +232,8 @@
     lg.drawImage(mask, 0, 0);
     g.drawImage(leaves, 0, 0);
 
-    drawFlowerBeds(g, at, w, h);
+    if (chapterIndex(opts.chapter || 0) === 1) drawAgaveBeds(g, at, w, h);
+    else drawFlowerBeds(g, at, w, h);
     drawScreeHeaps(g, at, w, h);
 
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -261,7 +262,7 @@
     // 4. Предметы на клетках
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const c = at(x, y), px = x * S, py = y * S;
-      if (c === 'Y') drawBush(g, px, py, hash(x, y));
+      if (c === 'Y') chapterIndex(opts.chapter || 0) === 1 ? drawCactus(g, px, py, hash(x, y)) : drawBush(g, px, py, hash(x, y));
       // клумбы рисуются отдельно, общим пятном (см. drawFlowerBeds)
       else if (c === 'f') drawFence(g, px, py, at, x, y, fenceToDoor(at, x, y) ? 'metal' : fenceKind(opts.chapter || 0));
       else if (c === 'j' || c === 't') drawWoodGate(g, px, py, at, x, y, c === 't');
@@ -1462,6 +1463,179 @@
         blob(g, cx + dx, base + dy - 2, r, r, col);
         g.fillStyle = hi;
         g.fillRect(cx + dx - 1, base + dy - 3, 1, 1);
+      }
+    }
+  }
+
+  const CACT = { out: '#14260c', dark: '#2f6a2c', mid: '#4f9440', light: '#86c060', spine: 'rgba(245,240,200,0.9)' };
+
+  function limb(g, pts, r) {
+    const draw = (color, width, ox) => {
+      g.strokeStyle = color;
+      g.lineWidth = width;
+      g.lineCap = 'round';
+      g.lineJoin = 'round';
+      g.beginPath();
+      pts.forEach(([x, y], i) => (i ? g.lineTo(x + ox, y) : g.moveTo(x + ox, y)));
+      g.stroke();
+    };
+    return [() => draw(CACT.out, r * 2 + 4, 0), () => { draw(CACT.dark, r * 2, 0); draw(CACT.mid, r * 1.3, -r * 0.25); draw(CACT.light, Math.max(1, r * 0.35), -r * 0.45); }];
+  }
+
+  function spines(g, pts) {
+    g.fillStyle = CACT.spine;
+    for (const [x, y] of pts) g.fillRect(Math.round(x), Math.round(y), 1.4, 1.4);
+  }
+
+  function desertBloom(g, x, y, col, hi) {
+    for (const [dx, dy] of [[-2.4, 0], [2.4, 0], [0, -2.4]]) blob(g, x + dx, y + dy, 2.8, 2.6, CACT.out);
+    for (const [dx, dy] of [[-2.4, 0], [2.4, 0], [0, -2.4]]) blob(g, x + dx, y + dy, 1.9, 1.7, col);
+    blob(g, x, y - 0.6, 1.1, 1.1, hi);
+  }
+
+  function drawCactus(g, px, py, seed) {
+    const rr = seeded(seed % 1000 + 3);
+    const cx = px + S / 2, base = py + S - 5;
+    const kind = seed % 4;
+    g.save();
+    if (kind === 0) {
+      shadow(g, cx + 2, base + 1, 13);
+      const flip = seed % 8 < 4 ? 1 : -1;
+      const parts = [
+        limb(g, [[cx - 9 * flip, base - 17], [cx - 9 * flip, base - 10], [cx, base - 9]], 3),
+        limb(g, [[cx + 9 * flip, base - 22], [cx + 9 * flip, base - 14], [cx, base - 13]], 3),
+        limb(g, [[cx, base - 3], [cx, base - 25]], 5),
+      ];
+      for (const [a] of parts) a();
+      for (const [, b] of parts) b();
+      spines(g, [[cx - 2, base - 22], [cx + 2, base - 18], [cx - 2, base - 14], [cx + 2, base - 9], [cx - 2, base - 6], [cx - 9 * flip, base - 14], [cx + 9 * flip, base - 19]]);
+      if (seed % 3 === 0) desertBloom(g, cx, base - 30, '#ff7a4a', '#ffe0a0');
+    } else if (kind === 1) {
+      shadow(g, cx + 2, base + 1, 15);
+      const pads = [[0, -7, 8, 9, 0], [-9, -16, 6.5, 8, -0.5], [8, -17, 6.5, 8, 0.45], [0, -24, 5.5, 6.5, 0.1]];
+      for (const [dx, dy, a, b, rot] of pads) {
+        g.fillStyle = CACT.out; g.beginPath(); g.ellipse(cx + dx, base + dy, a + 2, b + 2, rot, 0, Math.PI * 2); g.fill();
+      }
+      for (const [dx, dy, a, b, rot] of pads) {
+        const grd = g.createRadialGradient(cx + dx - a * 0.4, base + dy - b * 0.5, 1, cx + dx, base + dy, b);
+        grd.addColorStop(0, '#9ccc66'); grd.addColorStop(0.6, '#5a9c44'); grd.addColorStop(1, '#35702e');
+        g.fillStyle = grd; g.beginPath(); g.ellipse(cx + dx, base + dy, a, b, rot, 0, Math.PI * 2); g.fill();
+        spines(g, [[cx + dx - 3, base + dy - 3], [cx + dx + 2, base + dy - 1], [cx + dx - 1, base + dy + 3], [cx + dx + 1, base + dy - 5]]);
+      }
+      for (const [dx, dy] of [[-13, -23], [12, -24], [2, -31]]) {
+        blob(g, cx + dx, base + dy, 3, 3.6, CACT.out); blob(g, cx + dx, base + dy, 2, 2.6, '#c8324a'); blob(g, cx + dx - 0.6, base + dy - 1, 0.7, 0.8, '#ffb0b8');
+      }
+    } else if (kind === 2) {
+      shadow(g, cx + 2, base + 1, 16);
+      for (const [dx, dy, r] of [[2, -16, 8], [-8, -7, 8.5], [9, -6, 7]]) {
+        const x = cx + dx, y = base + dy;
+        blob(g, x, y, r + 2, r + 1.6, CACT.out);
+        blob(g, x, y, r, r - 0.4, CACT.mid);
+        g.save();
+        g.beginPath(); g.ellipse(x, y, r, r - 0.4, 0, 0, Math.PI * 2); g.clip();
+        for (let k = -2; k <= 2; k++) {
+          g.strokeStyle = k % 2 ? CACT.light : CACT.dark; g.lineWidth = 1.6;
+          g.beginPath(); g.ellipse(x, y, Math.abs(k) * r * 0.42 + 0.1, r, 0, k < 0 ? Math.PI / 2 : -Math.PI / 2, k < 0 ? Math.PI * 1.5 : Math.PI / 2); g.stroke();
+        }
+        g.restore();
+        spines(g, [[x - r * 0.6, y - 2], [x, y - r * 0.6], [x + r * 0.5, y - 1], [x - 1, y + 3]]);
+        if (rr() < 0.6) desertBloom(g, x, y - r + 0.5, '#ff5e8a', '#fff0a0');
+      }
+    } else {
+      shadow(g, cx + 2, base + 1, 15);
+      const twigs = [];
+      for (let i = 0; i < 9; i++) {
+        const a = -Math.PI / 2 + (i - 4) * 0.33 + (rr() - 0.5) * 0.15;
+        const len = 15 + rr() * 10 - Math.abs(i - 4) * 1.1;
+        const mx = cx + Math.cos(a) * len * 0.55, my = base - 2 + Math.sin(a) * len * 0.55;
+        twigs.push([cx, base - 2, mx, my, cx + Math.cos(a) * len + (rr() - 0.5) * 4, base - 2 + Math.sin(a) * len]);
+        for (const q of [-0.7, 0.7]) twigs.push([mx, my, mx, my, mx + Math.cos(a + q) * len * 0.45, my + Math.sin(a + q) * len * 0.45]);
+      }
+      for (const [col, wd] of [['#1e0f04', 5], ['#7a4a20', 2.6], ['#b8843e', 1]]) {
+        g.strokeStyle = col; g.lineWidth = wd; g.lineCap = 'round';
+        for (const [x0, y0, x1, y1, x2, y2] of twigs) { g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(x1, y1, x2, y2); g.stroke(); }
+      }
+    }
+    g.restore();
+  }
+
+  function drawAgaveBeds(g, at, w, h) {
+    const mask = canvas(w * S, h * S);
+    const m = mask.getContext('2d');
+    m.fillStyle = '#000';
+    const bed = (x, y) => at(x, y) === '*';
+    let any = false;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (!bed(x, y)) continue;
+      any = true;
+      const px = x * S, py = y * S;
+      for (const [ox, oy] of [[11, 14], [25, 14], [11, 25], [25, 25]]) {
+        m.beginPath(); m.arc(px + ox, py + oy, 10.5, 0, Math.PI * 2); m.fill();
+      }
+      if (bed(x + 1, y)) m.fillRect(px + 12, py + 7, S, S - 12);
+      if (bed(x, y + 1)) m.fillRect(px + 4, py + 12, S - 8, S);
+    }
+    if (!any) return;
+    g.globalAlpha = 0.28;
+    g.drawImage(tint(mask, '#000'), 2, 4);
+    g.globalAlpha = 1;
+    const dark = tint(mask, '#4a2c12');
+    for (const [ox, oy] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) g.drawImage(dark, ox, oy);
+    const soil = canvas(w * S, h * S);
+    const lg = soil.getContext('2d');
+    lg.drawImage(mask, 0, 0);
+    lg.globalCompositeOperation = 'source-in';
+    lg.fillStyle = '#9a6c3a';
+    lg.fillRect(0, 0, w * S, h * S);
+    lg.globalCompositeOperation = 'source-atop';
+    const rr = seeded(57);
+    for (let i = 0; i < (w * h * S * S) / 22; i++) {
+      const t = rr();
+      blob(lg, rr() * w * S, rr() * h * S, 1.5 + rr() * 2.4, 1 + rr() * 1.4, t < 0.35 ? '#7c5228' : t < 0.75 ? '#b08048' : '#caa064');
+    }
+    g.drawImage(soil, 0, 0);
+    const list = [];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (!bed(x, y)) continue;
+      const sd = hash(x, y), fr = seeded(sd % 1000 + 9), px = x * S, py = y * S;
+      const big = sd % 3;
+      if (big) list.push([px + 18 + (fr() - 0.5) * 4, py + 26, 14, sd]);
+      else { list.push([px + 11, py + 20, 9.5, sd]); list.push([px + 26, py + 28, 9.5, sd >> 2]); }
+      for (let k = 0; k < 2; k++) list.push([px + 6 + fr() * 24, py + 9 + fr() * 22, 0, sd >> k]);
+    }
+    list.sort((a, b) => a[1] - b[1]);
+    const tones = [['#2f6a5a', '#5aa28a', '#a6dcc0'], ['#4a6e2e', '#86a84a', '#cfe08a'], ['#3a5f74', '#6e9cae', '#b8dce4']];
+    for (const [x, y, r, sd] of list) {
+      const fr = seeded(sd % 1000 + 1);
+      if (!r) {
+        g.strokeStyle = '#4a2c12'; g.lineWidth = 2.6; g.lineCap = 'round';
+        const blades = [-0.5, -0.1, 0.35].map((a) => [x + Math.sin(a) * 9, y - 7 - fr() * 3]);
+        for (const [bx, by] of blades) { g.beginPath(); g.moveTo(x, y); g.lineTo(bx, by); g.stroke(); }
+        g.strokeStyle = '#e8c878'; g.lineWidth = 1.2;
+        for (const [bx, by] of blades) { g.beginPath(); g.moveTo(x, y); g.lineTo(bx, by); g.stroke(); }
+        continue;
+      }
+      const [dk, md, lt] = tones[(sd >> 4) % tones.length];
+      const leaves = [];
+      for (let i = 0; i < 9; i++) {
+        const a = -Math.PI + (i / 8) * Math.PI;
+        leaves.push([a, r * (0.95 + 0.35 * Math.abs(Math.sin(a)))]);
+      }
+      leaves.sort((p, q) => Math.abs(Math.cos(q[0])) - Math.abs(Math.cos(p[0])));
+      const leaf = (a, len, wd) => {
+        const tx = x + Math.cos(a) * len, ty = y + Math.sin(a) * len * 1.15 - 1;
+        const nx = -Math.sin(a) * wd, ny = Math.cos(a) * wd;
+        const mx = x + Math.cos(a) * len * 0.45, my = y + Math.sin(a) * len * 0.5;
+        g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(mx + nx, my + ny, tx, ty); g.quadraticCurveTo(mx - nx, my - ny, x, y); g.closePath();
+        return [tx, ty];
+      };
+      for (const [a, len] of leaves) {
+        leaf(a, len, r * 0.42);
+        g.strokeStyle = CACT.out; g.lineWidth = 3; g.lineJoin = 'round'; g.stroke();
+        const [tx, ty] = leaf(a, len, r * 0.42);
+        const grd = g.createLinearGradient(x, y, tx, ty);
+        grd.addColorStop(0, dk); grd.addColorStop(0.6, md); grd.addColorStop(1, lt);
+        g.fillStyle = grd; g.fill();
       }
     }
   }
