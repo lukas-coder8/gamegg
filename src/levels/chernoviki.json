@@ -2126,5 +2126,81 @@
       "H#w#####w#####w####H",
       "HHHHHHHHHHHHHHHHHHHH"
     ]
+  },
+  {
+    "id": "lug-50",
+    "name": "Кувшинки и камыш",
+    "chapter": "Луг",
+    "status": "verified",
+    "solution": "RDDRRRRLLLLUURRRR!",
+    "ground": [
+      "...............",
+      ".,.,...,.......",
+      "...........,.,.",
+      "...............",
+      "...............",
+      "...............",
+      "...............",
+      "...............",
+      "...............",
+      "...............",
+      "...............",
+      "..............."
+    ],
+    "map": [
+      "WWWWWWWWWWWWWWW",
+      "WHHHHHHHHHHHHHW",
+      "WHWHWHWWWHWHWHW",
+      "WHWWWWHWHWWWWHW",
+      "WHWW@.....TWWHW",
+      "WHHWWuWWWWWWHHW",
+      "WHHW.u.d...WHHW",
+      "WHWW..h...AWWHW",
+      "WHWWWWHWHWWWWHW",
+      "WHWHWHWWWHWHWHW",
+      "WHHHHHHHHHHHHHW",
+      "WWWWWWWWWWWWWWW"
+    ]
+  },
+  {
+    "id": "lug-62",
+    "name": "Четыре угла (старый)",
+    "chapter": "Луг",
+    "status": "verified",
+    "solution": "LLDDDDLLLLLLDDRRRRRRRRRRRRRR!",
+    "ground": [
+      "....................",
+      "....................",
+      "..,,...........,,...",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "..,..............,..",
+      "..,..............,..",
+      "....................",
+      "...................."
+    ],
+    "map": [
+      "HHHHHHHHHEHHHHHHHHHH",
+      "HWYWWYY.......WWYWWH",
+      "HY2GWYY.WWWW..dG2YWH",
+      "HWYd....WrrW..WWYWWH",
+      "HHHHHHH.WurW..HHHHHH",
+      "H.......WruW.......H",
+      "H.WWWWWWWrrWWWWWWW.H",
+      "H...............TW.H",
+      "H.WWWWWWWWWWWWWWWW.H",
+      "H..................H",
+      "HHdHH*WWYYYYWW*HHdHH",
+      "HWGWH.WWWWWWWW.HWGWH",
+      "HW2WH.WWYYYYWW.HW2WH",
+      "HWWWH*.*....*.*HWWWH",
+      "HHHHHHHHHHHHHHHHHHHH"
+    ]
   }
 ]

@@ -738,6 +738,8 @@
     }
     const steps = Game.undo(state);
     if (steps) {
+      held.length = 0;
+      queued = null;
       dirty = true;
       undoLeft = Math.max(0, undoLeft - 1);
       for (let i = 0; i < steps; i++) rec.undo(Game.hasLitDynamite(state));
