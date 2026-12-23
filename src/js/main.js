@@ -375,7 +375,7 @@
     $('overlayText').hidden = false;
     $('overlayTitle').textContent = title;
     $('overlayText').textContent = text;
-    const [b1, b2, b3] = buttons;
+    const [b1, b2, b3] = buttons.filter((b) => b[1] !== doUndo || canUndo());
     $('overlayBtn3').hidden = !b3;
     if (b3) {
       $('overlayBtn3').textContent = b3[0];
@@ -724,14 +724,15 @@
   const UNDO_MAX = 20;
   let undoLeft = UNDO_MAX;
 
+  const canUndo = () => state.history.length > 0 && (Progress.dev || undoLeft > 0);
+
   function refreshUndo() {
-    $('btnUndo').lastChild.textContent = Progress.dev ? 'Отмена' : `Отмена ${undoLeft}`;
-    $('btnUndo').style.filter = Progress.dev || undoLeft ? '' : 'brightness(0.55)';
+    $('btnUndo').classList.toggle('off', !canUndo());
   }
 
   function doUndo() {
     if (screen !== 'game') return;
-    if (!Progress.dev && undoLeft <= 0) {
+    if (!canUndo()) {
       Sfx.bump();
       return;
     }

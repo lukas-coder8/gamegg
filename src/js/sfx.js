@@ -5,8 +5,8 @@
   let master = null;
   let noise = null;
   let muted = localStorage.getItem('gamegg.muted') === '1';
-  let volume = Number(localStorage.getItem('gamegg.volume') ?? 100);
-  if (!(volume >= 0 && volume <= 100)) volume = 100;
+  let volume = Number(localStorage.getItem('gamegg.volume') ?? 60);
+  if (!(volume >= 0 && volume <= 100)) volume = 60;
   const level = () => (muted ? 0 : 0.5 * volume / 100);
 
   // Браузер разрешает звук только после действия игрока,
