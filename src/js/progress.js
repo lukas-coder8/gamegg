@@ -10,6 +10,61 @@
     return { best: {}, medals: {}, gems: {}, done: {}, keys: {}, quests: {}, skip: {}, tries: {}, time: {}, at: null };
   }
 
+  const SLOTS = 3;
+  const STORE = 'gamegg.slots.v1';
+  const TRASH_MAX = 20;
+  const files = window.GameApp && window.GameApp.saves;
+
+  function readStore() {
+    const parse = (t) => {
+      try {
+        const d = JSON.parse(t);
+        if (d && Array.isArray(d.slots)) return d;
+      } catch (e) {}
+      return null;
+    };
+    const disk = files ? files.load() : null;
+    const one = (t) => {
+      try {
+        const s = JSON.parse(t);
+        return s && s.name && s.progress ? s : null;
+      } catch (e) {
+        return null;
+      }
+    };
+    const force = disk && disk.force;
+    const now = (force && parse(disk.text)) || parse(localStorage.getItem(STORE)) || (disk && parse(disk.text));
+    const back = force && one(disk.text);
+    if (!back) return now;
+    const st = now || { v: 1, at: null, slots: [], trash: [] };
+    const free = [0, 1, 2].find((i) => !st.slots[i]);
+    if (free == null) (st.trash = st.trash || []).push({ ...back, gone: Date.now() });
+    else st.slots[free] = back;
+    return st;
+  }
+
+  function newSlot(name, look) {
+    return { name, look: { ...Sprites.LOOK, ...look }, made: Date.now(), last: Date.now(), progress: fresh(), ach: {}, cnt: {} };
+  }
+
+  let store = readStore();
+  if (!store) {
+    store = { v: 1, at: null, slots: [], trash: [] };
+    const old = load();
+    if (Object.keys(old.best).length || Object.keys(old.done).length) {
+      store.slots[0] = newSlot(DEV_ALL_OPEN ? 'Ася' : 'Игрок');
+      store.slots[0].progress = old;
+      store.at = 0;
+    }
+  }
+  store.trash = store.trash || [];
+  for (let i = 0; i < SLOTS; i++) {
+    const s = store.slots[i] || null;
+    if (s) Object.assign(s, { progress: { ...fresh(), ...s.progress }, ach: s.ach || {}, cnt: s.cnt || {}, look: { ...Sprites.LOOK, ...s.look } });
+    store.slots[i] = s;
+  }
+  if (!store.slots[store.at]) store.at = null;
+
   function load() {
     try {
       const d = JSON.parse(localStorage.getItem(KEY));
@@ -20,11 +75,89 @@
     return fresh();
   }
 
-  let data = load();
+  const active = () => (store.at == null ? null : store.slots[store.at]);
+  let data = active() ? active().progress : fresh();
+
+  let writeTimer = null;
+  function toDisk(now) {
+    clearTimeout(writeTimer);
+    writeTimer = null;
+    if (files) (now && files.saveNow ? files.saveNow : files.save)(JSON.stringify(store));
+  }
+  window.addEventListener('beforeunload', () => { if (writeTimer) toDisk(true); });
 
   function save() {
-    localStorage.setItem(KEY, JSON.stringify(data));
+    const s = active();
+    if (s) {
+      s.progress = data;
+      s.last = Date.now();
+    }
+    localStorage.setItem(STORE, JSON.stringify(store));
+    if (files && !writeTimer) writeTimer = setTimeout(toDisk, 1500);
   }
+
+  function choose(i) {
+    store.at = store.slots[i] ? i : null;
+    data = active() ? active().progress : fresh();
+    Sprites.setHero(active() ? active().look : null);
+    save();
+  }
+
+  function create(i, name, look) {
+    if (i < 0 || i >= SLOTS || store.slots[i]) return false;
+    store.slots[i] = newSlot(name, look);
+    choose(i);
+    return true;
+  }
+
+  function edit(i, name, look) {
+    const s = store.slots[i];
+    if (!s) return;
+    s.name = name;
+    s.look = { ...s.look, ...look };
+    if (i === store.at) Sprites.setHero(s.look);
+    save();
+  }
+
+  function removeSlot(i) {
+    const s = store.slots[i];
+    if (!s) return;
+    store.trash.push({ ...s, gone: Date.now() });
+    store.trash = store.trash.slice(-TRASH_MAX);
+    store.slots[i] = null;
+    if (files) files.keep(s.name, JSON.stringify(s));
+    if (store.at === i) choose(-1);
+    save();
+    toDisk();
+  }
+
+  function restoreSlot(gone) {
+    const i = store.slots.findIndex((s) => !s);
+    const k = store.trash.findIndex((s) => s.gone === gone);
+    if (i < 0 || k < 0) return -1;
+    const { gone: _, ...s } = store.trash.splice(k, 1)[0];
+    store.slots[i] = s;
+    save();
+    return i;
+  }
+
+  function peek(i, fn) {
+    const was = data;
+    data = store.slots[i].progress;
+    try { return fn(); } finally { data = was; }
+  }
+
+  const golds = () => LEVELS.reduce((n, _, i) => n + (!isDevChapter(chapterOf(i)) && data.medals[keyOf(i)] === 3 ? 1 : 0), 0);
+
+  function summary(i) {
+    return peek(i, () => {
+      const cur = current();
+      const all = cur == null || isDone(cur);
+      return { golds: golds(), chapter: cur == null ? '' : CHAPTERS[chapterOf(cur)].name, section: cur == null ? '' : sectionOf(cur), number: cur == null ? 0 : number(cur), all };
+    });
+  }
+
+  Sprites.setHero(active() ? active().look : null);
 
   const lvl = (i) => LEVELS[i];
   const keyOf = (i) => (lvl(i) ? lvl(i).id || lvl(i).name : null);
@@ -283,6 +416,20 @@
   }
 
   window.Progress = {
+    SLOTS,
+    slots: () => store.slots,
+    slot: active,
+    slotAt: () => store.at,
+    trash: () => store.trash,
+    choose,
+    create,
+    edit,
+    removeSlot,
+    restoreSlot,
+    summary,
+    golds,
+    save,
+    triesOf: (i) => data.tries[keyOf(i)] || 0,
     isDone,
     isUnlocked,
     canSkip,

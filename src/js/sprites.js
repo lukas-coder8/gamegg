@@ -18,6 +18,43 @@
   ];
   const HERO = { name: 'Фитиль', fur: '#3b86dc', dark: '#1a4c94', tuft: 'mohawk' };
 
+  const FURS = {
+    blue: ['Синий', '#3b86dc', '#1a4c94'],
+    green: ['Зелёный', '#5fbf3a', '#2f7a1a', 0],
+    pink: ['Розовый', '#ec6aa8', '#a8306a', 1],
+    violet: ['Фиолетовый', '#9466d0', '#5a3290', 2],
+    red: ['Красный', '#e04436', '#8e1c12', 3],
+    white: ['Белый', '#e6ecf2', '#8a98a8', 4],
+    brown: ['Коричневый', '#a5703e', '#5e3a18', 5],
+    orange: ['Оранжевый', '#f08a28', '#a4500c'],
+    teal: ['Бирюзовый', '#2fc4b2', '#127468'],
+    lemon: ['Лимонный', '#e6d94a', '#968a12'],
+  };
+  const EYES = {
+    black: ['Чёрные', null],
+    brown: ['Карие', '#8a4a1c'],
+    blue: ['Голубые', '#3a9ae8'],
+    green: ['Зелёные', '#3fae34'],
+    violet: ['Фиолетовые', '#9a50d8'],
+    amber: ['Янтарные', '#f0a010'],
+  };
+  const MOODS = { happy: 'Весёлый', calm: 'Спокойный', sad: 'Грустный', angry: 'Сердитый', wow: 'Удивлённый', sleepy: 'Сонный' };
+  const COATS = { shaggy: 'Лохматый', spiky: 'Колючий', fluffy: 'Пушистый' };
+  const LOOK = { fur: 'blue', eyes: 'black', mood: 'happy', coat: 'shaggy' };
+  const FRIENDS0 = FRIENDS.map((f) => ({ ...f }));
+
+  function heroOf(look) {
+    const l = { ...LOOK, ...look };
+    const [, fur, dark] = FURS[l.fur] || FURS.blue;
+    return { name: 'Фитиль', tuft: 'mohawk', fur, dark, iris: (EYES[l.eyes] || EYES.black)[1], mood: l.mood, coat: l.coat };
+  }
+
+  function setHero(look) {
+    Object.assign(HERO, heroOf(look));
+    const taken = (FURS[(look || LOOK).fur] || FURS.blue)[3];
+    FRIENDS0.forEach((f, i) => Object.assign(FRIENDS[i], f, i === taken ? { fur: FURS.blue[1], dark: FURS.blue[2] } : null));
+  }
+
   function makeCanvas(w, h) {
     const c = document.createElement('canvas');
     c.width = w;
@@ -427,11 +464,20 @@
 
     // мех: рваный контур из клочков
     const rnd = seeded(c.fur.charCodeAt(1) * 7 + c.fur.charCodeAt(3));
-    const N = 30;
+    const spiky = c.coat === 'spiky';
+    const N = c.coat === 'fluffy' ? 0 : spiky ? 24 : 30;
     g.beginPath();
-    for (let i = 0; i <= N; i++) {
+    if (!N) {
+      for (let i = 0; i <= 13; i++) {
+        const a = (i / 13) * Math.PI * 2, m = a - Math.PI / 13;
+        const x = Math.cos(a) * R, y = by + Math.sin(a) * R * 0.95;
+        if (i === 0) g.moveTo(x, y);
+        else g.quadraticCurveTo(Math.cos(m) * (R + 7), by + Math.sin(m) * (R + 7) * 0.95, x, y);
+      }
+    }
+    for (let i = 0; i <= N && N; i++) {
       const a = (i / N) * Math.PI * 2;
-      const r = i % 2 ? R - 1 : R + 2 + rnd() * 3;
+      const r = i % 2 ? R - (spiky ? 2 : 1) : R + (spiky ? 5 : 2) + rnd() * (spiky ? 2 : 3);
       const x = Math.cos(a) * r;
       const y = by + Math.sin(a) * r * 0.95;
       if (i === 0) g.moveTo(x, y);
@@ -473,7 +519,7 @@
     }
 
     if (!opts.helmet) drawTuft(g, by - R, c);
-    if (!back) drawFace(g, by, look, opts);
+    if (!back) drawFace(g, by, look, opts, c);
     if (opts.helmet) drawHelmet(g, by - R + 3);
 
     g.restore();
@@ -510,7 +556,10 @@
     g.stroke();
   }
 
-  function drawFace(g, by, look, opts) {
+  function drawFace(g, by, look, opts, c = {}) {
+    const scared = opts.armsUp && !opts.cheer;
+    const mood = scared || opts.cheer ? 'happy' : c.mood || 'happy';
+    const wide = mood === 'wow' ? 0.8 : 0;
     const lx = look.x * 3;
     const ly = look.y > 0 ? 1 : 0;
     // большие глаза
@@ -519,17 +568,48 @@
       const ey = by - 4 + ly;
       g.fillStyle = '#ffffff';
       g.beginPath();
-      g.ellipse(ex, ey, 4.5, 5.5, 0, 0, Math.PI * 2);
+      g.ellipse(ex, ey, 4.5 + wide * 0.4, 5.5 + wide, 0, 0, Math.PI * 2);
       g.fill();
       g.strokeStyle = OUTLINE;
       g.stroke();
+      if (c.iris) {
+        g.fillStyle = c.iris;
+        g.beginPath();
+        g.ellipse(ex + look.x * 1.2, ey + 0.8, 3.3, 4, 0, 0, Math.PI * 2);
+        g.fill();
+      }
       g.fillStyle = '#18120c';
       g.beginPath();
-      g.ellipse(ex + look.x * 1.5, ey + 1, 2.2, 3, 0, 0, Math.PI * 2);
+      g.ellipse(ex + look.x * 1.5, ey + 1, c.iris ? 1.7 : 2.2, c.iris ? 2.3 : 3, 0, 0, Math.PI * 2);
       g.fill();
       g.fillStyle = '#ffffff';
       g.fillRect(ex + look.x * 1.5 - 1.5, ey - 1, 1.5, 1.5);
-      if (opts.armsUp && !opts.cheer) {
+      if (mood === 'sleepy') {
+        g.save();
+        g.beginPath();
+        g.ellipse(ex, ey, 4.5, 5.5, 0, 0, Math.PI * 2);
+        g.clip();
+        g.fillStyle = c.fur;
+        g.fillRect(ex - 6, ey - 7, 12, 7.5);
+        g.restore();
+        g.beginPath();
+        g.moveTo(ex - 4.4, ey + 0.5);
+        g.lineTo(ex + 4.4, ey + 0.5);
+        g.stroke();
+      }
+      if (mood === 'angry' || mood === 'sad') {
+        const inner = mood === 'angry' ? -2.5 : -7.5;
+        const outer = mood === 'angry' ? -7 : -3.5;
+        g.save();
+        g.lineWidth = 2.4;
+        g.lineCap = 'round';
+        g.beginPath();
+        g.moveTo(ex - sx * 4, ey + inner);
+        g.lineTo(ex + sx * 4, ey + outer);
+        g.stroke();
+        g.restore();
+      }
+      if (scared) {
         // испуганные бровки
         g.strokeStyle = OUTLINE;
         g.beginPath();
@@ -542,7 +622,20 @@
     g.fillStyle = '#5a1410';
     g.strokeStyle = OUTLINE;
     g.beginPath();
-    if (opts.armsUp && !opts.cheer) {
+    if (mood === 'wow') {
+      g.ellipse(lx, by + 6.5 + ly, 2, 2.6, 0, 0, Math.PI * 2);
+    } else if (mood === 'calm' || mood === 'sad' || mood === 'angry' || mood === 'sleepy') {
+      const bend = { calm: 3, sad: -4.5, angry: -2, sleepy: 1 }[mood];
+      const my = by + (bend < 0 ? 8 : 6) + ly;
+      g.save();
+      g.lineWidth = 1.8;
+      g.lineCap = 'round';
+      g.moveTo(lx - 3.6, my);
+      g.quadraticCurveTo(lx, my + bend, lx + 3.6, my);
+      g.stroke();
+      g.restore();
+      return;
+    } else if (scared) {
       // кричит «спасите!»
       g.ellipse(lx, by + 6 + ly, 3, 3.5, 0, 0, Math.PI * 2);
     } else {
@@ -552,7 +645,7 @@
     }
     g.fill();
     g.stroke();
-    if (!opts.armsUp || opts.cheer) {
+    if (!scared && mood === 'happy') {
       // язычок
       g.fillStyle = '#e8606a';
       g.fillRect(lx - 1.5, by + 6 + ly, 3, 1.5);
@@ -599,5 +692,5 @@
     };
   }
 
-  window.Sprites = { T, FRIENDS, HERO, build, drawFurball, roundRect };
+  window.Sprites = { T, FRIENDS, HERO, FURS, EYES, MOODS, COATS, LOOK, heroOf, setHero, build, drawFurball, roundRect };
 })();

@@ -5,6 +5,7 @@ K={'U':'ArrowUp','D':'ArrowDown','L':'ArrowLeft','R':'ArrowRight','r':'Space','*
 with sync_playwright() as p:
     b=p.chromium.launch();c=b.new_context(viewport={'width':1280,'height':800});errs=[]
     pg=c.new_page();pg.on('pageerror',lambda e:errs.append(str(e)));pg.goto('http://localhost:'+__import__('os').environ['PT']+'/src/');pg.wait_for_timeout(4500)
+    pg.evaluate("()=>Progress.slot()||Progress.create(0,'Проба',null)");pg.reload();pg.wait_for_timeout(4500)
     pg.evaluate('''()=>{const f=Renderer.prototype.draw;Renderer.prototype.draw=function(s){window.__r=this;window.__cur=s;return f.call(this,s)}}''')
     for n in sys.argv[1:]:
         pg.evaluate("n=>{window.__o=window.__o||Progress.current;Progress.current=()=>LEVELS.findIndex(l=>l.name===n)}",n)

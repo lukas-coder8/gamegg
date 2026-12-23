@@ -7,6 +7,12 @@ const mode = ipcRenderer.sendSync('app:mode') || { dev: false };
 contextBridge.exposeInMainWorld('GameApp', {
   dev: !!mode.dev,
   who: mode.who || '',
+  saves: {
+    load: () => ipcRenderer.sendSync('saves:load'),
+    save: (text) => ipcRenderer.send('saves:save', text),
+    saveNow: (text) => ipcRenderer.sendSync('saves:save', text),
+    keep: (name, text) => ipcRenderer.send('saves:keep', name, text),
+  },
   // → { mode, updated?, offline?, needApp?, chapters?, levels? }
   boot: (onStatus) => {
     const h = (_e, text) => onStatus && onStatus(text);

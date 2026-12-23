@@ -251,6 +251,12 @@
       const f = { guard: 'dieGuard', blast: 'dieBlast', drown: 'dieDrown', lava: 'dieLava', shock: 'dieShock', sand: 'dieSand', cart: 'dieCrush', rock: 'dieCrush' }[by];
       if (f) this[f]();
     },
+    ach() {
+      [[392, 0, 0.12], [523, 0.13, 0.12], [784, 0.26, 0.5]].forEach(([f, at, dur]) => {
+        tone({ freq: f, dur, type: 'square', vol: 0.09, delay: 0.1 + at });
+        tone({ freq: f * 2, dur, type: 'triangle', vol: 0.12, delay: 0.1 + at });
+      });
+    },
     medal(kind) {
       const notes = [[], [523, 659], [523, 659, 784], [523, 659, 784, 1047]][kind] || [];
       notes.forEach((f, i) => tone({ freq: f * 2, dur: 0.22, type: 'triangle', vol: 0.12, delay: 0.9 + i * 0.12 }));

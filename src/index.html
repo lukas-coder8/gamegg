@@ -15,6 +15,36 @@
       <div id="menuButtons" class="menuButtons"></div>
       <!-- «Секретный» вход в редактор: надпись «ТНТ» на ящике -->
       <button id="tntSecret" aria-label="ТНТ"></button>
+      <button id="menuPlayer" class="plankBtn"></button>
+      <button id="menuHall" class="plankBtn"></button>
+    </section>
+
+    <section id="playersScreen" class="screen wood" hidden>
+      <h1>Кто играет?</h1>
+      <div id="playersList"></div>
+      <div class="footRow"><button id="btnTrash" class="plankBtn" hidden>Вернуть удалённого</button></div>
+    </section>
+
+    <section id="heroScreen" class="screen wood" hidden>
+      <h1 id="heroTitle">Новый игрок</h1>
+      <div id="heroBox">
+        <div id="heroView"><canvas id="heroBig" width="440" height="440"></canvas><canvas id="heroField" width="440" height="160"></canvas></div>
+        <div id="heroForm">
+          <label class="heroRow"><span>Имя</span><input id="heroName" class="edField" type="text" maxlength="10" spellcheck="false" autocomplete="off"></label>
+          <div class="heroRow" data-pick="fur"><span>Цвет</span><div></div></div>
+          <div class="heroRow" data-pick="eyes"><span>Глаза</span><div></div></div>
+          <div class="heroRow" data-pick="mood"><span>Лицо</span><div></div></div>
+          <div class="heroRow" data-pick="coat"><span>Шерсть</span><div></div></div>
+        </div>
+      </div>
+      <div class="footRow"><button id="heroBack" class="plankBtn">← Назад</button><button id="heroDelete" class="plankBtn">Удалить</button><button id="heroDone" class="plankBtn">Готово</button></div>
+    </section>
+
+    <section id="hallScreen" class="screen wood" hidden>
+      <h1>Зал славы</h1>
+      <div id="hallInfo"></div>
+      <div id="hallGrid"></div>
+      <div class="footRow"><button id="hallPrev" class="plankBtn" aria-label="Назад">←</button><button id="hallBack" class="plankBtn">В меню</button><button id="hallNext" class="plankBtn" aria-label="Дальше">→</button></div>
     </section>
 
     <!-- Выбор уровня -->
@@ -218,6 +248,12 @@
       <div id="edToast" class="edWood"></div>
     </section>
 
+    <div id="toast" hidden>
+      <canvas width="152" height="152"></canvas>
+      <div><small>Достижение</small><b></b><i></i></div>
+      <button id="toastClose" aria-label="Закрыть">✕</button>
+    </div>
+
     <!-- Сообщения поверх всего -->
     <div id="overlay" hidden>
       <div class="bigMessage">
@@ -251,6 +287,8 @@
   <script src="js/ui.js"></script>
   <script src="js/terrain.js"></script>
   <script src="js/progress.js"></script>
+  <script src="js/ach.js"></script>
+  <script src="js/players.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/render.js"></script>
   <script src="js/menu.js"></script>

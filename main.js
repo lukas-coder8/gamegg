@@ -453,6 +453,53 @@ function devOnly(fn) {
   return (...args) => (DEV ? fn(...args) : { ok: false, error: 'только в режиме разработчика' });
 }
 
+const SAVES_KEPT = 60;
+const savesDir = () => path.join(app.getPath('userData'), 'igroki');
+const stamp = (d = new Date()) => new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 19).replace(/:/g, '-');
+function readText(file) {
+  try {
+    return fs.readFileSync(file, 'utf8');
+  } catch (e) {
+    return null;
+  }
+}
+function writeSafe(file, text) {
+  try {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file + '.tmp', text);
+    fs.renameSync(file + '.tmp', file);
+  } catch (e) {
+    console.error('Копия прогресса не записалась:', e.message);
+  }
+}
+ipcMain.on('saves:load', (e) => {
+  const back = path.join(savesDir(), 'vernut.json');
+  const force = readText(back);
+  if (force) {
+    try {
+      fs.renameSync(back, path.join(savesDir(), `vernuli-${stamp()}.json`));
+    } catch (err) {}
+    e.returnValue = { text: force, force: true };
+    return;
+  }
+  e.returnValue = { text: readText(path.join(savesDir(), 'igroki.json')), force: false };
+});
+ipcMain.on('saves:save', (e, text) => {
+  e.returnValue = true;
+  if (typeof text !== 'string' || text.length > 5e6) return;
+  writeSafe(path.join(savesDir(), 'igroki.json'), text);
+  writeSafe(path.join(savesDir(), `den-${stamp().slice(0, 10)}.json`), text);
+  try {
+    const days = fs.readdirSync(savesDir()).filter((f) => /^den-.*\.json$/.test(f)).sort();
+    for (const f of days.slice(0, -SAVES_KEPT)) fs.unlinkSync(path.join(savesDir(), f));
+  } catch (e) {}
+});
+ipcMain.on('saves:keep', (_e, name, text) => {
+  if (typeof text !== 'string' || text.length > 5e6) return;
+  const safe = String(name).replace(/[^\p{L}\p{N} _-]/gu, '').trim().slice(0, 20) || 'igrok';
+  writeSafe(path.join(savesDir(), `udalen-${safe}-${stamp()}.json`), text);
+});
+
 ipcMain.handle('levels:read', devOnly((_e, which) => (FILES[which] ? readList(which) : [])));
 ipcMain.handle('levels:change', devOnly((_e, op) => queued(() => changeLevels(op))));
 ipcMain.handle('levels:pending', devOnly(() => queued(pendingLevels)));

@@ -52,12 +52,14 @@
   // ---------- Экраны ----------
 
   function showScreen(name) {
+    if (screen === 'game' && name !== 'game') flushTime(levelIndex);
     screen = name;
-    for (const s of ['menu', 'levels', 'game', 'editor']) $(`${s}Screen`).hidden = s !== name;
+    for (const s of ['menu', 'levels', 'game', 'editor', 'players', 'hero', 'hall']) $(`${s}Screen`).hidden = s !== name;
     hideOverlay();
     held.length = 0;
     queued = null;
     if (name === 'menu') {
+      players.refreshMenu();
       menu.show(menuChapterOverride ?? menuScene(Progress.reachedChapter()));
     } else {
       menu.hide();
@@ -67,6 +69,18 @@
       else editor.hide();
     }
   }
+
+  const players = new Players({
+    show: showScreen,
+    overlay: showOverlay,
+    hide: hideOverlay,
+    back: () => showScreen('menu'),
+    changed: () => {
+      menu.cache.length = 0;
+      helpBuilt = false;
+      $('overlayHelp').innerHTML = '';
+    },
+  });
 
   function menuScene(k) {
     const real = CHAPTERS.filter((c) => !c.dev);
@@ -131,11 +145,39 @@
     testLevel = null;
     const prev = levelIndex;
     levelIndex = Math.max(0, Math.min(LEVELS.length - 1, i));
-    if (playTime > 1) Progress.addTime(prev, playTime);
-    playTime = 0;
+    flushTime(prev);
+    if (prev !== levelIndex || (finished && Game.isWon(state))) dirty = false;
+    else if (state.moves) dirty = true;
     lastKey = performance.now();
     Progress.visit(levelIndex);
     begin(Game.createState(LEVELS[levelIndex]));
+  }
+
+  let dirty = false;
+  function flushTime(i) {
+    if (playTime > 0 && Progress.slot()) {
+      Progress.addTime(i, playTime);
+      if (counted()) Ach.time(playTime);
+    }
+    playTime = 0;
+  }
+
+  const counted = () => !testLevel && !Progress.isDevChapter(Progress.chapterOf(levelIndex));
+  const award = (id) => { if (counted()) Ach.give(id); };
+
+  const IDLE = 180;
+  let paused = false;
+  function pause() {
+    paused = true;
+    held.length = 0;
+    queued = null;
+    holdHint(false);
+    showOverlay('Пауза', 'Фитиль присел отдохнуть.\nЧтобы вернуться в игру, нажми кнопку.', [['Продолжить', resume]]);
+  }
+  function resume() {
+    paused = false;
+    lastKey = performance.now();
+    hideOverlay();
   }
 
   // «Сыграть» в редакторе: карта с поля сразу, без сохранения, по обычным правилам.
@@ -253,11 +295,14 @@
   }
 
   function hintFrame(dt) {
-    if (!testLevel && !finished && $('overlay').hidden && performance.now() - lastKey < 60000) {
+    if (!testLevel && !finished && $('overlay').hidden) {
+      if (performance.now() - lastKey > IDLE * 1000) {
+        pause();
+        return;
+      }
       playTime += dt;
       if (playTime >= 10) {
-        Progress.addTime(levelIndex, playTime);
-        playTime = 0;
+        flushTime(levelIndex);
         refreshHint();
       }
     }
@@ -340,6 +385,7 @@
   }
 
   function hideOverlay() {
+    paused = false;
     $('overlay').hidden = true;
     $('overlayVolume').hidden = true;
     if (!$('overlayCode').hidden) $('overlayCode').blur();
@@ -388,6 +434,7 @@
       refreshHint();
     }
     if (state.lost) {
+      if (counted()) Ach.died(state.lostBy);
       Sfx.die(state.lostBy);
       Sfx.lose();
       const why = {
@@ -438,7 +485,13 @@
       const medal = Progress.medalFor(state);
       Sfx.win();
       if (medal && Sfx.medal) Sfx.medal(medal);
+      const hard = Progress.triesOf(levelIndex) >= 10 && !Progress.isDone(levelIndex);
       const res = Progress.markDone(levelIndex, state.moves, medal, state.gems);
+      flushTime(levelIndex);
+      if (counted()) {
+        if (state.loot && state.loot.relic) Ach.give('relic');
+        Ach.won(LEVELS[levelIndex].id, !dirty, hard);
+      }
       const next = Progress.nextAfter(levelIndex);
       const last = Progress.isLastOfGame(levelIndex);
       const keyLine = res.key ? `🔑 Получен ключ главы «${LEVELS[levelIndex].chapter}»!` : '';
@@ -558,6 +611,11 @@
 
   window.addEventListener('keydown', (e) => {
     const code = Keys.codeOf(e);
+    if (paused) {
+      e.preventDefault();
+      if (code === 'Enter' && !e.repeat) resume();
+      return;
+    }
     lastKey = performance.now();
     // Сообщение на экране: Enter/пробел — главная кнопка, Esc — закрыть справку.
     if (!$('overlay').hidden) {
@@ -570,6 +628,11 @@
       if (code === 'Escape' && askOpen) $('overlayBtn2').click();
       if (code === 'Escape' && !$('overlayVolume').hidden) hideOverlay();
       if (code === 'KeyZ' && screen === 'game') doUndo();
+      return;
+    }
+
+    if (['players', 'hero', 'hall'].includes(screen)) {
+      players.onKey(e, code, screen);
       return;
     }
 
@@ -651,6 +714,8 @@
     }
   });
 
+  for (const t of ['mousemove', 'mousedown', 'wheel']) window.addEventListener(t, () => { if (!paused) lastKey = performance.now(); }, { passive: true });
+
   window.addEventListener('keyup', (e) => {
     const code = Keys.codeOf(e);
     if (code === 'KeyH') holdHint(false);
@@ -683,6 +748,7 @@
     }
     const steps = Game.undo(state);
     if (steps) {
+      dirty = true;
       undoLeft = Math.max(0, undoLeft - 1);
       for (let i = 0; i < steps; i++) rec.undo(Game.hasLitDynamite(state));
       platesKey = null;
@@ -730,6 +796,7 @@
     if (res.remote) {
       rec.add('*', Game.hasLitDynamite(state));
       renderer.remotePressed();
+      award('stick');
       Sfx.beep();
       updateHud();
       return;
@@ -737,7 +804,7 @@
     if (res.lever) {
       rec.add('r', Game.hasLitDynamite(state));
       Sfx.lampClick();
-      if (!res.lamp) Sfx.cart();
+      if (!res.lamp) { Sfx.cart(); award('cart'); }
       renderer.leverPulled(res.lever);
       ramSound(res.ev);
       renderer.spawn(res.ev);
@@ -770,6 +837,7 @@
       if (res.lostBy === 'caught') Sfx.caught();
       moveEvents(res);
       if (res.ev) {
+        if (res.ev.rolled.some((c) => c.x !== c.from.x || c.y !== c.from.y)) award('cart');
         if (res.ev.rolled.length) Sfx.cart();
         ramSound(res.ev);
         renderer.spawn(res.ev);
@@ -784,6 +852,7 @@
     const cart = ev.rolled && ev.rolled[0];
     const hit = (ev.rammed || [])[0];
     if (!cart || !hit) return;
+    if (ev.bricks.length) award('ram');
     const far = Math.abs(hit.x - cart.from.x) + Math.abs(hit.y - cart.from.y);
     setTimeout(() => (ev.bricks.length || (ev.wrecked || []).length ? Sfx.rock() : Sfx.crack()), (far / Game.CART_SPEED) * 1000);
   }
@@ -791,8 +860,11 @@
   // Что случилось при переходе героя (сам или на стрелке): сук сломался, что-то подобрал.
   function moveEvents(res) {
     for (const it of res.collected || []) {
-      if (it.type === 'potion') Sfx.gulp();
-      else Sfx.collect();
+      if (it.type === 'potion') {
+        Sfx.gulp();
+        award('potion');
+      } else Sfx.collect();
+      if (renderer.buried.has(it.id)) award('treasure');
       renderer.collected(it);
     }
     for (const p of res.shut || []) {
@@ -801,6 +873,7 @@
     }
     for (const p of res.snapped || []) {
       Sfx.crack();
+      award('branch');
       renderer.branchSnapped(p);
     }
   }
@@ -809,6 +882,7 @@
   function runConveyor() {
     const res = Game.conveyor(state);
     if (!res.moved.length) return false;
+    if (res.moved.includes('hero')) award('arrow');
     if (res.moved.some((o) => o !== 'hero' && o.floating)) Sfx.current();
     else Sfx.tick();
     moveEvents(res);
@@ -836,18 +910,25 @@
     const wires = ['bolt', 'diamond', 'tri'].map((k) => (Game.wireOn(state, k) ? 1 : 0)).join('');
     if (wiresKey !== null && wires !== wiresKey && state.tiles.some((r) => r.some((t) => /^wire/.test(t)))) {
       if ([...wires].some((c, i) => c === '1' && wiresKey[i] === '0')) Sfx.zapOn();
-      else Sfx.zapOff();
+      else {
+        Sfx.zapOff();
+        award('wire');
+      }
     }
     wiresKey = wires;
     const eyes = Game.litEyes(state).length;
     if (eyesKey !== null && eyes !== eyesKey) {
+      if (eyes > eyesKey && state.objects.some((o) => o.type === 'mirror')) award('mirror');
       Sfx.lampClick();
       if (state.tiles.some((r) => r.includes('doorL'))) Sfx.gate();
     }
     eyesKey = eyes;
     if (platesKey !== null && key !== platesKey) {
       Sfx.plate();
-      if (state.tiles.some((r) => r.some((t) => Game.DOOR_COLOR[t]))) Sfx.gate();
+      if (state.tiles.some((r) => r.some((t) => Game.DOOR_COLOR[t]))) {
+        Sfx.gate();
+        if (key.split('1').length > platesKey.split('1').length) award('plate');
+      }
       if (state.lamps.some((l) => l.big)) Sfx.lampClick();
     }
     platesKey = key;
@@ -857,6 +938,7 @@
   function settleWater() {
     const afloat = state.objects.filter((o) => renderer.travels(o.id)).map((o) => ({ ...o }));
     const ev = Game.settle(state);
+    if (ev.bridges.some((p) => !p.lava)) award('log');
     for (const p of [...ev.bridges, ...ev.sank]) {
       const o = afloat.find((q) => q.x === p.x && q.y === p.y && !state.objects.some((z) => z.id === q.id));
       if (o) renderer.ghost(o, () => landed(p));
@@ -909,6 +991,7 @@
   // ---------- Игровой цикл ----------
 
   let last = performance.now();
+  let kegRun = 0, kegAt = -1e9;
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
@@ -932,10 +1015,18 @@
 
       const ev = Game.tick(state, dt);
       rec.advance(dt);
-      if (ev.drained.length) Sfx.drain();
-      if (ev.rocks.length) Sfx.rock();
-      if (ev.rolled.length) Sfx.cart();
+      if (ev.drained.length) { Sfx.drain(); award('dam'); }
+      if (ev.rocks.length) { Sfx.rock(); award('rock'); }
+      if (ev.rolled.length) { Sfx.cart(); award('cart'); }
       if (ev.explosions.length) {
+        award('boom');
+        const kegs = ev.explosions.filter((x) => x.type === 'barrel').length;
+        if (kegs) {
+          kegRun = now - kegAt < 1500 ? kegRun + kegs : kegs;
+          kegAt = now;
+          if (kegRun >= 2) award('barrels');
+        }
+        if (counted()) Ach.freed(ev.freed.length);
         if (ev.explosions.some((x) => x.type === 'barrel')) Sfx.barrel();
         else Sfx.explosion();
         renderer.spawn(ev);
@@ -965,7 +1056,9 @@
   }).then(() => {
     editor = new Editor({ ask, play: startTest, exit: () => showScreen('menu') });
     Loading.finish(() => {
-      showScreen('menu');
+      Ach.sync();
+      if (Progress.slots().filter(Boolean).length === 1 && Progress.slot()) showScreen('menu');
+      else players.openPlayers();
       requestAnimationFrame(frame);
     });
   });
