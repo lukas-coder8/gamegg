@@ -25,7 +25,7 @@ Lv parse(const vector<string>&m){
     else if(ch>='1'&&ch<='9'){L.friends.push_back(c);t='1';}
     else if(strchr("/HY*fysE",ch))t='/';
     if((ch=='%'||ch=='#')&&ru(x,y))L.railed[c]=1;
-    if(ch=='a'){t='h';L.pw0|=1;}if(ch=='p'){t='i';L.pw0|=2;}if(ch=='z')L.sw|=4;if(strchr("rlut",ch))L.belts=true;if(t=='h')L.sw|=1;if(t=='i')L.sw|=2;
+    if(ch=='a'){t='h';L.pw0|=1;}if(ch=='p'){t='i';L.pw0|=2;}if(ch==';'){t='z';L.pw0|=4;}if(t=='z')L.sw|=4;if(strchr("rlut",ch))L.belts=true;if(t=='h')L.sw|=1;if(t=='i')L.sw|=2;
     if(ch=='j')L.ns.insert(c);
     if(ch=='j'||ch=='$'||ch=='o'||ch=='`'||ch==',')t='.';
     if(strchr("{}[]",ch))L.two=true;
@@ -45,6 +45,7 @@ struct Sim{ const Lv&L; vector<char> t; vector<Obj> o; int hero; bool lost=false
   bool on(int k)const{return !(L.sw&k)||(pw&k);}
   bool offN()const{return !on(1)||pressed('N');}
   bool offK()const{return !on(2)||pressed('K');}
+  bool offT()const{return !on(4)||pressed('~');}
   bool occ(int c)const{return objAt(c)>=0||hero==c;}
   static int turn(char m,int d){return m=='I'?(d==3?0:d==0?3:d==2?1:2):(d==3?1:d==1?3:d==2?0:2);}
   int ray(pair<int,int> sp,bool shut,bool lit,vector<int>*cells)const{static const int ROT[4]={1,2,0,3};int c=sp.first,d=sp.second==4?ROT[tm&3]:sp.second;for(int k=0;k<200;k++){c+=DD[d];char q=t[c];if(q=='&')return c;if(q=='g'){if(cells)wake=true;return -1;}
@@ -52,9 +53,9 @@ struct Sim{ const Lv&L; vector<char> t; vector<Obj> o; int hero; bool lost=false
       if(cells)cells->push_back(c);int j=objAt(c);if(j>=0&&j<1000){char y=o[j].t;if(y=='I'||y=='J')d=turn(y,d);else if(y!='d')return -1;}}return -1;}
   bool eyesLit()const{if(L.eyes.empty())return false;set<int>h;for(auto&p:L.spots){int e=ray(p,true,false,nullptr);if(e>=0)h.insert(e);}return h.size()==L.eyes.size();}
   vector<int> beams()const{vector<int>v;if(L.spots.empty())return v;bool l=eyesLit();wake=false;for(auto&p:L.spots)ray(p,false,l,&v);return v;}
-  bool caught()const{for(int c:beams())if(c==hero)return true;return wake||(t[hero]=='n'&&!offN())||(t[hero]=='k'&&!offK());}
-  bool dopen(int c)const{if(t[c]=='D')return occ(c)||eyesLit();if(t[c]=='B'||t[c]=='F')return on(t[c]=='B'?1:2)||(getenv("NOPROP")?false:objAt(c)>=0)||hero==c;return pressed(t[c]=='U'?'P':'Q')||(getenv("NOPROP")?false:objAt(c)>=0)||hero==c;}
-  bool walk(int c)const{char k=t[c];if(k=='U'||k=='V'||k=='D'||k=='B'||k=='F')return dopen(c);if(k=='n')return offN();if(k=='k')return offK();return k=='.'||k=='N'||k=='K'||k=='R'||k=='P'||k=='Q'||k=='_'||k=='X'||bd(k)>=0;}
+  bool caught()const{for(int c:beams())if(c==hero)return true;return wake||(t[hero]=='n'&&!offN())||(t[hero]=='k'&&!offK())||(t[hero]=='='&&!offT());}
+  bool dopen(int c)const{if(t[c]=='D')return occ(c)||eyesLit();if(t[c]=='B'||t[c]=='F'||t[c]=='+')return on(t[c]=='B'?1:t[c]=='F'?2:4)||(getenv("NOPROP")?false:objAt(c)>=0)||hero==c;return pressed(t[c]=='U'?'P':'Q')||(getenv("NOPROP")?false:objAt(c)>=0)||hero==c;}
+  bool walk(int c)const{char k=t[c];if(k=='U'||k=='V'||k=='D'||k=='B'||k=='F'||k=='+')return dopen(c);if(k=='n')return offN();if(k=='k')return offK();if(k=='=')return offT();return k=='.'||k=='~'||k=='N'||k=='K'||k=='R'||k=='P'||k=='Q'||k=='_'||k=='X'||bd(k)>=0;}
   bool stand(int c)const{return walk(c)||t[c]=='S';}
   bool canPush(char ty,int c)const{if(objAt(c)>=0)return false;if(ty=='m')return t[c]=='R';return walk(c)||t[c]=='S';}
   struct Boom{double tm;char t;short c;int ord;}; vector<Boom> fz;
@@ -108,18 +109,18 @@ Res solve(const Lv&L,int cap,bool wantDead=false,string ban=""){
   vector<Node> N;unordered_set<u64> seen,seen2;unsigned all=(1u<<L.nf)-1;
   const int TT=L.TT; vector<int> prev(W*H*TT),q;vector<u8> vis(W*H*TT);
   vector<u8> ok(W*H*TT),lit(W*H*TT);bool gl[4];u64 rh=0;
-  auto reach=[&](Sim&S,int h){fill(vis.begin(),vis.end(),0);int t0=S.tm;bool pr=S.pressed('P'),pb=S.pressed('Q'),pn=S.offN(),pk=S.offK(),p1=S.on(1),p2=S.on(2),p3=!S.on(4);
+  auto reach=[&](Sim&S,int h){fill(vis.begin(),vis.end(),0);int t0=S.tm;bool pr=S.pressed('P'),pb=S.pressed('Q'),pn=S.offN(),pk=S.offK(),pt=S.offT(),p1=S.on(1),p2=S.on(2),p3=!S.on(4);
     for(int p=0;p<TT;p++){S.tm=p;bool lt=!L.eyes.empty()&&S.eyesLit();u8*O=&ok[p*W*H];u8*Z=&lit[p*W*H];memset(Z,0,W*H);
-      for(int i=0;i<W*H;i++){char k=S.t[i];O[i]=(k=='.'||k=='N'||k=='K'||(k=='k'&&pk)||k=='R'||k=='P'||k=='Q'||k=='_'||k=='X'||(k=='U'&&pr)||(k=='V'&&pb)||(k=='B'&&p1)||(k=='F'&&p2)||(p3&&Sim::bd(k)>=0)||(k=='n'&&pn)||(k=='D'&&lt))?1:k=='S'?2:0;}
+      for(int i=0;i<W*H;i++){char k=S.t[i];O[i]=(k=='.'||k=='~'||(k=='='&&pt)||(k=='+'&&!p3)||k=='N'||k=='K'||(k=='k'&&pk)||k=='R'||k=='P'||k=='Q'||k=='_'||k=='X'||(k=='U'&&pr)||(k=='V'&&pb)||(k=='B'&&p1)||(k=='F'&&p2)||(p3&&Sim::bd(k)>=0)||(k=='n'&&pn)||(k=='D'&&lt))?1:k=='S'?2:0;}
       for(int c:S.beams())Z[c]=1;gl[p]=S.wake;for(auto&o:S.o)if(o.t!='x')O[o.c]=0;for(short z:S.singles)O[z]=0;}
     S.tm=t0;q.clear();q.push_back(h*TT+t0);vis[h*TT+t0]=1;prev[h*TT+t0]=-1;int mn=h*TT+t0;rh=0;
     for(size_t i=0;i<q.size();i++){int e=q[i],c=e/TT,p=e%TT,np=(p+1)%TT;u64 z=e*0x9e3779b97f4a7c15ULL;z^=z>>31;rh+=z*0xbf58476d1ce4e5b9ULL;if(gl[np])continue;for(int d=0;d<4;d++){int n=c+DD[d];u8 o=ok[p*W*H+n];if(!o||lit[np*W*H+n]||vis[n*TT+np])continue;if(o==2&&S.t[c]=='S')continue;int ne=n*TT+np;vis[ne]=1;prev[ne]=e*4+d;q.push_back(ne);if(ne<mn)mn=ne;}}
     return TT==1?(u64)mn:(rh|(1ULL<<63));};
-  const int NW=(W*H+63)/64; typedef array<u64,12> BB; BB mW{},mU{},mV{},mD{},mN{},mK{},mB{},mF{},mA{};
+  const int NW=(W*H+63)/64; typedef array<u64,12> BB; BB mW{},mU{},mV{},mD{},mN{},mK{},mB{},mF{},mA{},m3{},m4{};
   auto setb=[&](BB&b,int c){b[c>>6]|=1ULL<<(c&63);};auto clr=[&](BB&b,int c){b[c>>6]&=~(1ULL<<(c&63));};
-  for(int i=0;i<W*H;i++){char k=L.t[i];if(k=='k')setb(mK,i);if(k=='.'||k=='N'||k=='K'||k=='R'||k=='P'||k=='Q'||k=='_'||k=='X'||k=='S')setb(mW,i);if(Sim::bd(k)>=0)setb(mA,i);if(k=='B')setb(mB,i);if(k=='F')setb(mF,i);if(k=='U')setb(mU,i);if(k=='V')setb(mV,i);if(k=='D')setb(mD,i);if(k=='n')setb(mN,i);}
+  for(int i=0;i<W*H;i++){char k=L.t[i];if(k=='k')setb(mK,i);if(k=='=')setb(m3,i);if(k=='+')setb(m4,i);if(k=='.'||k=='~'||k=='N'||k=='K'||k=='R'||k=='P'||k=='Q'||k=='_'||k=='X'||k=='S')setb(mW,i);if(Sim::bd(k)>=0)setb(mA,i);if(k=='B')setb(mB,i);if(k=='F')setb(mF,i);if(k=='U')setb(mU,i);if(k=='V')setb(mV,i);if(k=='D')setb(mD,i);if(k=='n')setb(mN,i);}
   auto freach=[&](Sim&S,int h)->u64{int t0=S.tm;BB w=mW;auto orr=[&](const BB&b){for(int i=0;i<NW;i++)w[i]|=b[i];};
-    if(S.pressed('P'))orr(mU);if(S.pressed('Q'))orr(mV);if(S.offN())orr(mN);if(S.offK())orr(mK);if(S.on(1))orr(mB);if(S.on(2))orr(mF);if(!S.on(4))orr(mA);
+    if(S.pressed('P'))orr(mU);if(S.pressed('Q'))orr(mV);if(S.offN())orr(mN);if(S.offK())orr(mK);if(S.on(1))orr(mB);if(S.on(2))orr(mF);if(!S.on(4))orr(mA);if(S.offT())orr(m3);if(S.on(4))orr(m4);
     for(auto&p:S.chg0)if(p>=0)setb(w,p);else clr(w,-p-1);
     for(auto&o:S.o)if(o.t!='x')clr(w,o.c);for(short z:S.singles)clr(w,z);
     BB ok_[4],lt_[4],Rr[4]={};bool g_[4];
@@ -151,7 +152,7 @@ Res solve(const Lv&L,int cap,bool wantDead=false,string ban=""){
     int cp=0;auto pth=[&](int c){c=c*TT+cp;string p;while(pv[c]>=0){p+=DC[pv[c]&3];c=pv[c]>>2;}reverse(p.begin(),p.end());return p;};
     auto add=[&](Sim&Z,string act)->bool{ if(act.empty()||strchr("UDLRrc*!",act.back()))Z.tm=(cp+1)%TT;else Z.tm=cp; if(L.belts)Z.run();if(Z.lost||Z.caught())return false; 
       St n=Z.out();Z.chg0.clear();for(auto&p:n.chg)if(p.second=='_'||p.second=='R'||p.second=='X'||p.second=='.')Z.chg0.push_back(p.first);else if(p.second=='0')Z.chg0.push_back(-p.first-1);
-      { if(n.left!=all){u64 k0=hs(n,(1ULL<<62)+n.hero*4+Z.tm);if(!seen2.insert(k0).second)return false;} u64 m=freach(Z,n.hero);if((Z.t[n.hero]=='D'&&!Z.eyesLit())||(Z.t[n.hero]=='U'&&!Z.pressed('P'))||(Z.t[n.hero]=='V'&&!Z.pressed('Q'))||(Z.t[n.hero]=='B'&&!Z.on(1))||(Z.t[n.hero]=='F'&&!Z.on(2)))m+=(u64)(W*H*TT+n.hero)*0x94d049bb133111ebULL;u64 k=hs(n,m);
+      { if(n.left!=all){u64 k0=hs(n,(1ULL<<62)+n.hero*4+Z.tm);if(!seen2.insert(k0).second)return false;} u64 m=freach(Z,n.hero);if((Z.t[n.hero]=='D'&&!Z.eyesLit())||(Z.t[n.hero]=='U'&&!Z.pressed('P'))||(Z.t[n.hero]=='V'&&!Z.pressed('Q'))||(Z.t[n.hero]=='B'&&!Z.on(1))||(Z.t[n.hero]=='F'&&!Z.on(2))||(Z.t[n.hero]=='+'&&!Z.on(4)))m+=(u64)(W*H*TT+n.hero)*0x94d049bb133111ebULL;u64 k=hs(n,m);
         if(n.left==all){win=N.size();N.push_back({n,(int)i,act,0,0});return true;}
         if(!seen.insert(k).second)return false;
         N.push_back({n,(int)i,act,0,0});}
