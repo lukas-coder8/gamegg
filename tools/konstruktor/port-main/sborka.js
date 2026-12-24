@@ -1,0 +1,48 @@
+const fs = require('fs'), path = require('path'), { solve } = require('./karty.js'), { rng } = require('./podbor.js'), { build, J, cut } = require('./final.js'), P = path.join(__dirname, '../../../'), F = require(P + 'tools/levels-file.js');
+const D = { U: 'up', D: 'down', L: 'left', R: 'right' }, V = { U: [0, -1], D: [0, 1], L: [-1, 0], R: [1, 0] }, TI = { '^': 'up', v: 'down', '<': 'left', '>': 'right' }, LO = { n: 'up', s: 'down', w: 'left', e: 'right' };
+const LIST = [
+  ['k1', 'Рыба на прицеле', 'q'], ['k3', 'Запереть кота', 'q', 'Кот бежит к рыбе, как только её увидит. А если между ними закрытая дверь?'], ['k2', 'Два рыжих сторожа', 'q', 'Рыба одна, а котов двое. Важно, где именно кот ляжет.'], ['k4', 'Кот в засаде', 'q', 'Одна бочка достаёт сразу до двух клеток. Осталось освободить ей место.'],
+  ['c1', 'Последний груз', 's', 'По доске можно пройти один раз. Что поедет краном, а что с тобой?'], ['c3', 'Туда и обратно', 's', 'Доска нужна и на обратную дорогу. Как она окажется на корабле раньше тебя?'], ['c2', 'Рыба по воздуху', 's', 'Кот на корабле, рыба на причале, а кран берёт любой груз.'], ['c4', 'Два крана', 's', 'После первой доски назад не вернуться. Всё ли переехало?'],
+  ['s1', 'Лёгкая качка', 'w'], ['s2', 'Груз не закреплён', 'w', 'Ящики катаются вместе с динамитом. Пусть один остановит другой.'], ['s3', 'Держитесь за поручни', 'w', 'Фитиль тоже может стоять на пути. И выйти из рубки можно не раз.'], ['s4', 'Шторм', 'w', 'Не всё, что упало в воду, пропало.'],
+  ['t3', 'Кот в тумане', 'x', 'Мигалыч дёрнет рубильник снова, если снова на него посмотреть.'], ['t1', 'Свет клином', 'x', 'Дверь ток открывает, а забор включает. Когда что нужно?'], ['t2', 'Двойной рейс', 'x', 'Кран работает и тогда, когда ты уже на корабле.'], ['t6', 'Помощник капитана', 'x', 'С причала рубильник не видно. А с корабля?'],
+];
+const live = (s, t) => Game.WIRE_KIND[t] && Game.wireOn(s, Game.WIRE_KIND[t]);
+const reach = (s) => { const k0 = s.hero.x + ',' + s.hero.y, m = new Map([[k0, '']]), q = [k0]; if (Game.tileAt(s, s.hero.x, s.hero.y) === 'gangway') return m; for (const k of q) { const [x, y] = k.split(',').map(Number); for (const d in V) { const a = x + V[d][0], b = y + V[d][1], n = a + ',' + b, t = Game.tileAt(s, a, b); if (m.has(n) || Game.objectAt(s, a, b) || t === 'gangway' || live(s, t) || !Game.heroCanStand(s, a, b)) continue; m.set(n, m.get(k) + d); q.push(n); } } return m; };
+const step = (s, c) => { let r; if (D[c]) r = Game.tryMove(s, D[c]).moved; else if (c === 'r') r = Game.lever(s); else if (TI[c]) r = Game.tilt(s, TI[c]); else if (LO[c]) r = Game.look(s, LO[c]); else if (c === '!') r = Game.use(s); for (let i = 0; i < 4; i++) Game.resolve(s); return r; };
+const start = (l) => { const s = Game.createState(l); for (let i = 0; i < 4; i++) Game.resolve(s); return s; };
+const key = (s) => JSON.stringify([s.objects.map((o) => [o.id, o.x, o.y]), s.power, s.hero.x, s.hero.y]);
+const BACK = { U: 'D', D: 'U', L: 'R', R: 'L' };
+function gold(l, plan) { const s = start(l); let out = ''; for (const c of plan) { for (let g = 0; g < 20 && s.items.length; g++) { const r = reach(s); let b = null; for (const i of s.items) { const p = r.get(i.x + ',' + i.y); if (p != null && (b === null || p.length < b.length)) b = p; } if (b === null) break; const k = key(s); for (const q of b) { step(s, q); out += q; } for (const q of [...b].reverse()) { step(s, BACK[q]); out += BACK[q]; } if (key(s) !== k) return null; } step(s, c); out += c; if (s.lost) return null; } return { plan: out, left: s.items.length }; }
+function pad(m, kind) {
+  const w = m[0].length, h = m.length, W = Math.max(20, w + (kind === 'w' ? 6 : 4)), H = Math.max(13, h + (kind === 'q' ? 4 : 6)), dx = kind === 's' || kind === 'x' ? 2 : (W - w) >> 1, dy = (H - h) >> 1, g = Array.from({ length: H }, () => Array(W).fill('/')); m.forEach((r, y) => [...r].forEach((c, x) => { g[y + dy][x + dx] = c; }));
+  let split = kind === 'q' ? W : 0; if (m.some((r) => r.includes('W')) && kind !== 'w') split = dx + Math.max(...m.map((r) => r.indexOf('W')).filter((x) => x >= 0).map((x) => x));
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (kind !== 'q' && (y < 2 || y >= H - 2) && x >= split || (kind !== 'q' && x >= W - 2) || (kind === 'w' && x < 2)) g[y][x] = 'W';
+  const near = (x, y) => { for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const i = x + a - dx, j = y + b - dy; if (i >= 0 && j >= 0 && i < w && j < h && m[j][i] !== '/') return true; } return false; };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (g[y][x] === '/' && x > dx + 1 && !near(x, y)) g[y][x] = 'W';
+  return { map: g.map((r) => r.join('')), split };
+}
+const outer = (g) => { const H = g.length, W = g[0].length, s = new Set(), q = []; g.forEach((r, y) => r.forEach((c, x) => { if ((y === 0 || x === 0 || y === H - 1 || x === W - 1) && '/Wf'.includes(c)) { s.add(x + ',' + y); q.push([x, y]); } })); for (const [x, y] of q) for (const d in V) { const a = x + V[d][0], b = y + V[d][1], k = a + ',' + b; if (!s.has(k) && (g[b] || [])[a] && '/W'.includes(g[b][a])) { s.add(k); q.push([a, b]); } } return s; };
+function dress(l, plan, seed, hide, nG = 3, nC = 4) {
+  for (let t = 0; t < 400; t++) {
+    const r = rng(seed * 991 + t), g = l.map.map((q) => [...q]), out = outer(g), H = g.length, W = g[0].length;
+    g.forEach((q, y) => q.forEach((c, x) => { if (c !== '/') return; const open = Object.values(V).filter(([a, b]) => '.@'.includes((g[y + b] || [])[x + a] || '/')).length; if (!out.has(x + ',' + y) ? r() < 0.9 : open >= 2 && r() < 0.55) q[x] = r() < 0.62 ? 'Y' : '*'; }));
+    const base = { ...l, map: g.map((q) => q.join('')) }, s = start(base), cells = new Set(), first = s.hero.x + ',' + s.hero.y, objs = s.objects.filter((o) => ['crate', 'dynamite', 'barrel', 'plank'].includes(o.type)).map((o) => [o.x, o.y]);
+    for (const c of plan) { for (const k of reach(s).keys()) cells.add(k); step(s, c); cells.add(s.hero.x + ',' + s.hero.y); }
+    const top = g.map((q) => q.map(() => '.')); let G = nG; if (hide) { const o = objs.filter(([x, y]) => cells.has(x + ',' + y) && g[y][x] !== 'й'); if (o.length) { const [x, y] = o[Math.floor(r() * o.length)]; top[y][x] = 'o'; G--; } }
+    const pool = [...cells].filter((k) => { const [x, y] = k.split(',').map(Number); return k !== first && g[y][x] === '.' && !objs.some(([a, b]) => a === x && b === y); }).map((k) => [r(), k]).sort((a, b) => a[0] - b[0]).map((k) => k[1].split(',').map(Number)), put = []; for (const far of [5, 4, 3, 2]) for (const [x, y] of pool) if (put.length < G + nC && put.every(([a, b]) => Math.abs(a - x) + Math.abs(b - y) >= far)) put.push([x, y]);
+    if (put.length < 5) continue; put.forEach(([x, y], i) => { g[y][x] = i < G ? 'o' : '$'; });
+    const m = { ...l, map: g.map((q) => q.join('')) }; if (hide && G < nG) m.top = top.map((q) => q.join('')); const q = gold(m, plan); if (!q || q.left) continue; if (!Replay.run(m, q.plan).won) continue; m.solution = q.plan; return m;
+  }
+  return null;
+}
+if (require.main === module) {
+  const PICK = JSON.parse(process.env.PICK || '{}'), out = [];
+  const one = (id, name, m, kind, hint, i, split) => { const p = split != null ? { map: m, split } : pad(m, kind), W = p.map[0].length; const l = { id, name, chapter: 'Порт', section: 'main', ...(kind === 'x' ? { fog: true } : {}), ...(hint ? { hint } : {}), status: 'verified', map: p.map }; l.ground = p.map.map((r) => [...r].map((c, x) => (x < p.split ? '.' : ',')).join('')); return l; };
+  LIST.forEach(([k, name, kind, hint], i) => { const t = J(k)[PICK[k] || 0], l = one('por-' + (21 + i), name, cut(t.m), kind, hint, i); if (!Replay.run(l, t.plan).won) return console.log(k, 'не сходится'); const d = dress(l, t.plan, i + 1, i % 3 === 1); console.log(l.id, name, d ? 'готов' : 'НЕ ВЫШЛО', d && d.top ? 'спрятан' : '', l.map[0].length + '×' + l.map.length); if (d) out.push(d); });
+  const fm = build(0, 0, 2), l = one('por-40', 'Боцман в трюме', fm, 'f', 'Крен двигает всё, что не закреплено. И то, что уже стоит у клеток, тоже.', 0, 6); l.ground = fm.map((r, y) => [...r].map((c, x) => (y < 9 ? (x < 13 ? '.' : ',') : x < 6 ? '.' : ',')).join(''));
+  const a = J('f1')[0].plan.replace('!', ''), b = J('f2')[0].plan.replace('!', ''), s = start(l); let plan = ''; const go = (x, y) => { const p = reach(s).get(x + ',' + y); if (p == null) { console.log('не дойти', x, y, s.tiles.map((r, j) => r.map((_, i) => { const o = Game.objectAt(s, i, j); return s.hero.x === i && s.hero.y === j ? '@' : o ? o.type[0] : Game.heroCanStand(s, i, j) ? '.' : '#'; }).join('')).join('\n')); process.exit(1); } for (const c of p) { step(s, c); plan += c; } };
+  for (const c of a) { step(s, c); plan += c; } go(2, 10); for (const c of b) { step(s, c); plan += c; } go(13, 16); const r3 = cut(J('f3')[2].m).map((r) => [...r.replace('@', '.')]); r3[6][0] = '@'; const c3 = solve({ chapter: 'Порт', id: 'x', ban: '<', map: ['/'.repeat(17), ...r3.map((r) => '/' + r.join('') + '/'), '/'.repeat(17)], ground: Array(10).fill('.'.repeat(17)) }).pl; for (const c of c3) plan += c;
+  const w = Replay.run(l, plan); console.log('финал', JSON.stringify(w)); if (w.won) { const d = dress(l, plan, 77, true, 5, 7); console.log('нарядить', !!d); if (d) out.push(d); }
+  fs.writeFileSync('/tmp/port.json', JSON.stringify(out));
+  if (process.argv[2] === 'v-igru') { const p = P + 'src/levels/levels.js', q = F.read(p), ids = new Set(out.map((x) => x.id)); q.levels = q.levels.filter((x) => !ids.has(x.id)); let at = 0; q.levels.forEach((x, i) => { if (/^por-1/.test(x.id)) at = i + 1; }); q.levels.splice(at, 0, ...out); F.write(p, q.levels, q.chapters); console.log('в игре', out.length); }
+}
