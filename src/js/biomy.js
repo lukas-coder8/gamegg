@@ -78,7 +78,7 @@ window.Biomy = (() => {
       if (!isWall(x, y)) continue;
       for (let i = 0; i < 3; i++) for (const [dx, dy, a, b] of [[0, -1, x * S + 6 + i * 12, y * S], [0, 1, x * S + 6 + i * 12, y * S + S], [-1, 0, x * S, y * S + 6 + i * 12], [1, 0, x * S + S, y * S + 6 + i * 12]]) if (!isWall(x + dx, y + dy)) { q.beginPath(); q.arc(a, b, kind === 'jungle' ? 7 : 3.4, 0, 7); q.fill(); }
     }
-    const fill = (c) => { const n = cv(w, h), z = n.getContext('2d'); z.drawImage(m, 0, 0); z.globalCompositeOperation = 'source-in'; if (typeof c === 'string') { z.fillStyle = c; z.fillRect(0, 0, w, h); } else { for (let b = 0; b < h; b += 720) for (let a = 0; a < w; a += 720) z.drawImage(skin(kind), a, b); } return n; };
+    const fill = (c) => { const n = cv(w, h), z = n.getContext('2d'); z.drawImage(m, 0, 0); z.globalCompositeOperation = 'source-in'; if (typeof c === 'string') { z.fillStyle = c; z.fillRect(0, 0, w, h); } else { z.fillStyle = z.createPattern(skin(kind), 'repeat'); z.fillRect(0, 0, w, h); } return n; };
     const dep = kind === 'jungle' ? 6 : 11;
     g.globalAlpha = 0.3; g.drawImage(fill('#000'), 4, dep + 6); g.globalAlpha = 1;
     const dk = fill(def.dark), f1 = fill(def.face[1]), f0 = fill(def.face[0]);
