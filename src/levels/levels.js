@@ -5006,7 +5006,7 @@ window.LEVELS = [
   },
   {
     id: "ost-14",
-    name: "Тише, попка!",
+    name: "Тише, крикун!",
     chapter: "Остров",
     section: "tutorial",
     sandbox: true,
