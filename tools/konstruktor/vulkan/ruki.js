@@ -6,7 +6,7 @@ const L = {
   bochka: ["Бочка через лаву", "bd", ["Y.....l.....Y.", "..b..el......A", ".....Yl..Y....", ".d.Y..l.e..Y..", "......l.......", "..d..el.......", "@..Y..llllll.l", "Y.....lllllllA", "Y.T.Y.llllllll"]],
   perebit: ["Огонь наперегонки", "xz", ["@...T..lY....", "YYz..ddl.AYY.", "...YY..l.Y...", ".....YxlY.Y..", ".Y.....l....A", ".Y..Y..l...Y.", "Bggg...l.....", "...g...l.....", "...gggggggggF"]],
   obed: ["Двойной обед", "z&cP", ["Y...Y..l.....", ".Y.&Y.dlYY.Y.", "....d.zl.....", "YP@.Y.Yl.c..Y", "..Y..T.lYA...", "HHHUHHHHHHHHH", "Y...Y......Y.", ".............", "Y.Y.A.Y.....Y"]],
-  polet: ["С острова на остров", "e", ["....ell.A.Y..", "....ell....Y.", ".YdY.ll..Y..Y", "Y..d.lle.YTYY", "Y..Y@llllllll", ".Y..Yllllllll", ".....ll.A.Y..", "...Y.ll..YY.Y", ".Y.YYll...YYY"]],
+  polet: ["С острова на остров", "e", ["....ell.A.Y..", "....ell....Y.", ".YdY.ll..Y..Y", "Y..d.lle.YTYY", "...Y@llllllll", ".Y..Yllllllll", ".....ll.A.Y..", "...Y.ll..YY.Y", ".Y.YYll...YYY"]],
  pozharnyj: ['Пожарный Зубастик', 'z', [
   'A..Y....lllllll','........lllllll','.Y..d...lllllll','........l.Allll','..Y.....lllllll','.@..Yd..lllllll','....z...lllllll','T.Y.....lllllll','Bgggggggggggggg','..............g','.Y....Y....Y..F']],
   ostrovki: ["Островки в лаве", "zb", ["HHHHHHHY....YHH", "HT..H...z...YHH", "H.d.H.Y...b..YH", "H.b.HY.....Y..H", "H.@...........H", "HH..Y...Y...YHH", "llllllllll.llll", "llllllllA.lAlll", "lllllllllllllll"]],

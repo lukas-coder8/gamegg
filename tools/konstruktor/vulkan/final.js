@@ -1,6 +1,6 @@
 const { solve } = require('./ruki.js');
 const P1 = ['A...Y..HA..Y', '......dH....', 'F..d...l....', 'g...&..l..Y.', 'g....@.l...e', 'gY...d.H..Y.', 'ggggggBH...A', '..Y....HY...'];
-const P2 = ['Y...HHHllllH', '..c.HAllllll', '.....ellPlll', '..dd.Hllllll', '.....HHllllH', 'HHUHHHHHHHHH', '............', 'Y........A.e'];
+const P2 = ['Y...HHHllllH', '..c..Allllll', '.....ellPlll', '..dd.Hllllll', '.....HHllllH', 'HHUHHHHHHHHH', '............', 'Y........A.e'];
 const P3 = ['lllll.......', 'lllll.d..z..', 'lllllY......', 'lllll....d.Y', 'lllll.......', 'lllll.Y.....', 'H..........Y', '...Y...ll...', '......l.Al..', 'e.....lll...', '..Y.....Y...', 'A..Y......Y.'];
 const P4 = ['Y.....Ylllll', '.A....elllll', '......elllll', '......elllll', '..Y....lllll', 'HHHCHHHlllll', '......Y.....', '.d..b....c..', '....Y.......', '..p......d..', '.....Y..d...', 'A..Y......Y.'];
 const CENTR = ['T...ffff.', '....fΩΨf.', '....fGff.', '.........', '.........'];

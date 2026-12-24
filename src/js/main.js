@@ -1112,6 +1112,7 @@
   // Стрелки: всех, кто на них стоит, везёт на клетку дальше. Герой ходит, пока едут предметы.
   function runConveyor() {
     const res = Game.conveyor(state);
+    if (res.dizzy) renderer.effects.push({ kind: 'cry', text: 'Укачало…', x: state.hero.x, y: state.hero.y, t: -0.1, life: 1.4 });
     if (!res.moved.length) return false;
     if (res.moved.includes('hero')) award('arrow');
     if (res.moved.some((o) => o !== 'hero' && o.floating)) Sfx.current();

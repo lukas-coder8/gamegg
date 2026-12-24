@@ -793,7 +793,7 @@
     s.hero.x = nx;
     s.hero.y = ny;
     if (s.fog) around(s.seen, nx, ny);
-    if (tileAt(s, nx, ny) === 'pool') lose(s, 'drown', res);
+    if (WATERY[tileAt(s, nx, ny)] && tileAt(s, nx, ny) !== 'lily') lose(s, 'drown', res);
     checkShock(s, res);
     const fly = !s.lost && tileAt(s, nx, ny) === 'geyser' && HOPS[Math.abs(nx - x) + Math.abs(ny - y)] && leap(s, nx, ny, Math.sign(nx - x), Math.sign(ny - y));
     if (s.goals.includes('exit') && (tileAt(s, nx, ny) === 'rope' || tileAt(s, nx, ny) === 'entrance')) s.left = true;
@@ -806,26 +806,28 @@
       else s.gems++;
       (res.collected = res.collected || []).push(item);
     }
-    if (fly && heroCanStand(s, fly.x, fly.y) && tileAt(s, fly.x, fly.y) !== 'pool' && !objectAt(s, fly.x, fly.y)) {
+    if (fly) {
       (res.flew = res.flew || []).push({ id: 'hero', from: { x: nx, y: ny }, to: fly });
       moveHero(s, fly.x, fly.y, res);
     }
   }
 
-  function leap(s, x, y, dx, dy) {
+  function leap(s, x, y, dx, dy, obj) {
     let far = 0;
     for (let i = 1; i <= 3; i++) {
       const cx = x + dx * i, cy = y + dy * i, t = tileAt(s, cx, cy);
-      if (i < 3 && objectAt(s, cx, cy)) return null;
-      const open = isWalkableTile(s, cx, cy) || SINKS[t] || (i < 3 && (t === 'branch' || t === 'snapped' || t === 'reed'));
-      if (!open && (GATED[t] || DOOR_COLOR[t] || WIRE_KIND[t] || i === 1)) return null;
-      if (!open) break;
-      far = i;
+      if (objectAt(s, cx, cy)) {
+        if (obj && i === 3 && canPushInto(s, obj, cx, cy)) far = 3;
+        break;
+      }
+      if (obj && s.hero.x === cx && s.hero.y === cy) break;
+      const land = obj ? canPushInto(s, obj, cx, cy) : heroCanStand(s, cx, cy) && (!WIRE_KIND[t] || isWalkableTile(s, cx, cy)) || (WATERY[t] && t !== 'lily');
+      if (!land && !isWalkableTile(s, cx, cy) && !SINKS[t] && t !== 'branch' && t !== 'snapped' && t !== 'reed') break;
+      if (land) far = i;
     }
-    return far > 1 ? { x: x + dx * far, y: y + dy * far } : null;
+    return far ? { x: x + dx * far, y: y + dy * far } : null;
   }
 
-  const GATED = { gate: true, wgate: true, branch: true, snapped: true, reed: true, fence: true };
   const SOFT = { 'Луг': true };
   const HOPS = { 1: true, 3: true };
   const HEAVY = { chunk: true, metal: true };
@@ -901,8 +903,8 @@
     }
     if (SINKS[tileAt(s, x, y)]) obj.sinking = true;
     if (tileAt(s, x, y) !== 'geyser' || HEAVY[obj.type] || !HOPS[Math.abs(step.x) + Math.abs(step.y)]) return;
-    const to = leap(s, x, y, Math.sign(step.x), Math.sign(step.y));
-    if (!to || (s.hero.x === to.x && s.hero.y === to.y) || !canPushInto(s, obj, to.x, to.y)) return;
+    const to = leap(s, x, y, Math.sign(step.x), Math.sign(step.y), obj);
+    if (!to) return;
     if (res) (res.flew = res.flew || []).push({ id: obj.id, from: { x, y }, to });
     pushInto(s, obj, to.x, to.y, res);
   }
@@ -1126,6 +1128,7 @@
     return !PUSHABLE[ob.type] || ob.sinking || !canPushInto(s, ob, nx + d.x, ny + d.y);
   }
 
+  const SPINS = 2;
   function conveyor(s) {
     const res = { moved: [], heroMoved: false };
     const riders = [];
@@ -1134,6 +1137,7 @@
       if (o.sinking || o.ride != null || o.type === 'cat' || o.type === 'mate' || o.type === 'parrot') continue;
       if (beltAt(s, o.x, o.y) || (o.floating && CURRENTS[tileAt(s, o.x, o.y)])) riders.push(o);
     }
+    if (!s.spin || s.spin.moves !== s.moves) s.spin = { moves: s.moves, seen: {} };
     const way = (at) => beltAt(s, at.x, at.y) || CURRENTS[tileAt(s, at.x, at.y)];
     // кто впереди на ленте, тот и освобождает место — повторяем, пока кто-то сдвигается
     let left = riders;
@@ -1145,6 +1149,12 @@
         const d = DIRS[way(at)];
         const nx = at.x + d.x;
         const ny = at.y + d.y;
+        const spot = `${r === 'hero' ? 'hero' : r.id} ${at.x},${at.y}`, laps = s.spin.seen[spot] || 0;
+        if (laps >= SPINS) {
+          if (laps === SPINS && r === 'hero') res.dizzy = true;
+          s.spin.seen[spot] = SPINS + 1;
+          return true;
+        }
         if (r === 'hero') {
           if (!heroCanStand(s, nx, ny)) return true;
           const ob = objectAt(s, nx, ny);
@@ -1169,6 +1179,7 @@
           if ((s.hero.x === nx && s.hero.y === ny) || !canPushInto(s, r, nx, ny)) return true;
           pushInto(s, r, nx, ny, res);
         }
+        s.spin.seen[spot] = laps + 1;
         res.moved.push(r);
         progress = true;
         return false;
