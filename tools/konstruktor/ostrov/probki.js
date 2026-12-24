@@ -1,5 +1,5 @@
 const { batch } = require('./obshee.js'), { rng } = require('./poisk.js');
-const [seed, sec, AW, AH, NP, TG = 99] = process.argv.slice(2).map(Number), q = rng(seed); const its = ['@', 'x', 'A', ...'ф'.repeat(NP)];
+const [seed, sec, AW, AH, NP, TG = 99] = process.argv.slice(2).map(Number), q = rng(seed); const BON = process.argv.includes('bonus'); const its = [...(BON ? ['@', 'Ю', 'a'] : ['@', 'x', 'A']), ...'ф'.repeat(NP)];
 const cell = () => [1 + Math.floor(q() * AW), 1 + Math.floor(q() * AH)];
 const rnd = () => ({ g: Array.from({ length: AH }, (_, y) => Array.from({ length: AW }, (_, x) => ((x % 2 === 0 && y % 2 === 0) || (x % 2 ^ y % 2 && q() < 0.62) ? 1 : 0))), p: its.map(cell) });
 const build = (s) => { const g = [Array(AW + 2).fill('/'), ...s.g.map((r) => ['/', ...r.map((v) => (v ? '.' : '/')), '/']), Array(AW + 2).fill('/')]; const u = new Set(); for (const [i, [x, y]] of s.p.entries()) { if (u.has(x + ',' + y)) return null; u.add(x + ',' + y); g[y][x] = its[i]; } return g.map((r) => r.join('')); };
