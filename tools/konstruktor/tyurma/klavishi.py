@@ -1,7 +1,7 @@
 import subprocess,time,atexit,re,sys
 from playwright.sync_api import sync_playwright
 sv=subprocess.Popen(['node','tools/serve.js',''+__import__('os').environ['PT']+''],stdout=subprocess.DEVNULL);atexit.register(sv.kill);time.sleep(1)
-K={'U':'ArrowUp','D':'ArrowDown','L':'ArrowLeft','R':'ArrowRight','r':'Space','*':'Space','!':'Space','c':'KeyC','f':'KeyF','q':'KeyF'}
+K={'U':'ArrowUp','D':'ArrowDown','L':'ArrowLeft','R':'ArrowRight','r':'Space','*':'Space','!':'Space','c':'KeyC','f':'KeyF','q':'KeyF','^':'ArrowUp','v':'ArrowDown','<':'ArrowLeft','>':'ArrowRight'}
 with sync_playwright() as p:
     b=p.chromium.launch();c=b.new_context(viewport={'width':1280,'height':800});errs=[]
     pg=c.new_page();pg.on('pageerror',lambda e:errs.append(str(e)));pg.goto('http://localhost:'+__import__('os').environ['PT']+'/src/');pg.wait_for_timeout(4500)
@@ -16,6 +16,10 @@ with sync_playwright() as p:
         toks=re.findall(r'~\d+|.',sol)
         for i,a in enumerate(toks):
             if a[0]=='~': pg.wait_for_timeout(int(a[1:])*50);continue
+            T='^v<>'
+            if a in T and toks[i-1] not in T: pg.keyboard.press('Space');pg.wait_for_timeout(300)
+            if i and a not in T and toks[i-1] in T: pg.keyboard.press('Escape');pg.wait_for_timeout(300)
+            if a in T: pg.wait_for_function("()=>__r.isIdle(__cur)")
             h=pg.evaluate("()=>__cur.moves");pg.keyboard.press(K[a])
             if a=='q': pg.wait_for_timeout(700);continue
             try: pg.wait_for_function("h=>__cur.moves>h&&__r.isIdle(__cur)",arg=h,timeout=25000)
