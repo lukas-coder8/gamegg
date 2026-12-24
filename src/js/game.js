@@ -240,7 +240,10 @@
   const ENTRY = { kar: 'rope', tok: 'wire', por: 'cannon', ost: 'coconut', vul: 'vine', gla: 'bed' };
   const ENTRY_LOOK = { 'Карьер': 'rope', 'Электростанция': 'wire', 'Вулкан': 'vine', 'Порт': 'cannon', 'Остров': 'coconut' };
 
+  const ENTRY_SHOW = { 'por-91': 'wire', 'por-92': 'cannon', 'por-93': 'bed', 'por-94': 'coconut' };
+
   function entryKind(def) {
+    if (ENTRY_SHOW[def.id]) return ENTRY_SHOW[def.id];
     const c = ((globalThis.window && globalThis.window.CHAPTERS) || globalThis.CHAPTERS || []).find((x) => x.name === def.chapter);
     return ENTRY[(c && c.prefix) || String(def.id || '').split('-')[0]] || ENTRY_LOOK[def.look || def.chapter] || null;
   }
