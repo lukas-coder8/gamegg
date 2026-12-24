@@ -8,15 +8,16 @@ with sync_playwright() as p:
     pg.evaluate("()=>Progress.slot()||Progress.create(0,'Проба',null)");pg.reload();pg.wait_for_timeout(4500)
     pg.evaluate('''()=>{const f=Renderer.prototype.draw;Renderer.prototype.draw=function(s){window.__r=this;window.__cur=s;return f.call(this,s)}}''')
     for n in sys.argv[1:]:
-        pg.evaluate("n=>{window.__o=window.__o||Progress.current;Progress.current=()=>LEVELS.findIndex(l=>l.name===n)}",n)
+        pg.evaluate("n=>{window.__o=window.__o||Progress.current;Progress.current=()=>LEVELS.findIndex(l=>l.name===n&&l.solution&&l.chapter!=='Сборник')}",n)
         if pg.locator('#menuScreen').is_hidden(): pg.evaluate("()=>document.getElementById('overlay').hidden||0");
         pg.keyboard.press("Enter");pg.wait_for_timeout(1000)
-        sol=pg.evaluate("n=>LEVELS.find(l=>l.name===n).solution",n);door=False
+        if not pg.evaluate("()=>!!window.__cur"): pg.keyboard.press('Escape');pg.wait_for_timeout(2000)
+        sol=pg.evaluate("n=>LEVELS.find(l=>l.name===n&&l.solution&&l.chapter!=='Сборник').solution",n);door=False
         toks=re.findall(r'~\d+|.',sol)
         for i,a in enumerate(toks):
             if a[0]=='~': pg.wait_for_timeout(int(a[1:])*50);continue
             h=pg.evaluate("()=>__cur.moves");pg.keyboard.press(K[a])
-            try: pg.wait_for_function("h=>__cur.moves>h&&__r.isIdle(__cur)",arg=h,timeout=5000)
+            try: pg.wait_for_function("h=>__cur.moves>h&&__r.isIdle(__cur)",arg=h,timeout=25000)
             except Exception: print('застряла',a,pg.evaluate("()=>[__cur.hero,__cur.moves,__cur.turn,__cur.glow,__cur.lost,Game.isStuck(__cur),__cur.tiles[__cur.hero.y].slice(__cur.hero.x-2,__cur.hero.x+4),document.activeElement.id,document.getElementById('overlay').hidden]"));pg.screenshot(path='/tmp/stuck.png');break
             if a=='*' and not toks[i+1:i+2]==[] and toks[i+1][0]!='~': pg.wait_for_function("()=>!Game.hasLitDynamite(__cur)&&__r.isIdle(__cur)",timeout=9000)
             if not door: door=True;pg.wait_for_timeout(250);pg.screenshot(path=f'/tmp/l_{n}.png')

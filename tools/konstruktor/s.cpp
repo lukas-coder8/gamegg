@@ -115,7 +115,7 @@ Res solve(const Lv&L,int cap,bool wantDead=false,string ban=""){
     S.tm=t0;q.clear();q.push_back(h*TT+t0);vis[h*TT+t0]=1;prev[h*TT+t0]=-1;int mn=h*TT+t0;rh=0;
     for(size_t i=0;i<q.size();i++){int e=q[i],c=e/TT,p=e%TT,np=(p+1)%TT;u64 z=e*0x9e3779b97f4a7c15ULL;z^=z>>31;rh+=z*0xbf58476d1ce4e5b9ULL;if(gl[np])continue;for(int d=0;d<4;d++){int n=c+DD[d];u8 o=ok[p*W*H+n];if(!o||lit[np*W*H+n]||vis[n*TT+np])continue;if(o==2&&S.t[c]=='S')continue;int ne=n*TT+np;vis[ne]=1;prev[ne]=e*4+d;q.push_back(ne);if(ne<mn)mn=ne;}}
     return TT==1?(u64)mn:(rh|(1ULL<<63));};
-  const int NW=(W*H+63)/64; typedef array<u64,8> BB; BB mW{},mU{},mV{},mD{},mN{},mK{},mB{},mF{},mA{};
+  const int NW=(W*H+63)/64; typedef array<u64,12> BB; BB mW{},mU{},mV{},mD{},mN{},mK{},mB{},mF{},mA{};
   auto setb=[&](BB&b,int c){b[c>>6]|=1ULL<<(c&63);};auto clr=[&](BB&b,int c){b[c>>6]&=~(1ULL<<(c&63));};
   for(int i=0;i<W*H;i++){char k=L.t[i];if(k=='k')setb(mK,i);if(k=='.'||k=='N'||k=='K'||k=='R'||k=='P'||k=='Q'||k=='_'||k=='X'||k=='S')setb(mW,i);if(Sim::bd(k)>=0)setb(mA,i);if(k=='B')setb(mB,i);if(k=='F')setb(mF,i);if(k=='U')setb(mU,i);if(k=='V')setb(mV,i);if(k=='D')setb(mD,i);if(k=='n')setb(mN,i);}
   auto freach=[&](Sim&S,int h)->u64{int t0=S.tm;BB w=mW;auto orr=[&](const BB&b){for(int i=0;i<NW;i++)w[i]|=b[i];};
@@ -139,6 +139,7 @@ Res solve(const Lv&L,int cap,bool wantDead=false,string ban=""){
       if(ty=='d'){for(int d=0;d<4;d++)if(L.t[c+DD[d]]=='%')u=true;for(auto&o:L.o)if(o.t=='m'&&0)u=true;}
       if(L.belts)u=true;if(u){v[c]=1;qq.push_back(c);} }
     for(size_t i=0;i<qq.size();i++){int c=qq[i];for(int d=0;d<4;d++){int a=c-DD[d],b=a-DD[d];if(b<0||b>=W*H)continue;if(v[a]||!fl(a)||!(fl(b)||L.t[b]=='S'))continue;v[a]=1;qq.push_back(a);}}
+    if(getenv("NOLIVE"))fill(v.begin(),v.end(),1);
     live[ty]=v; }
   const vector<u8>&ld=live['d'],&lc=live['c'],&lb=live['b'];
   auto pick=[&](Sim&S){(void)S;};
@@ -186,7 +187,7 @@ Res solve(const Lv&L,int cap,bool wantDead=false,string ban=""){
     }
     if(done)break;
     if(!s.singles.empty()){ short x=s.singles.back(); vector<int> tr; for(int ce:cells){int c=ce/TT;int hx=c%W-x%W,hy=c/W-x/W;if(hx*hx+hy*hy>=4&&S.t[c]!='S')tr.push_back(ce);} 
-      int tries=0; bool carts=false;for(auto&o:s.o)if(o.t=='m')carts=L.belts;for(int ce:tr){ if(tries>=(carts?400:40))break; tries++;int c=ce/TT;cp=ce%TT;S.tm=cp; Sim Z=S;Z.hero=c;Z.fz.push_back({0.55,'x',x,0});Z.doBooms();if(Z.lost)continue;if(add(Z,pth(c)+"*")){done=true;break;}if(TT==1&&!carts)break; }
+      int tries=0; bool carts=false;for(auto&o:s.o)if(o.t=='m')carts=L.belts;if(getenv("ALLPOS"))carts=true;for(int ce:tr){ if(tries>=(carts?400:40))break; tries++;int c=ce/TT;cp=ce%TT;S.tm=cp; Sim Z=S;Z.hero=c;Z.fz.push_back({0.55,'x',x,0});Z.doBooms();if(Z.lost)continue;if(add(Z,pth(c)+"*")){done=true;break;}if(TT==1&&!carts)break; }
       if(done)break; }
   }
   r.states=N.size();
