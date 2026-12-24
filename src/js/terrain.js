@@ -3185,8 +3185,8 @@
     const f = (c) => c === k;
     return { l: f(at(x - 1, y)), r: f(at(x + 1, y)), u: f(at(x, y - 1)), d: f(at(x, y + 1)) };
   }
-  function drawWireAny(g, px, py, at, x, y, on, t) {
-    drawElectric(g, px, py, wireLinks(at, x, y), on, t, hash(x, y) % 97, WIRE_CH[at(x, y)] || 'bolt');
+  function drawWireAny(g, px, py, at, x, y, on, t, rise) {
+    drawElectric(g, px, py, wireLinks(at, x, y), on, t, hash(x, y) % 97, WIRE_CH[at(x, y)] || 'bolt', rise);
   }
   function drawLavaAny(g, px, py, t, at, x, y) {
     drawLava(g, px, py, t, at, x, y);
@@ -3382,7 +3382,20 @@
     g.restore();
   }
 
-  function drawElectric(g, px, py, link, on, t = 0, seed = 1, kind = 'bolt') {
+  function postLid(g, x, y, kind) {
+    blob(g, x, y + 1.5, 9, 5.4, 'rgba(20,14,8,0.35)');
+    blob(g, x, y, 8.4, 5, OUT);
+    blob(g, x, y, 7.2, 4, '#7d8288');
+    blob(g, x, y - 0.6, 6.2, 3.1, '#a2a7ac');
+    g.save();
+    g.translate(x, y - 0.5);
+    g.scale(1, 0.62);
+    g.globalAlpha = 0.75;
+    if (ICONS[kind]) drawIcon(g, 0, 0, kind, 3.4, false);
+    g.restore();
+  }
+
+  function drawElectric(g, px, py, link, on, t = 0, seed = 1, kind = 'bolt', rise = on ? 1 : 0) {
     const cx = px + S / 2, hy = py + 10, base = py + S - 6;
     const n = link.l + link.r + link.u + link.d;
     const node = [cx, hy];
@@ -3409,6 +3422,7 @@
       if (link.u) ends.push([[cx, py], [cx, mid]]);
       if (link.d) ends.push([[cx, mid], [cx, py + S]]);
       g.save();
+      g.globalAlpha = 0.16 + 0.84 * rise;
       g.lineCap = 'butt';
       for (const [[ax, ay], [bx, by]] of ends) {
         const ln = (w, c, d) => { g.setLineDash(d || []); g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.lineWidth = w; g.strokeStyle = c; g.stroke(); };
@@ -3431,7 +3445,14 @@
         blob(g, x, y, 1.5, 1.5, '#ffffff');
       });
     }
-    for (const x of posts) post(g, x, base, hy - 2, on, t, kind);
+    for (const x of posts) {
+      postLid(g, x, base, kind);
+      if (rise <= 0) continue;
+      g.save();
+      if (rise < 1) { g.beginPath(); g.rect(x - 14, hy - 40, 28, base + 2 - (hy - 40)); g.clip(); g.translate(0, (1 - rise) * (base - hy + 12)); }
+      post(g, x, base, hy - 2, on, t, kind);
+      g.restore();
+    }
   }
 
   function inCell(g, px, py, T, fn) {

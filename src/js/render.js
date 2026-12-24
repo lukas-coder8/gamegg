@@ -43,6 +43,7 @@
       this.shake = 0;
       this.terrainKey = null;
       this.breaks.clear();
+      this.wireUp = null;
       this.flights = new Map();
       this.chewed = new Map();
       this.hop = null;
@@ -1276,7 +1277,10 @@
             const ch = (xx, yy) => { const tt = Game.tileAt(state, xx, yy); return WC[tt] || (tt === 'lava' ? 'l' : '.'); };
             if (Game.WIRE_KIND[tile]) {
               const on = Game.wireOn(seen, Game.WIRE_KIND[tile]);
-              inCell36(g, px, py, (gg) => Terrain.drawWireAny(gg, 0, 0, ch, x, y, on, t));
+              const wk = this.wireUp || (this.wireUp = {}), kind = Game.WIRE_KIND[tile];
+              if (!wk[kind]) wk[kind] = { v: on ? 1 : 0, t };
+              else if (wk[kind].t !== t) { wk[kind].v = approach(wk[kind].v, on ? 1 : 0, Math.min(0.1, Math.max(0, t - wk[kind].t)) * 5); wk[kind].t = t; }
+              inCell36(g, px, py, (gg) => Terrain.drawWireAny(gg, 0, 0, ch, x, y, on, t, wk[kind].v));
             } else inCell36(g, px, py, (gg) => Terrain.drawLavaAny(gg, 0, 0, t, ch, x, y));
           } else if (Game.DOOR_COLOR[tile]) {
             const key = x + ',' + y;
