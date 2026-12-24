@@ -4,7 +4,7 @@
   const MECH = {
     'шашки и ТНТ': /[dT]/, 'одиночный динамит': /x/, 'ящики': /[cю]/, 'сук': /K/, 'стрелки': /[\^>v<]/, 'плиты и ворота': /[PQUV]/,
     'кувшинки': /u/, 'течение и брёвна': /[IJMNq]/, 'плотина': /D/, 'омут': /h/, 'зыбучий песок': /S/, 'вагонетка': /[Rm]/,
-    'осыпь': /O/, 'бочка': /b/, 'фонари': /[iF]/, 'прожектор': /[ZП]/, 'зеркала и световой замок': /[ИЛЭ]/, 'сторож': /Ш/, 'зелье': /Б/, 'тюремная стена': /[wen]/, 'ток': /[C(\[p)\]]/, 'лава': /l/, 'глыбы': /&/, 'зубастые цветы': /[Цц]/, 'портовый кот': /Я/, 'кран': /Й/, 'штурвал': /ш/, 'Мигалыч': /э/, 'доска на один раз': /ё/,
+    'осыпь': /O/, 'бочка': /b/, 'фонари': /[iF]/, 'прожектор': /[ZП]/, 'зеркала и световой замок': /[ИЛЭ]/, 'сторож': /Ш/, 'зелье': /Б/, 'тюремная стена': /[wen]/, 'ток': /[C(\[p)\]]/, 'лава': /l/, 'глыбы': /&/, 'зубастые цветы': /[Цц]/, 'портовый кот': /Я/, 'кран': /Й/, 'штурвал': /ш/, 'Мигалыч': /э/, 'пальма': /п/, 'попугай': /ф/, 'доска на один раз': /ё/,
   };
 
 // Очередь с приоритетом (двоичная куча): достаёт состояние с наименьшей оценкой.
@@ -193,7 +193,7 @@ function* solveClassic(def, limit) {
 // ---------- Уровни нового вида: перебор шагов движком игры ----------
 
 const STAND = { floor: 1, grass: 1, bridge: 1, broken: 1, wbroken: 1, plate: 1, rubble: 1, stoneRubble: 1, dry: 1, rails: 1, lantern: 1, plateB: 1, plateY: 1, plateY2: 1, plateY3: 1, breach: 1, hatch: 1, rope: 1,
-  arrowU: 1, arrowR: 1, arrowD: 1, arrowL: 1, water: 1, pool: 1, curU: 1, curR: 1, curD: 1, curL: 1, basalt: 1, lava: 1, mark: 1, gangway: 1 };
+  arrowU: 1, arrowR: 1, arrowD: 1, arrowL: 1, water: 1, pool: 1, curU: 1, curR: 1, curD: 1, curL: 1, basalt: 1, lava: 1, mark: 1, gangway: 1, stump: 1, trunk: 1, trunkW: 1 };
 const MOVES = [['up', 'U'], ['down', 'D'], ['left', 'L'], ['right', 'R']];
 
 function clone(s) {
@@ -257,7 +257,7 @@ function* solveNew(def, limit, opts) {
     return sum;
   };
   // «Простые» клетки: по ним герой ходит без последствий (не сук, не стрелка, без предмета).
-  const PLAIN = { mark: 1, floor: 1, grass: 1, bridge: 1, broken: 1, plate: 1, rubble: 1 };
+  const PLAIN = { stump: 1, trunk: 1, trunkW: 1, mark: 1, floor: 1, grass: 1, bridge: 1, broken: 1, plate: 1, rubble: 1 };
   const W = s0.w;
   const shadesCat = (s) => s.objects.some((c) => c.type === 'cat' && s.objects.some((f) => f.fish &&
     ((c.x === f.x && s.hero.x === c.x && (s.hero.y - c.y) * (s.hero.y - f.y) < 0) || (c.y === f.y && s.hero.y === c.y && (s.hero.x - c.x) * (s.hero.x - f.x) < 0))));
@@ -267,7 +267,7 @@ function* solveNew(def, limit, opts) {
     const start = s.hero.y * W + s.hero.x;
     const seen = new Map([[start, null]]);
     // стоит на суке или на стрелке — любой шаг с последствиями, перебираем его отдельно
-    if (!PLAIN[s.tiles[s.hero.y][s.hero.x]] || s.spots.length || s.objects.some((o) => o.type === 'guard') || shadesCat(s)) return seen;
+    if (!PLAIN[s.tiles[s.hero.y][s.hero.x]] || s.spots.length || s.objects.some((o) => o.type === 'guard' || o.awake === true) || shadesCat(s)) return seen;
     const q = [start];
     for (let i = 0; i < q.length; i++) {
       const c = q[i];
@@ -286,12 +286,13 @@ function* solveNew(def, limit, opts) {
     while (seen.get(to)) { const [p, m] = seen.get(to); path = m + path; to = p; }
     return path;
   };
+  const hasParrot = /ф/.test(all);
   const hasMate = /э/.test(all);
   const hasWheel = /ш/.test(all);
   const hasLever = /[Ч←→↑↓щъыжзи]/.test(all);
   const key = (s, r) => {
     const objs = s.objects.filter((o) => o.type !== 'cage' && o.type !== 'detonator')
-      .map((o) => (o.type === 'mirror' ? o.face : o.fish ? 'r' : o.type === 'cat' ? 'k' + (o.fear != null ? 1 : 0) : o.type[0]) + o.x + ',' + o.y + (o.food ? '(' + o.food.type + (o.food.fish ? 'r' : '') + (o.food.face || '') + ')' : '')).sort().join(';');
+      .map((o) => (o.type === 'mirror' ? o.face : o.fish ? 'r' : o.type === 'cat' ? 'k' + (o.fear != null ? 1 : 0) : o.type === 'parrot' ? 'q' + (o.awake ? 1 : 0) : o.type[0]) + o.x + ',' + o.y + (o.food ? '(' + o.food.type + (o.food.fish ? 'r' : '') + (o.food.face || '') + ')' : '')).sort().join(';');
     const tiles = [];
     for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) {
       const t = s.tiles[y][x];
@@ -467,6 +468,7 @@ function* solveNew(def, limit, opts) {
           if (way) c.hero.dir = MOVES.find((mv) => mv[1] === way[way.length - 1])[0];
           return G().place(c) === true;
         }]);
+        if (hasParrot) extra.push(['q', (c) => !!G().whistle(c)]);
         if (hasMate) for (const [m, dir] of [['n', 'up'], ['s', 'down'], ['w', 'left'], ['e', 'right']]) {
           const [dx, dy] = { n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] }[m];
           let a = x + dx, b = y + dy, sees = false;

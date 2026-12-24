@@ -51,7 +51,7 @@
     g.fill();
   }
 
-  const PATH = '←→↑↓БИЛШЭПДЖЧГФЮщъыжзиЩЪЫйёшэюЯЦцS.@dL|$oTEYA*cP^>v<#%_`RmbO0iFZQUVwenxgaystjlCp([)]&+';
+  const PATH = '←→↑↓БИЛШЭПДЖЧГФЮщъыжзиЩЪЫйёшэюЯЦцпфS.@dL|$oTEYA*cP^>v<#%_`RmbO0iFZQUVwenxgaystjlCp([)]&+';
   const LEVER_DIR = { '←': 'left', '→': 'right', '↑': 'up', '↓': 'down' };
   const ARROW_DIR = { '^': 'up', '>': 'right', v: 'down', '<': 'left' };
   const GRASS = ',123456789fGX';
@@ -354,6 +354,8 @@
       else if (c === 'ю') drawFishCrate(g, px, py);
       else if (raw(x, y) === 'Й' && !opts.doorsApart) drawCrane(g, px, py, { x: 26, y: 4, lift: 14 });
       else if (c === 'э') drawCritter(g, px, py, Sprites.friendOf(9), {});
+      else if (c === 'п' && !opts.doorsApart) drawPalm(g, px, py, 0, 1);
+      else if (c === 'ф') drawParrot(g, px, py, { d: -1, t: 0 });
       else if (c === 'ш') drawWheel(g, px, py, 0);
       else if (c === 'ё') drawPlank(g, px, py);
       else if (c === 'Я') drawCat(g, px, py, { t: 0 });
@@ -1026,6 +1028,55 @@
     g.fillStyle = on > 0 ? '#ffd86a' : '#4a4a40'; g.fillRect(x - 6, y - 5, 12, 13);
     if (on > 0) { g.fillStyle = '#fff6c8'; g.fillRect(x - 3, y - 3, 4, 6); }
     g.fillStyle = OUT; g.fillRect(x - 1, y - 5, 2, 13);
+  }
+  function palmLeaves(g, q) {
+    const { sh, E, lin } = Komiks.art;
+    for (const [a, c1, c2] of [[-1.57, '#6cc040', '#2e8a34'], [-0.8, '#74c844', '#349438'], [3.94, '#74c844', '#349438'], [0.55, '#5cb03a', '#2a7e32'], [2.59, '#5cb03a', '#2a7e32'], [-0.1, '#92dc58', '#44a83e'], [3.24, '#92dc58', '#44a83e']]) {
+      g.save(); g.rotate(a); if (Math.cos(a) < -0.01) g.scale(1, -1);
+      g.beginPath(); g.moveTo(0, -1); g.quadraticCurveTo(q * 0.5, -q * 0.52, q * 1.08, q * 0.2);
+      for (const k of [0.8, 0.55, 0.3]) { g.lineTo(q * (k + 0.06), q * 0.02 - q * 0.08 * (1 - k)); g.lineTo(q * (k - 0.02), q * 0.26); }
+      g.lineTo(0, 2); g.closePath(); sh(g, lin(g, 0, 0, q, 0, c1, c2), 1.3);
+      g.beginPath(); g.moveTo(1, -1); g.quadraticCurveTo(q * 0.5, -q * 0.3, q * 0.92, q * 0.08); g.lineWidth = 1; g.strokeStyle = 'rgba(226,255,170,0.75)'; g.stroke();
+      g.restore();
+    }
+    for (const [x, y] of [[-3.4, 3], [3, 3.6]]) { E(g, x, y, 3.2); sh(g, '#7a4a22', 1.5); }
+  }
+  function palmTrunk(g, x1, y1, w) {
+    const len = Math.hypot(x1, y1) || 1, nx = -y1 / len, ny = x1 / len, OUT2 = '#1e140c';
+    const side = (k, m, e) => [x1 * k + nx * m * (w - k * 1.6 + e), y1 * k + ny * m * (w - k * 1.6 + e)];
+    for (const [e, c] of [[1.8, OUT2], [0, '#b0783e']]) { g.beginPath(); [side(0, 1, e), side(1, 1, e), side(1, -1, e), side(0, -1, e)].forEach(([a, b], i) => (i ? g.lineTo(a, b) : g.moveTo(a, b))); g.closePath(); g.lineJoin = 'round'; g.fillStyle = c; g.fill(); }
+    g.lineWidth = 1.4; g.strokeStyle = 'rgba(70,36,12,0.75)';
+    for (let d = 5; d < len - 2; d += 6) { const k = d / len, a = side(k, 1, -0.6), b = side(k, -1, -0.6); g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); }
+    g.beginPath(); g.moveTo(...side(0.04, 0.5, 0)); g.lineTo(...side(0.96, 0.5, 0)); g.lineWidth = 1.6; g.strokeStyle = 'rgba(255,224,160,0.45)'; g.stroke();
+  }
+  function drawPalm(g, px, py, sway, alpha) {
+    shadow(g, px + 18, py + 32, 13);
+    g.save(); g.translate(px + 18, py + 31);
+    const tx = Math.sin(sway) * 40 + 2, ty = -40;
+    palmTrunk(g, tx, ty, 5);
+    g.globalAlpha *= alpha; g.translate(tx, ty); g.rotate(sway); palmLeaves(g, 25); g.restore();
+  }
+  function drawPalmDown(g, px, py, tx, ty, moving) {
+    const { sh, E } = Komiks.art;
+    g.save(); g.translate(px + 18, py + 20);
+    if (!moving) { g.save(); g.translate(0, 5); g.globalAlpha = 0.28; palmTrunk(g, tx, ty, 11); g.restore(); }
+    palmTrunk(g, tx, ty, moving ? 7 : 10.5);
+    E(g, 0, 0, 11, 10); sh(g, '#dcb478', 2); for (const r of [7, 3.4]) { E(g, 0, 0, r, r * 0.9); g.lineWidth = 1; g.strokeStyle = '#a07640'; g.stroke(); }
+    const l = Math.hypot(tx, ty) || 1;
+    g.translate(tx + tx / l * 8, ty + ty / l * 8); g.rotate(Math.atan2(ty, tx) + Math.PI / 2); palmLeaves(g, 22); g.restore();
+  }
+  function drawParrot(g, px, py, o = {}) {
+    const { E, sh, parrot } = Komiks.art, s = 0.42, d = o.d || -1;
+    const nod = o.awake ? 0 : Math.sin(o.t * 2) * 0.6;
+    parrot(g, px + 18, py + 34 + nod, s, d, { step: o.step });
+    if (o.awake) return;
+    g.save(); g.translate(px + 18, py + 34 + nod); g.scale(s * d, s);
+    E(g, 11, -69, 9.4, 10.4); sh(g, '#e0402c', 2.4);
+    g.beginPath(); g.arc(11, -70, 6.4, 0.3, 2.85); g.lineWidth = 3.4; g.strokeStyle = OUT; g.stroke();
+    g.restore();
+    g.save(); g.font = '900 9px "Arial Black", Arial, sans-serif'; g.lineJoin = 'round';
+    for (let i = 0; i < 2; i++) { const k = (o.t * 0.5 + i * 0.5) % 1; g.globalAlpha = Math.min(1, (1 - k) * 2); g.lineWidth = 2.6; g.strokeStyle = OUT; g.strokeText('z', px + 27 + k * 6, py + 3 - k * 11); g.fillStyle = '#fff'; g.fillText('z', px + 27 + k * 6, py + 3 - k * 11); }
+    g.restore();
   }
   function drawWheel(g, px, py, a) {
     const { sh, lin, E, P } = Komiks.art;
@@ -3344,7 +3395,7 @@
   const FENCE_KINDS = ['wood', 'planks', 'metal', 'metal', 'metal'];
   function fenceKind(ch) { return FENCE_KINDS[chapterIndex(ch)]; }
 
-  window.Terrain = { drawWheel, drawCrane, drawPlank, drawGangway, drawMark, drawFlower, drawCat, drawFishCrate, drawPotion, drawMirror, drawEye, drawGuard, drawSwitch, drawPylon, setYard: (v) => { yard = v; }, drawCracks, drawMetal, drawLever, drawNugget, drawFossil, drawRelic, S, OUT, sp, render, PALETTES, palette, chapterIndex, drawBrick, drawStone, drawRubble, rnd, drawHatch, drawRope, drawPrisonWall, drawStick, drawRemote, drawDoor, MARK, drawLantern, drawLamppost, drawSpot, drawSand, drawRails, drawScree, drawBoulder, drawBasalt, drawChunk, drawCart, drawBarrel, drawLily, drawReeds, drawPool, drawCurrent, currentFrom, drawDam, drawDry, seeded, hash, canvas, addNoise, tint, blob, shadow,
+  window.Terrain = { drawPalm, drawPalmDown, drawParrot, drawWheel, drawCrane, drawPlank, drawGangway, drawMark, drawFlower, drawCat, drawFishCrate, drawPotion, drawMirror, drawEye, drawGuard, drawSwitch, drawPylon, setYard: (v) => { yard = v; }, drawCracks, drawMetal, drawLever, drawNugget, drawFossil, drawRelic, S, OUT, sp, render, PALETTES, palette, chapterIndex, drawBrick, drawStone, drawRubble, rnd, drawHatch, drawRope, drawPrisonWall, drawStick, drawRemote, drawDoor, MARK, drawLantern, drawLamppost, drawSpot, drawSand, drawRails, drawScree, drawBoulder, drawBasalt, drawChunk, drawCart, drawBarrel, drawLily, drawReeds, drawPool, drawCurrent, currentFrom, drawDam, drawDry, seeded, hash, canvas, addNoise, tint, blob, shadow,
     drawIronCage, bigCage, drawGate, drawFence, drawCritter, drawLog, drawItem, hedgeNudge, drawRaft, drawCoin, drawGem, drawBush,
     drawDetonator, drawEntrance, drawBranch, drawPlate, drawArrow, drawCrate,
     drawBrokenBranch, drawBrokenBrick, drawWireAny, drawLavaAny, wireLinks, currentLinks: wireLinks, drawLava, drawElectric, drawLavaDeath, drawShockDeath, drawFenceKind, fenceKind, fenceLinks, drawWoodGate };

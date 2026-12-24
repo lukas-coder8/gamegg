@@ -48,6 +48,7 @@
       this.hop = null;
       this.view = null;
       this.fogK = null;
+      this.falling = new Map();
       this.sinkStart = null;
       this.hold = new Map();
       this.doors = new Map();
@@ -533,6 +534,50 @@
       g.drawImage(this.fogFull, ox - T, oy - T);
     }
 
+    whistled({ awake, parrots }) {
+      this.piped = this.time;
+      const h = this.pos.get('hero');
+      ['♪', '♫'].forEach((text, i) => this.effects.push({ kind: 'cry', text, x: h.x + 0.5 + i * 0.45, y: h.y + 0.25 - i * 0.2, t: -i * 0.18, life: 0.8 }));
+      if (awake) for (const p of parrots) this.effects.push({ kind: 'cry', text: 'Кар-рамба!', x: p.x, y: p.y, t: -0.5, life: 1 });
+    }
+
+    felled(list) {
+      for (const f of list) {
+        this.falling.set(f.x + ',' + f.y, { t: this.time, f });
+        this.debris(f.x, f.y, 8, ['#5cb03a', '#3a8a2c', '#a87436']);
+        if (f.len) for (let i = 1; i <= f.len; i++) this.effects.push({ kind: 'splash', x: f.x + f.dx * i, y: f.y + f.dy * i, t: -0.5, life: 0.6 });
+      }
+    }
+
+    drawFallen(g, state, ox, oy) {
+      for (const f of state.fallen) {
+        const a = this.falling.get(f.x + ',' + f.y);
+        const k = a && a.f.len ? Math.min(1, (this.time - a.t) / 0.55) : 1, e = k * k;
+        const tx = f.dx * f.len * e, ty = f.dy * f.len * e - (1 - e) * 1.05 - Math.sin(e * Math.PI) * 0.25;
+        inCell36(g, ox + f.x * T, oy + f.y * T, (gg) => Terrain.drawPalmDown(gg, 0, 0, tx * 36, ty * 36, k < 1));
+      }
+    }
+
+    drawPalms(g, state, ox, oy) {
+      for (let y = 0; y < state.h; y++) for (let x = 0; x < state.w; x++) {
+        if (state.tiles[y][x] !== 'palm') continue;
+        const a = this.falling.get(x + ',' + y), age = a ? this.time - a.t : 9;
+        const sway = age < 0.8 ? Math.sin(age * 26) * (0.8 - age) * 0.25 : Math.sin(this.time * 1.1 + x * 2 + y) * 0.03;
+        const near = [...this.pos.values()].some((p) => Math.abs(p.x - x) < 0.95 && p.y - y < -0.15 && p.y - y > -1.7);
+        g.save();
+        inCell36(g, ox + x * T, oy + y * T, (gg) => Terrain.drawPalm(gg, 0, 0, sway, near ? 0.55 : 1));
+        g.restore();
+      }
+    }
+
+    drawParrot(g, state, px, py, o, p) {
+      const run = !this.arrived(o);
+      if (!this.faces) this.faces = new Map();
+      if (run && o.x !== p.x) this.faces.set(o.id, Math.sign(o.x - p.x));
+      const hop = run ? Math.abs(Math.sin(this.time * 14)) * 4 : 0;
+      inCell36(g, px, py - hop, (gg) => Terrain.drawParrot(gg, 0, 0, { d: this.faces.get(o.id) || -1, awake: o.awake, step: run && Math.sin(this.time * 14) > 0, t: this.time }));
+    }
+
     drawMate(g, px, py, o) {
       const run = !this.arrived(o) || this.travels(o.id);
       const p = this.pulls && this.pulls.id === o.id ? this.time - this.pulls.t : 9;
@@ -676,6 +721,7 @@
       if (!state.classic) {
         g.drawImage(this.terrainFor(state), ox, oy, lw, lh);
         this.drawMechanics(g, state, ox, oy);
+        if (state.fallen.length) this.drawFallen(g, state, ox, oy);
         const nearCell = (p, it) => Math.max(Math.abs(p.x - it.x), Math.abs(p.y - it.y)) < 0.3;
         const hidden = (it) => Game.coversItem(Game.tileAt(state, it.x, it.y)) || state.objects.some((o) => nearCell(this.pos.get(o.id) || o, it));
         for (const it of state.items) {
@@ -719,6 +765,10 @@
           else lift = Math.round((0.35 * (1 - k) + Math.sin(k * Math.PI) * 0.8) * T);
         }
         const py = Math.round(oy + p.y * T) - rideBob - lift;
+        if (o.type === 'parrot') {
+          this.drawParrot(g, state, px, py, o, p);
+          continue;
+        }
         if (o.type === 'mate') {
           this.drawMate(g, px, py, o);
           continue;
@@ -839,6 +889,7 @@
         }
       }
 
+      if (!state.classic) this.drawPalms(g, state, ox, oy);
       if (!state.classic) this.drawCranes(g, state, ox, oy);
       if (state.fog && !Renderer.lightsOff) this.drawFog(g, state, ox, oy);
       if (this.scoping && !state.lost) this.drawView(g, ox + hp.x * T, oy + hp.y * T, state);
@@ -1492,7 +1543,7 @@
           g.save();
           g.textAlign = 'center';
           g.globalAlpha = Math.min(1, (1 - p) * 3);
-          outlinedText(g, 'Ай!', cx, cy - T * 0.95 - Math.min(1, p * 4) * 8, 25, '#ffe24a');
+          outlinedText(g, e.text || 'Ай!', cx, cy - T * 0.95 - Math.min(1, p * 4) * 8, 25, '#ffe24a');
           g.restore();
         } else if (e.kind === 'splash') {
           // расходящиеся круги на воде

@@ -292,7 +292,7 @@
   function refreshTips() {
     const h = state.hero;
     const lit = Game.hasLitDynamite(state);
-    const key = [steering, scoping, h.x, h.y, h.dir, state.moves, state.sticks, state.lost, state.left, finished, lit].join();
+    const key = [steering, scoping, state.objects.some((o) => o.awake === true), h.x, h.y, h.dir, state.moves, state.sticks, state.lost, state.left, finished, lit].join();
     if (key === tipsKey) return;
     tipsKey = key;
     const off = state.lost || state.left || finished;
@@ -305,8 +305,10 @@
     const use = off || lit || wheel ? {} : Game.act(copy());
     $('tipPlace').hidden = !put;
     $('tipPlace').lastChild.textContent = put === 'taken' ? 'забрать' : 'положить';
-    $('tipGift').hidden = off || !Game.gift(copy()).spat;
-    $('tipGift').lastChild.textContent = 'выплюнуть';
+    const spits = !off && !!Game.gift(copy()).spat;
+    const bird = !off && state.objects.find((o) => o.type === 'parrot');
+    $('tipGift').hidden = !spits && !bird;
+    $('tipGift').lastChild.textContent = spits ? 'выплюнуть' : bird && bird.awake ? 'усадить' : 'дудка';
     $('tipScope').hidden = off || !$('tipGift').hidden || !Game.hasScope(state);
     $('tipScope').lastChild.textContent = scoping ? 'убрать трубу' : 'труба';
     $('tipUse').hidden = scoping || !wheel && !use.detonated && !use.remote && !use.lever;
@@ -940,6 +942,13 @@
       } else if (got.full) {
         renderer.refused(got.full);
         Sfx.bump();
+      } else if (state.objects.some((o) => o.type === 'parrot')) {
+        const w = Game.whistle(state);
+        if (!w) return;
+        rec.add('q', Game.hasLitDynamite(state));
+        Sfx.pipe(w.awake);
+        renderer.whistled(w);
+        updateHud();
       } else if (Game.hasScope(state)) {
         steer(false);
         scope(true);
@@ -980,7 +989,7 @@
     }
     if (res.moved) {
       rec.add(DIR_LETTER[action], Game.hasLitDynamite(state));
-      if (res.pushed) Sfx.push();
+      if (res.pushed || res.nudged) Sfx.push();
       else Sfx.step();
       if (state.spots && state.spots.length) Sfx.spot();
       const under = Game.tileAt(state, state.hero.x, state.hero.y);
@@ -1181,6 +1190,10 @@
       rec.advance(dt);
       if (ev.drained.length) { Sfx.drain(); award('dam'); }
       if (ev.scared) Sfx.hiss();
+      if (ev.felled) {
+        Sfx.palm();
+        renderer.felled(ev.felled);
+      }
       if (ev.rocks.length) { Sfx.rock(); award('rock'); }
       if (ev.rolled.length) { Sfx.cart(); award('cart'); }
       if (ev.explosions.length) {

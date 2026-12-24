@@ -221,6 +221,16 @@
       tone({ freq: 520, to: 1150, dur: 0.11, type: 'square', vol: 0.16 });
       tone({ freq: 1150, to: 700, dur: 0.16, type: 'square', vol: 0.14, delay: 0.11 });
     },
+    pipe(awake) {
+      const n = awake ? [1500, 2100, 1700, 2500] : [2300, 1600, 1100];
+      n.forEach((f, i) => tone({ freq: f, to: f * 1.12, dur: 0.12, type: 'sine', vol: 0.3, delay: i * 0.11 }));
+      if (awake) for (let i = 0; i < 3; i++) tone({ freq: 900, to: 500, dur: 0.09, type: 'sawtooth', vol: 0.16, delay: 0.55 + i * 0.12 });
+    },
+    palm() {
+      noiseBurst({ dur: 0.35, from: 1400, to: 500, type: 'bandpass', vol: 0.5 });
+      noiseBurst({ dur: 0.3, from: 600, to: 160, vol: 0.9, delay: 0.5 });
+      tone({ freq: 120, to: 55, dur: 0.25, type: 'triangle', vol: 0.5, delay: 0.5 });
+    },
     scope() {
       for (let i = 0; i < 3; i++) noiseBurst({ dur: 0.03, from: 3200, to: 2000, type: 'bandpass', vol: 0.4, delay: i * 0.07 });
     },

@@ -125,6 +125,10 @@
     'й': 'mark',
     'ш': 'wheel',
     'Ё': 'gangway',
+    'п': 'palm',
+    'б': 'stump',
+    'д': 'trunk',
+    'є': 'trunkW',
   };
   // Обратно: клетка → символ (для рисования поля новых уровней).
   const CHAR_BY_TILE = {};
@@ -132,7 +136,7 @@
 
   // По каким клеткам можно ходить и катить предметы.
   const WALKABLE = {
-    mark: true, gangway: true, floor: true, grass: true, bridge: true, basalt: true, broken: true, wbroken: true, plate: true, rubble: true, stoneRubble: true, dry: true, rails: true, lantern: true, plateB: true, plateY: true, plateY2: true, plateY3: true, breach: true, hatch: true, rope: true,
+    stump: true, trunk: true, trunkW: true, mark: true, gangway: true, floor: true, grass: true, bridge: true, basalt: true, broken: true, wbroken: true, plate: true, rubble: true, stoneRubble: true, dry: true, rails: true, lantern: true, plateB: true, plateY: true, plateY2: true, plateY3: true, breach: true, hatch: true, rope: true,
     arrowU: true, arrowR: true, arrowD: true, arrowL: true,
   };
   // Стрелки: куда везут.
@@ -141,9 +145,10 @@
   const CURRENTS = { curU: 'up', curR: 'right', curD: 'down', curL: 'left' };
   const WATERY = { water: true, lily: true, pool: true, curU: true, curR: true, curD: true, curL: true };
   const SINKS = { ...WATERY, sand: true, lava: true };
-  const DRAINS = { ...WATERY, gangway: true, bridge: true, branch: true, snapped: true };
+  const DRAINS = { ...WATERY, gangway: true, trunkW: true, bridge: true, branch: true, snapped: true };
   // Клетки, которые рисуются поверх воды или пола отдельно (с анимацией) — в карте поля их нет.
   const DRAWN_APART = {
+    palm: '.', stump: '.', trunk: '.', trunkW: 'W',
     wheel: '.',
     eye: 'w', spotF: 'w', doorL: 'Д', switchY: '.', switchY2: '.', switchY3: '.', doorY: 'U', doorY2: 'U', doorY3: 'U', lever: '.', branch: 'W', snapped: 'W', pool: 'W', plate: '.', lantern: '.', lamppost: '.', spot: '.', hatch: '.', hatchShut: '.', rope: '.', plateB: '.', plateY: '.', plateY2: '.', plateY3: '.', wire: '.', wire2: '.', wire3: '.', lava: '.', doorR: 'U', doorB: 'V', curU: 'W', curR: 'W', curD: 'W', curL: 'W', arrowU: '.', arrowR: '.', arrowD: '.', arrowL: '.',
   };
@@ -197,7 +202,7 @@
     }).join(''));
     return { map: map.map((r) => String(r).replace(/[$oГФЮ]/g, '.').replace(/[{}]/g, 'u')), top: t };
   }
-  const COVER_CHARS = 'эшЙёЯюЦцЖИЛШЭПcdLbm&|qAT123456789#%H/Y*OwesyrDFZ0';
+  const COVER_CHARS = 'пфэшЙёЯюЦцЖИЛШЭПcdLbm&|qAT123456789#%H/Y*OwesyrDFZ0';
   const COVER_TILES = new Set(Array.from(COVER_CHARS, (c) => TILE_BY_CHAR[c]).filter(Boolean));
   const coversItem = (tile) => COVER_TILES.has(tile);
   function joinTop(map, top) {
@@ -302,6 +307,7 @@
           else if ((ch === 'И' || ch === 'Л') && !classic) objects.push({ id: nextId++, type: 'mirror', face: ch === 'И' ? '/' : '\\', x, y });
           else if (ch === 'ю' && !classic) objects.push({ id: nextId++, type: 'crate', fish: true, x, y });
           else if (ch === 'ё' && !classic) objects.push({ id: nextId++, type: 'plank', x, y });
+          else if (ch === 'ф' && !classic) objects.push({ id: nextId++, type: 'parrot', awake: false, x, y });
           else if (ch === 'э' && !classic) objects.push({ id: nextId++, type: 'mate', x, y });
           else if (ch === 'Я' && !classic) objects.push({ id: nextId++, type: 'cat', x, y });
           else if ((ch === 'Ц' || ch === 'ц') && !classic) objects.push({ id: nextId++, type: ch === 'Ц' ? 'flower' : 'zubastik', x, y });
@@ -546,6 +552,7 @@
       fog: !classic && !!def.fog,
       seen: around({}, hero.x, hero.y),
       under: {},
+      fallen: [],
       spots,
       eyes,
       plateCells,
@@ -684,6 +691,7 @@
         lamps: s.lamps,
         cranes: s.cranes,
         under: s.under,
+        fallen: s.fallen,
         sticks: s.sticks,
         placed: s.placed,
         power: s.power,
@@ -823,9 +831,52 @@
       roll(s, obj, d, res.ev, 1);
       if (res.ev.heroHit) res.lostBy = s.lostBy;
     }
+    parrots(s, d, res);
     s.moves++;
     afterTurn(s, res);
     return res;
+  }
+
+  function parrots(s, step, res) {
+    if (s.lost || s.left) return;
+    for (const p of s.objects.filter((o) => o.type === 'parrot' && o.awake)) {
+      const nx = p.x - step.x, ny = p.y - step.y;
+      if ((s.hero.x === nx && s.hero.y === ny) || !isWalkableTile(s, nx, ny)) continue;
+      const o = objectAt(s, nx, ny);
+      if (o) {
+        const bx = nx - step.x, by = ny - step.y;
+        if (!PUSHABLE[o.type] || o.type === 'cart' || o.sinking || (s.hero.x === bx && s.hero.y === by) || !canPushInto(s, o, bx, by)) continue;
+        pushInto(s, o, bx, by, res);
+        res.nudged = true;
+      }
+      p.x = nx;
+      p.y = ny;
+    }
+  }
+
+  function whistle(s) {
+    const all = s.lost || s.left ? [] : s.objects.filter((o) => o.type === 'parrot');
+    if (!all.length) return false;
+    const awake = !all.some((o) => o.awake);
+    saveHistory(s);
+    for (const o of s.objects) if (o.type === 'parrot') o.awake = awake;
+    return { awake, parrots: s.objects.filter((o) => o.type === 'parrot') };
+  }
+
+  function fell(s, x, y, dx, dy, ev) {
+    let len = 0;
+    for (let i = 1; i <= 2; i++) {
+      const cx = x + dx * i, cy = y + dy * i, t = tileAt(s, cx, cy);
+      const wet = WATERY[t] || t === 'branch' || t === 'snapped' || t === 'reed';
+      if (occupied(s, cx, cy) || !(wet || ['floor', 'grass', 'dry', 'rubble', 'stoneRubble', 'basalt'].includes(t))) break;
+      s.tiles[cy][cx] = wet ? 'trunkW' : 'trunk';
+      len = i;
+    }
+    (ev.felled = ev.felled || []).push({ x, y, dx, dy, len });
+    if (!len) return;
+    s.tiles[y][x] = 'stump';
+    s.fallen = [...s.fallen, { x, y, dx, dy, len }];
+    s.tilesVersion++;
   }
 
   function moveCart(s, cart, x, y) {
@@ -963,7 +1014,7 @@
     const riders = [];
     if (beltAt(s, s.hero.x, s.hero.y)) riders.push('hero');
     for (const o of s.objects) {
-      if (o.sinking || o.ride != null) continue;
+      if (o.sinking || o.ride != null || o.type === 'cat' || o.type === 'mate' || o.type === 'parrot') continue;
       if (beltAt(s, o.x, o.y) || (o.floating && CURRENTS[tileAt(s, o.x, o.y)])) riders.push(o);
     }
     const way = (at) => beltAt(s, at.x, at.y) || CURRENTS[tileAt(s, at.x, at.y)];
@@ -1609,6 +1660,7 @@
     const shape = dyn.type === 'barrel' ? 'square' : s.blast;
     ev.explosions.push({ x: dyn.x, y: dyn.y, shape, type: dyn.type });
     const falls = [];
+    const palms = [];
 
     const single = dyn.type === 'single';
     if (single && Math.hypot(s.hero.x - dyn.x, s.hero.y - dyn.y) < 2) {
@@ -1627,6 +1679,8 @@
         ev.bricks.push({ x, y, stone: tile === 'stone' });
       } else if (tile === 'scree') {
         falls.push([x, y + 1]);
+      } else if (tile === 'palm') {
+        if ((x === dyn.x) !== (y === dyn.y)) palms.push([x, y, Math.sign(x - dyn.x), Math.sign(y - dyn.y)]);
       } else if (tile === 'dam') {
         ev.drained.push({ x, y });
         drain(s, x, y, ev);
@@ -1668,6 +1722,7 @@
       }
     }
     for (const [x, y] of falls) rockfall(s, x, y, ev);
+    for (const p of palms) fell(s, ...p, ev);
     scareCats(s, dyn, blastCells(s, dyn.x, dyn.y, shape), ev);
   }
 
@@ -1749,6 +1804,7 @@
 
   window.Game = {
     gift,
+    whistle,
     hasScope,
     look,
     wheelNear,
