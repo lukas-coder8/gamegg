@@ -40,7 +40,13 @@
     ['Тюрьмы и друзья', [
       ['A', 'Железная клетка', 'Тюрьма на 1 клетку, друг уже внутри. Ломается взрывом рядом.'],
       ['2', 'Друг', 'Ставь в нишу изгороди или в загончик — тюрьма на 2–3 клетки.'],
-      ['G', 'Решётка', 'Её ломает взрыв. Шашка — вплотную, не по диагонали. Бронированную клетку важного друга (везде, кроме Луга и Больницы) берёт только бочка с порохом.'],
+      ['7', 'Дед Кайло', 'Важный друг, финал Луга. Поставь в закрытый загончик с одной решёткой — клетка станет золотой.', true],
+      ['8', 'Искорка', 'Важный друг, финал Карьера. Поставь в закрытый загончик с одной решёткой — клетка станет бронированной, её берёт только бочка.', true],
+      ['9', 'Тётя Розетка', 'Важный друг, финал Тюрьмы. Поставь в закрытый загончик с одной решёткой — клетка станет бронированной, её берёт только бочка.', true],
+      ['Δ', 'Мигалыч', 'Важный друг, финал Электростанции. Поставь в закрытый загончик с одной решёткой — клетка станет бронированной, её берёт только бочка.', true],
+      ['Σ', 'Боцман Свистун', 'Важный друг, финал Порта. Поставь в закрытый загончик с одной решёткой — клетка станет бронированной, её берёт только бочка.', true],
+      ['Λ', 'Бабуля Лиана', 'Важный друг, финал Острова. Поставь в закрытый загончик с одной решёткой — клетка станет бронированной, её берёт только бочка.', true],
+      ['G', 'Решётка', 'Её ломает взрыв. Шашка — вплотную, не по диагонали. Бронированную клетку важного друга (везде, кроме Луга) берёт только бочка с порохом.'],
       ['j', 'Деревянная решётка', 'Как решётка, только деревянная (для Луга и Карьера). Ломается взрывом.'],
     ]],
     ['Предметы', [
@@ -154,11 +160,11 @@
   // Горячие клавиши палитры. Без B, R, F, G — это инструменты и сетка, без Z — отмена.
   const KEYS = '1234567890qwetyuiopasdhjklxcvn';
   const INFO = {};
-  const isFriend = (c) => c >= '1' && c <= '9';
+  const { isFriend, isVip } = Game;
   // «Тот же элемент»: любой друг считается одним элементом.
   const GROUND_BRUSH = '.,:=-z+';
   const TOP_BRUSH = '$oГФЮ';
-  const same = (a, b) => a === b || (isFriend(a) && isFriend(b));
+  const same = (a, b) => a === b || (isFriend(a) && isFriend(b) && !isVip(a) && !isVip(b));
   const IMPORTANT = (c) => c === '@' || c === 'T' || c === 'A' || isFriend(c);
 
   const $ = (id) => document.getElementById(id);
@@ -467,12 +473,12 @@
         this.map.forEach((r, y) => r.forEach((c, x) => {
           if (c === 'A' || isFriend(c)) colors[`${x},${y}`] = n++;
         }));
-        const friendAt = (x, y) => (this.map[y] && this.map[y][x] >= '7' && this.map[y][x] <= '9' ? Sprites.friendOf(Number(this.map[y][x]) - 1) : Sprites.FRIENDS[colors[`${x},${y}`] % Sprites.FRIENDS.length]);
+        const friendAt = (x, y) => (this.map[y] && isVip(this.map[y][x]) ? Sprites.friendOf(Game.friendIndex(this.map[y][x])) : Sprites.FRIENDS[colors[`${x},${y}`] % Sprites.FRIENDS.length]);
         const draw = {
           A: (g, px, py, x, y) => Terrain.drawIronCage(g, px, py, friendAt(x, y), x + y),
         };
-        for (let i = 1; i <= 9; i++) {
-          draw[String(i)] = (g, px, py, x, y) =>
+        for (const ch of ['1', '2', '3', '4', '5', '6', '7', '8', '9', ...Object.keys(Game.VIP_CHARS)]) {
+          draw[ch] = (g, px, py, x, y) =>
             Terrain.drawCritter(g, px, py, friendAt(x, y), { armsUp: true, wave: x + y });
         }
         const g = this.board.getContext('2d');
@@ -890,7 +896,7 @@
       for (const row of this.top) for (const c of row) if (c !== '.') cnt[c] = (cnt[c] || 0) + 1;
       const n = (c) => cnt[c] || 0;
       let pens = 0;
-      for (let i = 1; i <= 9; i++) pens += n(String(i));
+      for (const c of Object.keys(cnt)) if (isFriend(c)) pens += cnt[c];
       const friends = pens + n('A');
       // у каждой решётки и клетки должна быть хотя бы одна свободная соседняя клетка для шашки
       const free = '.,$o';

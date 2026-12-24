@@ -54,7 +54,7 @@
   const PATH = '←→↑↓БИЛШЭПДЖЧГФЮщъыжзиЩЪЫйёшэюЯЦцпфґҐЇЬS.@dL|$oTEYA*cP^>v<#%_`RmbO0iFZQUVwenxgaystjlCp([)]&+';
   const LEVER_DIR = { '←': 'left', '→': 'right', '↑': 'up', '↓': 'down' };
   const ARROW_DIR = { '^': 'up', '>': 'right', v: 'down', '<': 'left' };
-  const GRASS = ',123456789fGX';
+  const GRASS = ',123456789ΔΣΛfGX';
   const CUR_DIR = { I: 'up', J: 'right', M: 'down', N: 'left' };
 
   const PALETTES = [
@@ -146,7 +146,7 @@
           g.fillRect(sx - 1, sy - 1, 1, 1);
         }
       } else if (gr) {
-        g.fillStyle = opts.ground || c === ',' || c >= '1' && c <= '9' ? P.grass[0] : P.grass[1];
+        g.fillStyle = opts.ground || c === ',' || Game.isFriend(c) ? P.grass[0] : P.grass[1];
         g.fillRect(px, py, S, S);
         const rr = seeded(hash(x, y) % 1000 + 7);
         for (let i = 0; i < 12; i++) blob(g, px + rr() * S, py + rr() * S, 2 + rr() * 4, 1.5 + rr() * 2, rr() < 0.5 ? P.grass[2] : P.grass[3]);
@@ -371,7 +371,7 @@
       else if (c === 'a') drawRope(g, px, py, 1);
       else if (c === 'q') drawLog(g, px, py, true, true);
       else if (c === 'F') drawLamppost(g, px, py, true, null);
-      else if (c >= '1' && c <= '9') drawCritter(g, px, py, Sprites.friendOf(Number(c) - 1), { armsUp: true, wave: x + y });
+      else if (Game.isFriend(c)) drawCritter(g, px, py, Sprites.friendOf(Game.friendIndex(c)), { armsUp: true, wave: x + y });
       else if (c === 'A') drawIronCage(g, px, py, Sprites.FRIENDS[0], x + y);
       else if (c === '@') drawCritter(g, px, py, null, { helmet: true });
     }
@@ -3083,7 +3083,7 @@
   }
 
   function gateHoriz(at, x, y) {
-    const isFriend = (ch) => ch >= '1' && ch <= '9';
+    const isFriend = Game.isFriend;
     const bar = (c) => !!c && ('fGXjtUVДЩЪЫH'.includes(c) || (!PATH.includes(c) && !GRASS.includes(c) && c !== 'W' && c !== ' '));
     const lr = (bar(at(x - 1, y)) ? 1 : 0) + (bar(at(x + 1, y)) ? 1 : 0);
     const ud = (bar(at(x, y - 1)) ? 1 : 0) + (bar(at(x, y + 1)) ? 1 : 0);

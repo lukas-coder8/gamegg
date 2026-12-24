@@ -27,6 +27,7 @@
   //   'X'  сломанная решётка — проход
   //   'A'  железная клетка с другом (1 клетка поля)
   //   '1'..'9'  друг в нише или загончике; свободен, когда сломана решётка его загона
+  //   '7'..'9', 'Δ', 'Σ', 'Λ'  важный друг, в золотой клетке
   //   'L'  бревно — толкается; в воде становится мостиком
   //   '|'  плот — толкается с берега, плывёт по течению, везёт один предмет
   //   'c'  ящик — толкается; в воде тонет; единственный, кто прожимает плиту
@@ -188,14 +189,17 @@
   const DETONATE_DELAY = 0.45; // секунд от нажатия до взрыва (по проводам бежит искра)
   const CHAIN_TIME = 0.25; // через сколько взрывается динамит, задетый соседним взрывом
 
-  const isDigit = (ch) => ch >= '1' && ch <= '9';
+  const VIP_CHARS = { 'Δ': 9, 'Σ': 10, 'Λ': 11 };
+  const friendIndex = (ch) => (ch >= '1' && ch <= '9' ? Number(ch) - 1 : ch in VIP_CHARS ? VIP_CHARS[ch] : -1);
+  const isFriend = (ch) => friendIndex(ch) >= 0;
+  const isVip = (ch) => friendIndex(ch) >= 6;
   const isClassic = (rows, top) => {
     if (top && /[$oГФЮ]/.test(top.join(''))) return false;
     const all = rows.join('');
     return /[#%]/.test(all) && !/[^ .#%cd@T1-9]/.test(all);
   };
 
-  const GROUND_LEGACY = ',123456789fGX';
+  const GROUND_LEGACY = ',123456789ΔΣΛfGX';
   const GROUNDS = '.,:=-z+';
   function splitTop(map, top) {
     const t = map.map((r, y) => Array.from(String(r), (c, x) => {
@@ -206,7 +210,7 @@
     }).join(''));
     return { map: map.map((r) => String(r).replace(/[$oГФЮ]/g, '.').replace(/[{}]/g, 'u')), top: t };
   }
-  const COVER_CHARS = 'ЇпфэшЙёЯюЦцЖИЛШЭПcdLbm&|qAT123456789#%H/Y*OwesyrDFZ0';
+  const COVER_CHARS = 'ЇпфэшЙёЯюЦцЖИЛШЭПcdLbm&|qAT123456789ΔΣΛ#%H/Y*OwesyrDFZ0';
   const COVER_TILES = new Set(Array.from(COVER_CHARS, (c) => TILE_BY_CHAR[c]).filter(Boolean));
   const coversItem = (tile) => COVER_TILES.has(tile);
   function joinTop(map, top) {
@@ -236,7 +240,10 @@
   const ENTRY = { kar: 'rope', tok: 'wire', por: 'cannon', ost: 'coconut', vul: 'vine', gla: 'bed' };
   const ENTRY_LOOK = { 'Карьер': 'rope', 'Электростанция': 'wire', 'Вулкан': 'vine', 'Порт': 'cannon', 'Остров': 'coconut' };
 
+  const ENTRY_SHOW = { 'por-91': 'wire', 'por-92': 'cannon', 'por-93': 'bed', 'por-94': 'coconut' };
+
   function entryKind(def) {
+    if (ENTRY_SHOW[def.id]) return ENTRY_SHOW[def.id];
     const c = ((globalThis.window && globalThis.window.CHAPTERS) || globalThis.CHAPTERS || []).find((x) => x.name === def.chapter);
     return ENTRY[(c && c.prefix) || String(def.id || '').split('-')[0]] || ENTRY_LOOK[def.look || def.chapter] || null;
   }
@@ -336,12 +343,12 @@
           }
           else if (ch === 'A' && !classic) {
             objects.push({ id: nextId++, type: 'cage', kind: 'iron', x, y, friend: friendNo++ });
-          } else if (isDigit(ch)) {
+          } else if (isFriend(ch)) {
             if (classic) {
-              objects.push({ id: nextId++, type: 'cage', kind: 'old', x, y, friend: Number(ch) - 1 });
+              objects.push({ id: nextId++, type: 'cage', kind: 'old', x, y, friend: friendIndex(ch) });
             } else {
               penCells.push({ x, y });
-              objects.push({ id: nextId++, type: 'cage', kind: 'pen', x, y, friend: Number(ch) >= 7 ? Number(ch) - 1 : friendNo++ });
+              objects.push({ id: nextId++, type: 'cage', kind: 'pen', x, y, friend: isVip(ch) ? friendIndex(ch) : friendNo++ });
             }
           } else {
             console.warn(`Неизвестный символ '${ch}' в уровне "${def.name}" (${x}, ${y})`);
@@ -375,7 +382,7 @@
             const key = `${nx},${ny}`;
             const c = at(nx, ny);
             if (c === 'G' || c === 'j') gates.add(key);
-            else if (o.kind === 'pen' && (isDigit(c) || c === '.') && !seen.has(key)) {
+            else if (o.kind === 'pen' && (isFriend(c) || c === '.') && !seen.has(key)) {
               seen.add(key);
               stack.push([nx, ny]);
             }
@@ -807,7 +814,7 @@
     return { x: x + dx * 3, y: y + dy * 3 };
   }
 
-  const SOFT = { 'Луг': true, 'Больница': true };
+  const SOFT = { 'Луг': true };
   const HOPS = { 1: true, 3: true };
   const HEAVY = { chunk: true, metal: true };
   const SNUFFS = { chunk: true, metal: true, zubastik: true };
@@ -1899,6 +1906,10 @@
   }
 
   window.Game = {
+    VIP_CHARS,
+    friendIndex,
+    isFriend,
+    isVip,
     gift,
     whistle,
     hasScope,
