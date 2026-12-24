@@ -1,12 +1,12 @@
 (function () {
   const S = 36, K = '#1c1008', H = () => Sprites.HERO;
-  const LONG = { rope: 1.5, vine: 1.5, wire: 1.4, cannon: 1.7, coconut: 1.6, bed: 2.1 };
+  const LONG = { rope: 1.5, vine: 1.5, wire: 1.4, cannon: 1.7, coconut: 1.6, bed: 2.05 };
   const NOISE = {
     rope: [], vine: [],
     wire: [[0.05, 'zapOn']],
     cannon: [[0.05, 'explosion'], [0.95, 'bump']],
     coconut: [[0.5, 'crack']],
-    bed: [[1.05, 'step']],
+    bed: [[1.35, 'step']],
   };
   const clamp = (v) => Math.max(0, Math.min(1, v));
   let moved = false;
@@ -68,31 +68,17 @@
       }
       dust(g, clamp((t - 0.5) / 0.45));
     },
-    bed(g, t) {
-      const A = Komiks.art, up = clamp((t - 0.9) / 0.35), gone = clamp((t - 1.5) / 0.5), snore = Math.sin(t * 4.5) * 1.2 * (1 - up);
-      const post = (x, y, h) => { g.beginPath(); g.roundRect(x - 2.5, y, 5, h, 2.5); A.sh(g, '#dce2ec', 2.2); };
-      if (gone < 1) {
-        g.save(); g.globalAlpha *= 1 - gone;
-        for (const x of [-5, 41]) post(x, -26, 30);
-        g.beginPath(); g.roundRect(-5, -21, 46, 9, 3); A.sh(g, '#f4f7fb', 2.2);
-        g.beginPath(); g.roundRect(-4, -12, 44, 46, 5); A.sh(g, '#ffffff', 2.4);
-        g.beginPath(); g.roundRect(1, -10, 34, 15, 7); A.sh(g, A.lin(g, 0, -10, 0, 5, '#ffffff', '#cfdcec'), 2);
-        g.restore();
-      }
-      if (up >= 1) shade(g, 1);
-      guy(g, 18, 18 + 14 * up - Math.sin(up * Math.PI) * 12, 0, { armsUp: false, wave: 0 });
-      if (gone < 1) {
-        g.save(); g.globalAlpha *= 1 - gone;
-        const top = 7 + 19 * up - snore, h = 35 - top;
-        g.beginPath(); g.moveTo(-6, top + 4); g.quadraticCurveTo(18, top - 6 * (1 - up) - 1, 42, top + 4); g.lineTo(42, 35); g.lineTo(-6, 35); g.closePath(); A.sh(g, A.lin(g, 0, top, 0, 35, '#9adcf8', '#4a98c8'), 2.4);
-        g.save(); g.clip(); g.fillStyle = 'rgba(255,255,255,0.35)'; for (const x of [2, 16, 30]) g.fillRect(x, top - 6, 5, h + 8); g.restore();
-        g.beginPath(); g.moveTo(-6, top + 4); g.quadraticCurveTo(18, top - 6 * (1 - up) - 1, 42, top + 4); g.lineTo(42, top + 9); g.quadraticCurveTo(18, top + 4 - 5 * (1 - up), -6, top + 9); g.closePath(); A.sh(g, '#ffffff', 2);
-        for (const x of [-5, 41]) post(x, 22, 17);
-        g.beginPath(); g.roundRect(-5, 29, 46, 7, 3); A.sh(g, '#f4f7fb', 2.2);
-        g.restore();
-      }
-      if (gone > 0 && gone < 1) for (const [a, b, r] of [[-6, 30, 9], [42, 30, 9], [-4, -14, 8], [40, -14, 8], [18, 36, 10]]) smoke(g, a + (a - 18) * gone * 0.4, b - gone * 6, r * (0.6 + gone * 0.6), 1 - gone, '#f4f0ff');
-
+    bed(g, t, v) {
+      const A = Komiks.art, k = clamp(t / 1.35), e = 1 - (1 - k) ** 2, d = v.x + 18 > v.w / 2 ? -1 : 1;
+      const at = (q) => { const u = 1 - q; return [18 + d * u * Math.min(230, (d < 0 ? v.x + 18 : v.w - v.x - 18) + 40), 32 - u * Math.min(190, v.y + 60) - Math.sin(q * Math.PI * 2) * 20 * u]; };
+      const [x, y] = at(e), [bx, by] = at(Math.max(0, e - 0.04)), land = clamp((t - 1.35) / 0.3), up = clamp((e - 0.72) / 0.28), tilt = -d * (1 - up) * 1.15 + Math.atan2(y - by, Math.abs(x - bx) + 6) * -d * 0.35 * (1 - up);
+      for (let i = 1; i < 9; i++) { const q = e - i * 0.045; if (q < 0 || k >= 1) continue; const [a, b] = at(q), r = 3.4 - i * 0.28; g.save(); g.globalAlpha *= 0.9 - i * 0.09; g.translate(a, b - 12 + (i % 2 ? 6 : -6)); g.rotate(t * 5 + i); g.beginPath(); for (let n = 0; n < 10; n++) { const z = n * Math.PI / 5, w = n % 2 ? r * 0.8 : r * 2; g.lineTo(Math.cos(z) * w, Math.sin(z) * w); } g.closePath(); A.sh(g, '#fff0a0', 1.6); g.restore(); }
+      shade(g, clamp((e - 0.5) * 2));
+      const cape = (len) => { const f = (n) => Math.sin(t * 13 - n * 1.5) * (3 + n * 2.2) * (1 - land * 0.8), w = 13; g.beginPath(); g.moveTo(-w, 0); g.bezierCurveTo(-w - 4 + f(0), len * 0.35, -w - 5 + f(1), len * 0.7, -w - 3 + f(2), len); g.quadraticCurveTo(f(2), len + 5, w + 3 + f(2), len); g.bezierCurveTo(w + 5 + f(1), len * 0.7, w + 4 + f(0), len * 0.35, w, 0); g.closePath(); A.sh(g, A.lin(g, 0, 0, 0, len, '#9adcf8', '#3f8ec4'), 2.4); g.save(); g.clip(); g.fillStyle = 'rgba(255,255,255,0.4)'; for (const n of [0.25, 0.6]) g.fillRect(-40, len * n, 80, 5); g.restore(); };
+      const fade = clamp((t - 1.65) / 0.4);
+      if (!moved && fade < 1) { g.save(); g.globalAlpha *= 1 - fade; g.translate(x, y - 14); g.rotate(tilt); g.translate(0, -6); cape(34 - up * 8 - land * 4); g.restore(); }
+      guy(g, x, y - Math.sin(land * Math.PI) * 5, tilt, { armsUp: up < 1, wave: 0 });
+      dust(g, clamp((t - 1.35) / 0.35));
     },
   };
 

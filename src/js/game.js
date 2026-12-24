@@ -813,13 +813,19 @@
   }
 
   function leap(s, x, y, dx, dy) {
-    for (let i = 1; i <= 2; i++) {
+    let far = 0;
+    for (let i = 1; i <= 3; i++) {
       const cx = x + dx * i, cy = y + dy * i, t = tileAt(s, cx, cy);
-      if (objectAt(s, cx, cy) || !(isWalkableTile(s, cx, cy) || SINKS[t] || t === 'branch' || t === 'snapped' || t === 'reed')) return null;
+      if (i < 3 && objectAt(s, cx, cy)) return null;
+      const open = isWalkableTile(s, cx, cy) || SINKS[t] || (i < 3 && (t === 'branch' || t === 'snapped' || t === 'reed'));
+      if (!open && (GATED[t] || DOOR_COLOR[t] || WIRE_KIND[t] || i === 1)) return null;
+      if (!open) break;
+      far = i;
     }
-    return { x: x + dx * 3, y: y + dy * 3 };
+    return far > 1 ? { x: x + dx * far, y: y + dy * far } : null;
   }
 
+  const GATED = { gate: true, wgate: true, branch: true, snapped: true, reed: true, fence: true };
   const SOFT = { 'Луг': true };
   const HOPS = { 1: true, 3: true };
   const HEAVY = { chunk: true, metal: true };

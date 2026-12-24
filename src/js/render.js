@@ -827,12 +827,22 @@
 
       const kind = Terrain.chapterIndex(state.chapter), meadow = !state.classic && kind < 5 && kind !== 2;
       if (meadow) {
-        if (!this.around) {
-          const S = Terrain.S, w = state.w + 24, h = state.h + 16, c = Terrain.canvas(w * S, h * S);
-          Terrain.render(c, Array.from({ length: h }, () => '/'.repeat(w)), { draw: {}, chapter: state.chapter, ground: Array.from({ length: h }, () => (state.ground ? state.ground[0][0] : '.').repeat(w)) });
-          this.around = c;
+        const PW = 24, PH = 16, land = state.ground ? state.ground[0][0] : '.', key = state.chapter + land, S = Terrain.S;
+        if (this.around !== key) {
+          this.around = key;
+          this.patches = this.patches || {};
+          if (!this.patches[key]) {
+            const c = Terrain.canvas(PW * S, PH * S), big = Terrain.canvas((PW + 2) * S, (PH + 2) * S);
+            Terrain.render(big, Array.from({ length: PH + 2 }, () => '/'.repeat(PW + 2)), { draw: {}, chapter: state.chapter, ground: Array.from({ length: PH + 2 }, () => land.repeat(PW + 2)) });
+            c.getContext('2d').drawImage(big, -S, -S);
+            this.patches[key] = c;
+          }
         }
-        g.drawImage(this.around, ox - 12 * T, oy - 8 * T, (state.w + 24) * T, (state.h + 16) * T);
+        const p = this.patches[key];
+        for (let b = Math.floor(-oy / T / PH); b * PH * T + oy < vh; b++) for (let a = Math.floor(-ox / T / PW); a * PW * T + ox < vw; a++) {
+          if (a >= 0 && b >= 0 && (a + 1) * PW <= state.w && (b + 1) * PH <= state.h) continue;
+          g.drawImage(p, ox + a * PW * T, oy + b * PH * T, PW * T, PH * T);
+        }
       }
       for (let y = -Math.ceil(oy / T) - 1; y * T + oy < vh + T; y++) {
         for (let x = -Math.ceil(ox / T) - 1; x * T + ox < vw + T; x++) {

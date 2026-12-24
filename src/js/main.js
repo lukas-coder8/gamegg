@@ -246,6 +246,7 @@
     scoped = false;
     renderer.snap(state);
     showScreen('game');
+    renderer.draw(state);
     // в пробе вместо «Уровни» и «Меню» — одна кнопка «В редактор»
     $('btnLevels').hidden = !!testLevel;
     $('btnMenu').textContent = testLevel ? 'В редактор' : 'Меню';
