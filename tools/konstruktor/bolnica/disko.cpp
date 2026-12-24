@@ -12,7 +12,7 @@ R solve(const vector<string>&m,size_t cap){g=m;H=g.size();W=g[0].size();N=W*H;DD
  view(s);if(lit(s,s.hero))return{0,0,"",0};int need=0;for(int i=0;i<s.n;i++)if(s.t[i]=='d')need++;if(need<(int)cages.size())return{0,0,"",0};seen.insert(key(s));Q.push_back(s);
  for(size_t i=0;i<Q.size();i++){if(Q.size()>cap)return{0,-1,"",0};S c=Q[i];view(c);
   bool nt=false,ns=false;for(int d=0;d<4;d++){char k=cl[c.hero+DD[d]];if(k=='T')nt=true;if(k=='s')ns=true;}
-  if(nt){bool all=true;for(int a:cages){bool f=false;for(int d=0;d<4;d++)if(cl[a+DD[d]]=='d')f=true;if(!f)all=false;}if(all){string p="!";int k=i;while(Q[k].par>=0){p+=Q[k].a;k=Q[k].par;}reverse(p.begin(),p.end());return{1,(long)Q.size(),p,0};}}
+  if(nt){bool all=true;for(int a:cages){bool f=false;for(int d=0;d<4;d++)if(cl[a+DD[d]]=='d')f=true;if(!f)all=false;}if(all){S e=c;e.tm=(e.tm+1)&3;if(lit(e,e.hero))all=false;}if(all){string p="!";int k=i;while(Q[k].par>=0){p+=Q[k].a;k=Q[k].par;}reverse(p.begin(),p.end());return{1,(long)Q.size(),p,0};}}
   if(ns){S n=c;n.pw^=1;n.tm=(n.tm+1)&3;n.par=i;n.a='r';if(!(door>=0&&n.hero==door)){view(n);if(!lit(n,n.hero)&&seen.insert(key(n)).second)Q.push_back(n);view(c);}}
   for(int d=0;d<4;d++){int t=c.hero+DD[d];char k=cl[t];S n=c;if(k=='d'||k=='L'){int r=t+DD[d];char q=cl[r];if(q!='.'&&!isw(q))continue;if(q=='h'||(isw(q)&&k=='d'))continue;int z=-1;for(int j=0;j<n.n;j++)if(n.o[j]==t)z=j;if(q=='W'){if(n.nb>=4)continue;n.br[n.nb++]=r;n.n--;n.o[z]=n.o[n.n];n.t[z]=n.t[n.n];n.o[n.n]=0;n.t[n.n]=0;}else n.o[z]=r;}else if(k!='.')continue;
    n.hero=t;n.tm=(n.tm+1)&3;n.par=i;n.a=DC[d];view(n);bool l=lit(n,t);if(!l&&seen.insert(key(n)).second)Q.push_back(n);view(c);}}
