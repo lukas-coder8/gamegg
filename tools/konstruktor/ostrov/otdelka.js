@@ -20,15 +20,16 @@ function finish({ id, name, map, plan, hint, gr = () => '.', tests = {}, coins =
     let hidden = 0;
     if (gold) {
       if (hide) { const c = []; map.forEach((r, y) => [...r].forEach((ch, x) => { if ('cdb'.includes(ch) && first.has(key(x, y))) c.push([x, y]); })); if (c.length) { const [x, y] = c[Math.floor(q() * c.length)]; top[y][x] = q() < 0.5 && coins ? '$' : gems ? 'o' : '$'; hidden = 1; at.push([x, y]); } }
-      const cells = [...first.keys()].filter((k) => { const [x, y] = k.split(',').map(Number); return map[y][x] === '.' && k !== start; }); let c = coins - (hidden && top.some((r) => r.includes('$')) ? 1 : 0), o = gems - (hidden && top.some((r) => r.includes('o')) ? 1 : 0), far = 5;
+      const cells = [...first.keys()].filter((k) => { const [x, y] = k.split(',').map(Number); return map[y][x] === '.' && k !== start && !'aЦ'.includes(map[y + 1][x]); }); let c = coins - (hidden && top.some((r) => r.includes('$')) ? 1 : 0), o = gems - (hidden && top.some((r) => r.includes('o')) ? 1 : 0), far = 5;
       const list = cells.map((k) => [q(), k]).sort((a, b) => a[0] - b[0]).map((z) => z[1]);
       for (; far > 1 && c + o > 0; far--) for (const k of list) { if (c + o <= 0) break; const [x, y] = k.split(',').map(Number); if (at.some(([a, b]) => Math.abs(a - x) + Math.abs(b - y) < far)) continue; at.push([x, y]); if (o > 0 && (c <= 0 || q() < 0.45)) { g[y][x] = 'o'; o--; } else { g[y][x] = '$'; c--; } }
       if (c + o > 0) continue;
     }
     const m = { id, name, chapter: 'Остров', ...(section ? { section } : {}), ...extra, ...(hint ? { hint } : {}), status: 'verified', solution: plan, ground, ...(hidden ? { top: top.map((r) => r.join('')) } : {}), map: g.map((z) => z.join('')) };
-    if (!Replay.run(m, plan).won) continue; const e = trace(m, plan).s; if (e.items.some((i) => i.type === 'coin' || i.type === 'gem') || e.coins !== coins || e.gems !== gems) continue;
+    if (bonus) { const t = (r) => r.replace(/\$/g, 'Г').replace(/o/g, 'Ф'); m.map = m.map.map(t); if (m.top) m.top = m.top.map(t); }
+    if (!Replay.run(m, plan).won) continue; const e = trace(m, plan).s; if (bonus ? e.items.some((i) => i.type !== 'stick') || e.loot.nugget !== coins || e.loot.fossil !== gems : e.items.some((i) => i.type === 'coin' || i.type === 'gem') || e.coins !== coins || e.gems !== gems) continue;
     if (check) { let bad = ''; for (const k in tests) { const r = run(sub(m.map, tests[k]), cap); console.log('   ' + name + ', без ' + k + ':', r.head); if (r.ok) bad += k; } if (bad) { console.log('ОБХОД', bad); if (++fails > 4) throw Error(name + ': обход'); continue; } }
-    console.log(id, name, 'готов, зерно', seed, 'монетки', e.coins, 'кристаллы', e.gems); return m;
+    console.log(id, name, 'готов, зерно', seed, bonus ? JSON.stringify(e.loot) : 'монетки ' + e.coins + ' кристаллы ' + e.gems); return m;
   }
   throw Error(name + ': не украсилось');
 }

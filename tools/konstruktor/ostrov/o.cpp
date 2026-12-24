@@ -28,7 +28,8 @@ struct S{ char t[720]; vector<Ob> o; vector<i16> si; int hero=0; bool aw=false; 
     if(j>=0){if(!strchr("cdbL",o[j].t)||!can(o[j].t,n+DD[d]))return false;put(j,n+DD[d]);}
     enter(n);
     if(aw){vector<int> ps;for(size_t i=0;i<o.size();i++)if(o[i].t=='q')ps.push_back(o[i].c);
-      for(int p:ps){int e=p-DD[d];if(hero==e||!walk(e))continue;if(sg(e))continue;int k=at(e);if(k>=0){int b=e-DD[d];if(!strchr("cdbL",o[k].t)||hero==b||!can(o[k].t,b))continue;put(k,b);}o[at(p)].c=e;}}
+      auto fly=[&](vector<int> v){for(int p:v){int e=p-DD[d];if(hero==e||!walk(e))continue;if(sg(e))continue;int k=at(e);if(k>=0){int b=e-DD[d];if(!strchr("cdbL",o[k].t)||hero==b||!can(o[k].t,b))continue;put(k,b);}o[at(p)].c=e;}};
+      if(ps.size()<2)fly(ps);else{vector<Ob> o0=o;char w0[720];memcpy(w0,t,sizeof t);sort(ps.begin(),ps.end());fly(ps);vector<Ob> o1=o;o=o0;memcpy(t,w0,sizeof t);reverse(ps.begin(),ps.end());fly(ps);vector<Ob> o2=o;sort(o1.begin(),o1.end());sort(o2.begin(),o2.end());bool same=o1.size()==o2.size();for(size_t i=0;same&&i<o1.size();i++)same=o1[i].t==o2[i].t&&o1[i].c==o2[i].c&&o1[i].f==o2[i].f;if(!same)lost=true;}}
     run();return true;}
   struct Bm{double tm;char t;i16 c;};vector<Bm> fz;
   void fell(int c,int d){int len=0;for(int i=1;i<=2;i++){int e=c+DD[d]*i;char k=t[e];bool wet=sink(k)||k=='K'||k=='k';if(occ(e)||!(wet||k=='.'||k=='_'))break;t[e]='=';len=i;}if(len)t[c]='=';}
@@ -70,7 +71,7 @@ int one(int ac,char**av,istream&cin){ size_t cap=ac>1?atol(av[1]):3000000;vector
     if(!a.aw&&a.t[a.hero]!='K'){auto sv=prev;auto sq=q;auto svv=vis;
       if(a.st<9){bool again=true;while(again){again=false;reach(a);for(size_t i=0;i<a.xs.size();i++)if(vis[a.xs[i]]){e+=pth(a.xs[i]);a.hero=a.xs[i];a.xs.erase(a.xs.begin()+i);a.st++;again=true;break;}
         if(!again&&RELIC>=0&&!a.rel&&vis[RELIC]){e+=pth(RELIC);a.hero=RELIC;a.rel=true;again=true;}}
-      if(bonus&&a.rel)for(int d=0;d<4;d++){int c=EXIT+DD[d];if(c>=0&&c<N&&vis[c]){e+=pth(c)+DC[d^1];a.ex=true;}}
+      if(bonus&&a.rel)for(int d=0;d<4;d++){int c=EXIT+DD[d];if(c>=0&&c<N&&vis[c]){e+=pth(c)+DC[d^1];a.ex=true;break;}}
       char hk=a.t[a.hero];bool door=(hk=='U'&&!a.pr('P'))||(hk=='V'&&!a.pr('Q'));S b=a;if(!door)b.hero=*min_element(q.begin(),q.end());
       u64 z=hh(pack(b));prev=sv;q=sq;vis=svv;if(!seen.insert(z).second&&!(bonus?a.ex&&a.rel:a.fd==all))return;}}
     else if(!seen.insert(hh(pack(a))).second)return;
