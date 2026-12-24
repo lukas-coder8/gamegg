@@ -27,7 +27,8 @@
   let finished = false; // уровень пройден или проигран — ходить нельзя
   let endTimer = 0; // пауза перед сообщением, чтобы досмотреть взрыв
   let menuChapterOverride = null; // для просмотра меню других глав
-  let editor = null; // создаётся, когда загружены черновики
+  let editor = null;
+  const openEditor = () => editor || (editor = new Editor({ ask, play: startTest, exit: () => showScreen('menu') }));
   let testLevel = null; // «Сыграть» из редактора: уровень-проба, прогресс не пишется
   let askOpen = false; // открыт вопрос редактора (Esc — «нет»)
   const rec = new Replay.Recorder();
@@ -73,6 +74,7 @@
     }
     players.hold(name === 'comic');
     if (name === 'menu') updater.offer();
+    if (name === 'editor') openEditor();
     if (editor) {
       if (name === 'editor') editor.show();
       else editor.hide();
@@ -134,7 +136,8 @@
     else if (id === 'hall') players.openHall();
     else if (id === 'settings') settings.open();
     else if (id === 'exit') window.close();
-    else if (id === 'editor' && editor && Progress.dev) {
+    else if (id === 'editor' && Progress.dev) {
+      openEditor();
       if (!editor.hasChanges()) editor.newLevel();
       editor.closeLists();
       showScreen('editor');
@@ -255,7 +258,8 @@
   }
 
   async function openInEditor(id) {
-    if (!editor) return;
+    if (!Progress.dev) return;
+    openEditor();
     if (!(await editor.leaveOk())) return;
     showScreen('editor');
     await editor.editLevel(id);
@@ -1259,7 +1263,6 @@
     }
     return LevelStore.init();
   }).then(() => {
-    editor = new Editor({ ask, play: startTest, exit: () => showScreen('menu') });
     Loading.finish(() => {
       Ach.sync();
       if (Progress.dev && Progress.slot()) showScreen('menu');
