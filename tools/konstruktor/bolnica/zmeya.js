@@ -7,17 +7,37 @@ const cord = []; const run = (x0, y0, x1, y1) => { const dx = Math.sign(x1 - x0)
 run(13, 1, 21, 1); run(21, 2, 21, 3); run(21, 4, 13, 4); run(13, 5, 13, 6); run(13, 7, 21, 7); run(21, 8, 21, 9); run(21, 10, 14, 10); run(14, 11, 14, 18);
 cord.forEach(([x, y], i) => { g[y][x] = i ? 'ґ' : 'Ґ'; }); g[19][14] = 'Ї';
 put('.,11,14 .,11,15 /,17,14 /,17,15 /,17,16 /,17,17 &,19,16 ф,12,18 /,21,13 /,21,15 /,22,13 /,22,15 G,21,14 2,22,14 /,21,17 /,22,17 G,21,18 3,22,18 /,21,19 /,22,19');
-put('Ь,9,13 @,2,2 T,2,18 d,5,5 d,6,15 d,3,9 f,1,12 f,2,12 f,3,12 f,1,13 1,2,13 G,3,13 f,1,14 f,2,14 f,3,14');
-put('Y,5,1 *,9,1 Y,9,8 *,7,3 Y,9,17 *,5,19 Y,8,19 Y,6,10 *,1,7 Y,4,16 Y,16,2 *,19,3 Y,17,5 Y,15,6 *,19,6 Y,17,8 *,15,9 Y,19,9 *,22,1 Y,22,6 *,22,10 *,12,9 Y,12,3 *,12,19 Y,16,19 *,22,16 Y,22,12');
-put('$,8,1 $,1,19 $,9,5 $,1,10 $,7,17 o,9,19 o,1,5 o,6,8');
+const left = `
+*../...*$
+.@.......
+./Y.d./..
+../..Y...
+o./......
+..//Y/..$
+/..W/W..*
+...W..../
+..d....Y.
+$.//./.Y.
+/..Y./...
+fff....*.
+f1G.....Ь
+fff..//..
+..Y../..Y
+$....d...
+./Y..Y...
+.T...../.
+*$../..Yo`.trim().split('\n');
+left.forEach((r, y) => [...r].forEach((c, x) => { g[y + 1][x + 1] = c; }));
+put('Y,16,2 *,19,3 Y,17,5 Y,15,6 *,19,6 Y,17,8 *,15,9 Y,19,9 *,22,1 Y,22,6 *,22,10 *,12,9 Y,12,3 *,12,19 Y,16,19 *,22,16 Y,22,12');
 const map = g.map((r) => r.join('')), l = { id: 'gla-12', name: 'Огненная змея', chapter: 'Больница', look: 'Остров', ground: map.map((r, y) => '.'.repeat(y > 11 && y < 18 ? 11 : 12) + ','.repeat(y > 11 && y < 18 ? 13 : 12)), map };
 module.exports = { l, plan, cord };
 if (require.main === module) {
   const steps = [
     ['ф', 'RRRRRRR'], ['ф', 'UUUUURULLLLL'],
-    [5, 4, 'DDDDDDDD'], [4, 13, 'RRRR'], ['ф', 'DLLULDRDDLLURDRULURRRRRRRURD'],
-    [6, 16, 'UU'], [5, 13, 'RRR'], ['ф', 'LLLLLLLULDRDDLLURURDDDDLDRRRRRRR'],
-    [2, 9, 'R'], [4, 8, 'DDDD'], [2, 17, '!'],
+    [5, 2, 'DD'], [4, 5, 'RR'], [7, 4, 'DDDDDDDD'], [6, 13, 'RR'], ['ф', 'DLLULDRDDLLURDRULURRRRRRRURD'],
+    [5, 16, 'RR'], [8, 17, 'UUU'], [7, 13, 'R'], ['ф', 'LLLLLLLULDRDDLLURURDDDDLDRRRRRRR'],
+    [2, 9, 'RR'], [5, 8, 'DDDD'], [6, 13, 'L'],
+    [3, 18, '!'],
   ];
   l.solution = plan(l, steps); l.status = 'verified';
   const fire = plan(l, steps.slice(0, 2));
