@@ -1,0 +1,22 @@
+116 n=59624 dead=73185 fly=40 ride=32 best=7
+LLLLDLDLDRULUDLRRLULDDDDDLLLDLURULDDRRRRUURRUUULLLLDLLLDDDLRRLULDDRDRRDRRUUULLLLDLUUURULDDRDLULDDRRRLULDDRDRRDRRUUUU
+/////////////////////////
+/g..^Sv^.Sh..gSh.ggSS.<//
+/ggghSg</S>g.g<v@TgSvg.g/
+//..^Sg.gvS.g.SS.g.SSg../
+/SSS>h^Sv<>SShhS^>SSvhSS/
+/SShSSSSShvSvhS<SSShS^SS/
+/<..<^..vvh...SS..gh>g/g/
+/..dhh.gg>Sgg.Sh/g.SSg<./
+/g.gSSg.g^hggvSS...Sh..g/
+/SSSSSSSSShSShhSShv<SShS/
+/S^^SvSSS>SSS^<hShhS>vhS/
+/.GASS.g.h^g..SS...Shgg./
+/..fShd.fSS.g.S>gggSS/^g/
+/g./Sv.GASSgg.hh/gg>S.../
+/SSSh>ShSSSSSShSShS>SSSS/
+/S<hShS>SSSSS>SShSSSSShS/
+/AG.hSg..S>.g/<hgggSSgg./
+/f..hS^.dS<g.gShgg.Sh.gg/
+/gg.SSg.gSS.ggSS...S^g.g/
+/////////////////////////

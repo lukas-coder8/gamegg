@@ -72,6 +72,7 @@ function createWindow() {
     title: 'Лохматый подрыв',
     icon: path.join(__dirname, 'src', 'icon.png'),
     autoHideMenuBar: true,
+    fullscreen: true,
     webPreferences: {
       contextIsolation: true,
       sandbox: true,

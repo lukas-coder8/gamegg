@@ -13,6 +13,10 @@ html, body {
   font-family: "Trebuchet MS", Verdana, sans-serif;
 }
 
+body { background: var(--darkwood); }
+#backdrop { position: absolute; left: -6%; top: -40%; width: 112%; height: 180%; filter: blur(22px) brightness(0.82); }
+#backdrop[hidden] { display: none; }
+
 /* Сцена всегда 960×720 и масштабируется под окно целиком. */
 #stage {
   position: absolute;
@@ -271,7 +275,7 @@ html, body {
   position: absolute;
   left: 16px;
   top: 8px;
-  width: 744px;
+  width: calc(744px + var(--wide, 0px));
   height: 60px;
   display: flex;
   justify-content: center;
@@ -293,7 +297,7 @@ html, body {
   position: absolute;
   left: 16px;
   top: 74px;
-  width: 744px;
+  width: calc(744px + var(--wide, 0px));
   height: 600px;
   padding: 10px;
   border: 3px solid #0e0703;
@@ -304,7 +308,7 @@ html, body {
 }
 #board {
   display: block;
-  width: 720px;
+  width: calc(720px + var(--wide, 0px));
   height: 576px;
   border: 3px solid #0e0703;
   margin: -2px;
@@ -314,7 +318,7 @@ html, body {
 /* Правая панель */
 #panel {
   position: absolute;
-  left: 772px;
+  right: 0;
   top: 0;
   width: 188px;
   height: 720px;

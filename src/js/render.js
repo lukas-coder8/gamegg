@@ -7,6 +7,19 @@
   // Большие карты уменьшаются целиком, но клетка не мельче 0,6 от обычной (около 29 px);
   // если и так не влезает — камера едет за героем.
   const MIN_SCALE = 0.53;
+  const MAX_SCALE = 1.45;
+  const PLAIN = { edge: 1, hedge: 1, water: 1, pwall: 1 };
+  function cropOf(state) {
+    if (state.classic) return { x: 0, y: 0, w: state.w, h: state.h };
+    let x0 = state.w, y0 = state.h, x1 = -1, y1 = -1;
+    state.tiles.forEach((row, y) => row.forEach((t, x) => {
+      if (PLAIN[t]) return;
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+    }));
+    if (x1 < 0) return { x: 0, y: 0, w: state.w, h: state.h };
+    x0 = Math.max(0, x0 - 1); y0 = Math.max(0, y0 - 1); x1 = Math.min(state.w - 1, x1 + 1); y1 = Math.min(state.h - 1, y1 + 1);
+    return { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+  }
 
   class Renderer {
     constructor(canvas) {
@@ -33,7 +46,15 @@
     }
 
     // Мгновенно поставить всех на их места (после загрузки или отмены хода).
+    resize(w) {
+      if (this.canvas.width === w) return;
+      this.canvas.width = w;
+      this.viewW = w;
+    }
+
     snap(state) {
+      this.crop = null;
+      this.around = null;
       this.pos.clear();
       this.path = new Map();
       this.adrift = [];
@@ -779,9 +800,10 @@
       }
 
       // Масштаб: уровень целиком в поле, если влезает; иначе — камера за героем.
+      const crop = this.crop || (this.crop = cropOf(state));
       const lw = state.w * T;
       const lh = state.h * T;
-      const k = Math.max(MIN_SCALE, Math.min(1, this.viewW / lw, this.viewH / lh));
+      const k = Math.max(MIN_SCALE, Math.min(MAX_SCALE, this.viewW / (crop.w * T), this.viewH / (crop.h * T)));
       this.scale = k;
       const lean = this.leaning();
       if (lean) {
@@ -795,20 +817,30 @@
       const vw = this.viewW / k;
       const vh = this.viewH / k;
       const hp = this.pos.get('hero') || state.hero;
-      const place = (view, size, at) =>
-        size <= view ? Math.floor((view - size) / 2) : Math.round(clamp(view / 2 - (at + 0.5) * T, view - size, 0));
+      const place = (view, size, at, from) =>
+        (size <= view ? Math.floor((view - size) / 2) : Math.round(clamp(view / 2 - (at - from + 0.5) * T, view - size, 0))) - from * T;
       // Уровень по центру поля, вокруг — заросли (с запасом под тряску).
-      const ox = place(vw, lw, hp.x);
-      const oy = place(vh, lh, hp.y);
+      const ox = place(vw, crop.w * T, hp.x, crop.x);
+      const oy = place(vh, crop.h * T, hp.y, crop.y);
       this.ox = ox;
       this.oy = oy;
 
+      const kind = Terrain.chapterIndex(state.chapter), meadow = !state.classic && kind < 5 && kind !== 2;
+      if (meadow) {
+        if (!this.around) {
+          const S = Terrain.S, w = state.w + 24, h = state.h + 16, c = Terrain.canvas(w * S, h * S);
+          Terrain.render(c, Array.from({ length: h }, () => '/'.repeat(w)), { draw: {}, chapter: state.chapter, ground: Array.from({ length: h }, () => (state.ground ? state.ground[0][0] : '.').repeat(w)) });
+          this.around = c;
+        }
+        g.drawImage(this.around, ox - 12 * T, oy - 8 * T, (state.w + 24) * T, (state.h + 16) * T);
+      }
       for (let y = -Math.ceil(oy / T) - 1; y * T + oy < vh + T; y++) {
         for (let x = -Math.ceil(ox / T) - 1; x * T + ox < vw + T; x++) {
           const tile = Game.tileAt(state, x, y);
           const px = ox + x * T;
           const py = oy + y * T;
           if (tile === 'void' && !state.classic && Terrain.chapterIndex(state.chapter) > 4) g.drawImage(Biomy.seaTile(hash(x, y) % 4), px, py, T, T);
+          else if (tile === 'void' && meadow) continue;
           else if (tile === 'void') g.drawImage((state.classic ? sp.void : sp.voidBy[Math.min(3, Terrain.chapterIndex(state.chapter))])[hash(x, y) % 4], px, py);
           else if (!state.classic) continue; // поле нового вида рисуется целиком ниже
           else if (tile === 'stone') g.drawImage(sp.stone[hash(x, y) % 2], px, py);

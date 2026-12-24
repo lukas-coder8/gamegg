@@ -64,6 +64,7 @@
     if (screen === 'game' && name !== 'game') flushTime(levelIndex);
     screen = name;
     for (const s of ['menu', 'levels', 'game', 'editor', 'players', 'hero', 'hall', 'settings', 'comic']) $(`${s}Screen`).hidden = s !== name;
+    fit();
     hideOverlay();
     held.length = 0;
     queued = null;
@@ -1216,16 +1217,29 @@
   // ---------- Масштаб под окно ----------
 
   function fit() {
-    const k = Math.min(window.innerWidth / STAGE_W, window.innerHeight / STAGE_H);
+    const w = screen === 'game' ? Math.round(Math.max(STAGE_W, Math.min(1290, window.innerWidth / window.innerHeight * STAGE_H)) / 2) * 2 : STAGE_W;
+    const k = Math.min(window.innerWidth / w, window.innerHeight / STAGE_H);
+    stage.style.width = w + 'px';
+    stage.style.setProperty('--wide', w - STAGE_W + 'px');
+    renderer.resize(720 + w - STAGE_W);
     stage.style.transform = `translate(-50%, -50%) scale(${k})`;
   }
   window.addEventListener('resize', fit);
+  let backAt = -1e9;
+  function backdrop(now) {
+    const c = $('backdrop'), src = screen === 'menu' ? $('menuCanvas') : screen === 'comic' ? $('comicCanvas') : null;
+    c.hidden = !src;
+    if (!src || now - backAt < 250) return;
+    backAt = now;
+    c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+  }
 
   // ---------- Игровой цикл ----------
 
   let last = performance.now();
   let kegRun = 0, kegAt = -1e9;
   function frame(now) {
+    backdrop(now);
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
 
