@@ -133,6 +133,10 @@
       }
       for (const b of ev.bricks) this.debris(b.x, b.y, 6, b.stone ? ['#8a8e96', '#5c6068', '#b4b8c0'] : ['#c4572a', '#8e3a18', '#e08850'], wait(b.x, b.y));
       for (const b of ev.gates || []) this.debris(b.x, b.y, 8, ['#4a4c54', '#b8bcc6', '#e0b020']);
+      for (const b of ev.clang || []) {
+        this.debris(b.x, b.y, 12, ['#fff6c0', '#ffd23a', '#dfe8f2']);
+        this.effects.push({ kind: 'cry', text: 'Дзынь!', x: b.x, y: b.y - 0.6, t: -0.15, life: 1.1 });
+      }
       for (const c of ev.destroyed) this.debris(c.x, c.y, 8, c.type === 'mirror' ? ['#bfe6fa', '#ffffff', '#d8a52a'] : c.type === 'cart' ? ['#9aa0ac', '#4a4e58', '#6a6e78'] : ['#a86e34', '#6b3f15', '#7d7f84'], wait(c.x, c.y));
       for (const f of ev.freed) {
         this.debris(f.x, f.y, 6, ['#6c7079', '#b9bdc6', '#e0b020']);

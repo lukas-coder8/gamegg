@@ -32,7 +32,7 @@ Lv parse(const vector<string>&m){
     L.t[c]=t;}
   L.nf=L.friends.size();
   for(int i=0;i<L.nf;i++){int c=L.friends[i];if(L.t[c]!='1')continue;set<int>s{c};vector<int>q{c};
-    for(size_t k=0;k<q.size();k++)for(int d=0;d<4;d++){int n=q[k]+DD[d];if(L.t[n]=='1'&&!s.count(n)){s.insert(n);q.push_back(n);}if(L.t[n]=='G')L.gate[n].push_back(i);}}
+    for(size_t k=0;k<q.size();k++)for(int d=0;d<4;d++){int n=q[k]+DD[d];if(L.t[n]=='1'&&!s.count(n)){s.insert(n);q.push_back(n);}if(L.t[n]=='G'||L.t[n]=='M')L.gate[n].push_back(i);}}
   for(auto&g:L.gate){sort(g.second.begin(),g.second.end());g.second.erase(unique(g.second.begin(),g.second.end()),g.second.end());}
   return L;}
 struct Sim{ const Lv&L; vector<char> t; vector<Obj> o; int hero; bool lost=false; unsigned freed; int sticks; vector<short> singles; int tm=0; int pw=0; mutable bool wake=false;vector<short> chg0;
@@ -86,7 +86,7 @@ struct Sim{ const Lv&L; vector<char> t; vector<Obj> o; int hero; bool lost=false
         if(q=='%'||q=='q'||q=='#')t[c]=L.railed[c]?'R':'_';
         else if(q=='e'&&B.t=='x')t[c]='_';
         else if(q=='O')falls.push_back(c+W);
-        else if(q=='G'){t[c]='X';freeGate(c);}
+        else if(q=='G'||(q=='M'&&B.t=='b')){t[c]='X';freeGate(c);}
         if(q=='A'||q=='1'){for(int i=0;i<L.nf;i++)if(L.friends[i]==c)freed|=1u<<i; if(q=='A')t[c]='.';}
         for(size_t i=0;i<o.size();i++)if(o[i].c==c){ char ty=o[i].t;
             if(ty=='c'||ty=='I'||ty=='J'){o.erase(o.begin()+i);break;}

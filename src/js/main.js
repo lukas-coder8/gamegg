@@ -1218,6 +1218,7 @@
         renderer.felled(ev.felled);
       }
       if (ev.rocks.length) { Sfx.rock(); award('rock'); }
+      if (ev.clang) Sfx.clang();
       if (ev.rolled.length) { Sfx.cart(); award('cart'); }
       if (ev.explosions.length) {
         award('boom');

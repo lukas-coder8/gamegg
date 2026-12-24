@@ -385,12 +385,15 @@
         if (o.kind === 'pen') o.room = [...seen].map((k) => k.split(',').map(Number));
       }
     }
+    const steel = {};
     const pens = [];
     for (const o of objects) {
       if (classic || o.kind !== 'pen' || o.gates.length !== 1 || pens.some((p) => p.key === o.gates[0])) continue;
       const key = o.gates[0], [gx, gy] = key.split(',').map(Number);
       const own = objects.filter((q) => q.kind === 'pen' && q.gates.length === 1 && q.gates[0] === key).map((q) => [q.x, q.y]);
       const core = [...o.room, [gx, gy]], xs = core.map((c) => c[0]), ys = core.map((c) => c[1]);
+      const vip = objects.some((q) => q.kind === 'pen' && q.friend >= 6 && q.gates.length === 1 && q.gates[0] === key);
+      if (vip && !SOFT[def.chapter]) steel[key] = true;
       if (core.length > 7) continue;
       let [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
       const all = (a, b, c, d, strict) => {
@@ -401,7 +404,7 @@
       if (all(x0 - 1, x0 - 1, y0, y1, true)) x0--;
       if (all(x1 + 1, x1 + 1, y0, y1, true)) x1++;
       if (y0 === y1 && all(x0, x1, y0 - 1, y0 - 1, true)) y0--;
-      pens.push({ key, x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1, gx, gy, cells: own, core, vip: objects.some((q) => q.kind === 'pen' && q.friend >= 6 && q.gates.length === 1 && q.gates[0] === key) });
+      pens.push({ key, x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1, gx, gy, cells: own, core, vip, steel: !!steel[key] });
     }
 
     const lamps = [];
@@ -580,6 +583,7 @@
       fallen: [],
       cords,
       cut: {},
+      steel,
       spots,
       eyes,
       plateCells,
@@ -803,6 +807,7 @@
     return { x: x + dx * 3, y: y + dy * 3 };
   }
 
+  const SOFT = { 'Луг': true, 'Больница': true };
   const HOPS = { 1: true, 3: true };
   const HEAVY = { chunk: true, metal: true };
   const SNUFFS = { chunk: true, metal: true, zubastik: true };
@@ -1773,6 +1778,8 @@
       } else if (tile === 'dam') {
         ev.drained.push({ x, y });
         drain(s, x, y, ev);
+      } else if (s.steel[x + ',' + y] && dyn.type !== 'barrel') {
+        (ev.clang = ev.clang || []).push({ x, y });
       } else if (tile === 'gate' || tile === 'wgate') {
         s.tiles[y][x] = tile === 'gate' ? 'broken' : 'wbroken';
         s.tilesVersion++;
@@ -1795,7 +1802,7 @@
           s.objects = s.objects.filter((o) => o !== obj);
           ev.destroyed.push(obj);
         } else if (obj.type === 'cage') {
-          free(s, obj, ev);
+          if (dyn.type === 'barrel' || !(obj.gates || []).some((k) => s.steel[k])) free(s, obj, ev);
         } else if (FUSED[obj.type] && (obj.fuse == null || obj.fuse > CHAIN_TIME)) {
           obj.fuse = CHAIN_TIME;
         } else if (obj.type === 'cart' && (obj.rammed || (x === dyn.x && y === dyn.y))) {

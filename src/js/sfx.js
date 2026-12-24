@@ -74,6 +74,9 @@
     push() {
       noiseBurst({ dur: 0.12, from: 600, to: 200, vol: 0.5 });
     },
+    clang() {
+      [523, 1318, 2093, 2794].forEach((f, i) => tone({ freq: f, to: f * 0.99, dur: 0.9 - i * 0.15, type: 'triangle', vol: 0.22 - i * 0.04, delay: 0.12 }));
+    },
     bump() {
       tone({ freq: 110, to: 80, dur: 0.08, type: 'triangle', vol: 0.2 });
     },

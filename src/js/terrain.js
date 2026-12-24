@@ -2936,7 +2936,7 @@
   }
 
   function bigCage(g, p, part, open) {
-    const V = p.vip, C = V ? ['#8a3aa8', '#cc7ae8', '#4e1a68'] : ['#a86a34', '#d09a58', '#6e4218'], W0 = p.w * S, x0 = p.x * S + 2, x1 = x0 + W0 - 4, y1 = (p.y + p.h) * S - 2, y0 = p.y * S + 1 - (p.h === 1 ? 16 : 0), w = x1 - x0;
+    const V = p.vip, C = p.steel ? ['#5a6675', '#97a5b6', '#2c343f'] : V ? ['#8a3aa8', '#cc7ae8', '#4e1a68'] : ['#a86a34', '#d09a58', '#6e4218'], W0 = p.w * S, x0 = p.x * S + 2, x1 = x0 + W0 - 4, y1 = (p.y + p.h) * S - 2, y0 = p.y * S + 1 - (p.h === 1 ? 16 : 0), w = x1 - x0;
     const beam = (y, h, sd) => {
       g.fillStyle = OUT; g.beginPath(); g.roundRect(x0 - 3, y - 1.5, w + 6, h + 3, 4); g.fill();
       const q = g.createLinearGradient(0, y, 0, y + h); q.addColorStop(0, C[1]); q.addColorStop(0.45, C[0]); q.addColorStop(1, C[2]);
@@ -2958,6 +2958,12 @@
     bars.push(x1 - 3);
     for (const x of bars) {
       if (open && x > Math.min(...p.core.map((c) => c[0] * S)) - 1 && x < Math.max(...p.core.map((c) => c[0] * S)) + S - 2) continue;
+      if (p.steel) {
+        g.fillStyle = OUT; g.fillRect(x - 2.5, y0 + 8, 8, y1 - y0 - 14);
+        const q = g.createLinearGradient(x - 1.5, 0, x + 4.5, 0); q.addColorStop(0, '#c4d0dc'); q.addColorStop(0.45, '#7d8a99'); q.addColorStop(1, '#3a434f');
+        g.fillStyle = q; g.fillRect(x - 1.5, y0 + 8, 6, y1 - y0 - 14);
+        continue;
+      }
       g.fillStyle = OUT; g.fillRect(x - 1, y0 + 8, 5, y1 - y0 - 14);
       g.fillStyle = V ? '#d8960c' : '#8d95a2'; g.fillRect(x, y0 + 8, 3, y1 - y0 - 14);
       g.fillStyle = V ? '#fff0a0' : '#eef2f6'; g.fillRect(x, y0 + 8, 1.2, y1 - y0 - 14);
@@ -2995,6 +3001,14 @@
     g.fillStyle = '#f0c030'; g.beginPath(); g.roundRect(lx - 6, ly - 0.5, 12, 8.5, 2); g.fill();
     g.fillStyle = '#fff0a0'; g.fillRect(lx - 5, ly, 10, 1.4);
     g.fillStyle = OUT; g.fillRect(lx - 1, ly + 2, 2, 4);
+    if (p.steel) steelLock(g, dx + 18, ly - 6);
+  }
+  function steelLock(g, x, y) {
+    g.fillStyle = OUT; g.beginPath(); g.roundRect(x - 11, y - 4, 22, 23, 4); g.fill();
+    const q = g.createLinearGradient(0, y - 3, 0, y + 18); q.addColorStop(0, '#dfe7ef'); q.addColorStop(1, '#76838f');
+    g.fillStyle = q; g.beginPath(); g.roundRect(x - 9.5, y - 2.5, 19, 20, 3); g.fill();
+    Komiks.art.keg(g, x, y + 16, 0.36);
+    for (const [a, b] of [[-7.5, -0.5], [7.5, -0.5], [-7.5, 15.5], [7.5, 15.5]]) blob(g, x + a, y + b, 1.1, 1.1, OUT);
   }
   function drawFenceKind(g, px, py, link, kind, seed = 1) {
     const cx = px + S / 2, cy = py + S / 2;
