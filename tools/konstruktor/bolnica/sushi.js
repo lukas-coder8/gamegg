@@ -4,9 +4,9 @@ for (let y = 3; y < 18; y++) for (let x = 1; x < 6; x++) g[y][x] = '.';
 for (let y = 7; y < 12; y++) for (let x = 9; x < 22; x++) g[y][x] = '.';
 const way = [[3, 2]]; for (const [a, b] of [[25, 2], [25, 16], [8, 16], [8, 6], [22, 6], [22, 12], [13, 12]]) while (way[way.length - 1].join() !== a + ',' + b) { const [x, y] = way[way.length - 1]; way.push([x + Math.sign(a - x), y + Math.sign(b - y)]); }
 way.forEach(([x, y], i) => { const [a, b] = way[i + 1] || [x - 1, y]; g[y][x] = a > x ? '>' : a < x ? '<' : b > y ? 'v' : '^'; });
-put(12, 12, 'Ц'); put(6, 4, 'ы'); put(6, 9, '..'); put(7, 8, '.'); put(7, 10, '.'); put(6, 11, '..');
-put(9, 7, 'fffffffffffff'); for (let y = 8; y < 12; y++) g[y][21] = 'f'; put(13, 11, 'ffffffff'); for (const y of [10, 12, 13, 14, 15]) g[y][9] = 'f'; put(10, 12, '..'); put(10, 13, '...'); put(10, 14, '...'); put(10, 15, 'ffff');
-put(14, 13, 'A'); put(17, 13, 'A'); put(7, 13, 'A'); put(7, 15, 'A'); put(13, 14, 'A'); put(11, 11, 'Я'); put(19, 9, 'T');
+put(12, 12, 'Ц'); put(6, 4, 'ы'); put(6, 9, '..'); put(7, 9, 'K'); put(6, 11, '..');
+put(9, 7, 'fffffffffffff'); for (let y = 8; y < 12; y++) g[y][21] = 'f'; put(12, 11, '.fffffffff'); put(10, 11, 'f'); for (const y of [8, 10, 12, 13, 14, 15]) g[y][9] = 'f'; put(10, 12, '..'); put(10, 13, '...'); put(10, 14, '...'); put(10, 15, 'ffff');
+put(14, 13, 'A'); put(17, 13, 'A'); put(7, 13, 'A'); put(7, 15, 'A'); put(13, 14, 'A'); put(9, 11, 'UЯf'); put(2, 12, 'P'); put(19, 9, 'T');
 put(1, 4, '@'); put(2, 7, 'ю');
 const ITEMS = [[4, 5, 'c'], [2, 5, 'd'], [4, 7, 'd'], [4, 8, 'c'], [2, 10, 'd'], [4, 12, 'c'], [2, 13, 'c'], [4, 14, 'd'], [2, 15, 'd'], [4, 16, 'c']]; for (const [x, y, c] of ITEMS) put(x, y, c);
 const map = g.map((r) => r.join('')), lev = (m) => ({ id: 'gla-22', name: 'Суши-бар', chapter: 'Больница', section: 'main', look: 'Порт', status: 'verified', ground: m.map((r) => [...r].map((c, x) => (x < 7 ? '.' : ',')).join('')), map: m });
@@ -22,7 +22,7 @@ function igrok(l) {
 function projti(l) {
   const p = igrok(l), used = new Set(), podat = (t) => { for (const o of p.s.objects.filter((q) => q.type === t && !q.fish && q.x < 6 && !used.has(q.id)).sort((a, b) => a.y - b.y)) { used.add(o.id); const y = o.y; try { if (o.x === 4) p.at(5, y, 'L'); if (o.x === 2) p.at(1, y, 'R'); p.at(3, y + 1, 'U'.repeat(y - 2)); return; } catch (e) { throw Error('подать ' + t + ' ' + o.x + ',' + y + ': ' + e.message); } } throw Error('нет ' + t); };
   p.at(5, 4, 'r'); for (const t of ['dynamite', 'crate', 'dynamite', 'crate', 'crate', 'dynamite']) podat(t);
-  p.at(5, 4, 'r'); p.at(2, 6, 'DD'); p.at(1, 9, 'RRRRR'); p.at(7, 8, 'DD'); p.at(5, 4, 'r'); for (const t of ['crate', 'dynamite', 'crate', 'dynamite']) podat(t);
+  p.at(5, 4, 'r'); p.at(2, 6, 'DDDD'); p.at(1, 11, 'RRRRR'); p.at(2, 14, 'U'); p.at(5, 4, 'r'); for (const t of ['crate', 'dynamite', 'crate', 'dynamite']) podat(t);
   p.at(5, 4, 'r'); p.at(12, 11, 'f'); p.at(18, 9, '!'); return p.out;
 }
 module.exports = { map, lev, igrok, projti, show, R };
@@ -32,11 +32,11 @@ function naryad() {
     if (c !== '/') return; if (x > 6 && (y === 0 || y === H - 1 || x === W - 1)) { r[x] = 'W'; return; } if (!y || !x || y === H - 1 || x === W - 1 || x === 6 || (x < 7 && y < 3)) return;
     if (y === 1 || y === 17 || x === 26) return; const near = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => map[y + b][x + a] === 'A'); if (near) return; if (h(x, y) % 10 < (x > 7 ? 6 : 0)) r[x] = h(x, y) % 3 ? 'Y' : '*';
   }));
-  for (const [x, y, c] of [[15, 8, 'Y'], [13, 9, '*'], [17, 10, 'Y'], [20, 8, '*'], [10, 8, 'Y'], [15, 10, '*'], [1, 3, 'Y'], [5, 17, '*'], [1, 17, 'Y'], [1, 11, '*'], [5, 10, 'Y']]) if (m[y][x] === '.') m[y][x] = c;
-  for (const [x, y, c] of [[20, 10, 'o'], [11, 9, '$'], [16, 8, '$'], [5, 13, '$'], [1, 14, 'o'], [5, 3, '$'], [11, 14, 'o']]) if (m[y][x] === '.') m[y][x] = c;
+  for (const [x, y, c] of [[15, 8, 'Y'], [13, 9, '*'], [17, 10, 'Y'], [20, 8, '*'], [10, 8, 'Y'], [15, 10, '*'], [1, 3, 'Y'], [5, 17, '*'], [1, 17, 'Y'], [5, 10, 'Y']]) if (m[y][x] === '.') m[y][x] = c;
+  for (const [x, y, c] of [[20, 10, 'o'], [11, 9, '$'], [16, 8, '$'], [5, 13, '$'], [1, 16, 'o'], [5, 3, '$'], [11, 14, 'o']]) if (m[y][x] === '.') m[y][x] = c;
   return m.map((r) => r.join(''));
 }
 if (require.main === module) {
-  const l = { ...lev(naryad()), hint: 'Пустых ящиков на всю ленту не хватит. А кто ещё может лечь поперёк и остановить очередь?' }, plan = projti(l); l.solution = plan; const { id, name, chapter, section, look, hint, status, solution, ground, map: mm } = l, rec = { id, name, chapter, section, look, hint, status, solution, ground, map: mm }, w = Replay.run(rec, plan);
+  const l = { ...lev(naryad()), hint: 'Пустых ящиков на всю ленту не хватит. Но поперёк ленты может лечь кот, если его выпустить и поманить рыбой.' }, plan = projti(l); l.solution = plan; const { id, name, chapter, section, look, hint, status, solution, ground, map: mm } = l, rec = { id, name, chapter, section, look, hint, status, solution, ground, map: mm }, w = Replay.run(rec, plan);
   console.log(plan.length, JSON.stringify(w)); if (w.won && process.argv[2] === 'v-igru') { const F = require(R + 'tools/levels-file.js'), p = R + 'src/levels/levels.js', b = F.read(p); b.levels = b.levels.filter((x) => x.id !== id); b.levels.splice(b.levels.findIndex((x) => x.id === 'gla-20'), 0, rec); F.write(p, b.levels, b.chapters); console.log('в игре'); }
 }

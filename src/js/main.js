@@ -302,10 +302,16 @@
   }
 
   let tipsKey = '';
+  function beltBusy() {
+    if (renderer.isIdle(state)) return false;
+    const { history, ...rest } = state;
+    return Game.act(Object.assign(JSON.parse(JSON.stringify(rest)), { history: [] })).power === 'tri';
+  }
+
   function refreshTips() {
     const h = state.hero;
     const lit = Game.hasLitDynamite(state);
-    const key = [state.id, scoped, steering, scoping, state.objects.some((o) => o.awake === true), h.x, h.y, h.dir, state.moves, state.sticks, state.lost, state.left, finished, lit].join();
+    const key = [state.id, scoped, steering, renderer.isIdle(state), scoping, state.objects.some((o) => o.awake === true), h.x, h.y, h.dir, state.moves, state.sticks, state.lost, state.left, finished, lit].join();
     if (key === tipsKey) return;
     tipsKey = key;
     const off = state.lost || state.left || finished;
@@ -329,7 +335,7 @@
     $('tipGift').lastChild.textContent = spits ? 'выплюнуть' : bird && bird.awake ? 'усадить' : 'дудка';
     $('tipScope').hidden = off || !$('tipGift').hidden || !Game.hasScope(state);
     $('tipScope').lastChild.textContent = scoping ? 'убрать трубу' : 'труба';
-    $('tipUse').hidden = scoping || !wheel && !use.detonated && !use.remote && !use.lever;
+    $('tipUse').hidden = scoping || !wheel && !use.detonated && !use.remote && !use.lever || use.power === 'tri' && !renderer.isIdle(state);
     $('tipUse').lastChild.textContent = wheel ? (steering ? 'отпустить' : 'штурвал') : use.power ? (use.on ? 'включить' : 'выключить') : use.lever ? 'рычаг' : 'взорвать';
   }
 
@@ -1266,8 +1272,10 @@
         const action = queued || held[held.length - 1];
         queued = null;
         if (action) {
-          if (!renderer.isIdle(state)) finishConveyor();
-          act(action);
+          if (action !== 'use' || !beltBusy()) {
+            if (!renderer.isIdle(state)) finishConveyor();
+            act(action);
+          }
         }
       }
 
