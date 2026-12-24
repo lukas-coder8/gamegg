@@ -22,10 +22,11 @@ function pad(m, kind) {
   return { map: g.map((r) => r.join('')), split };
 }
 const outer = (g) => { const H = g.length, W = g[0].length, s = new Set(), q = []; g.forEach((r, y) => r.forEach((c, x) => { if ((y === 0 || x === 0 || y === H - 1 || x === W - 1) && '/Wf'.includes(c)) { s.add(x + ',' + y); q.push([x, y]); } })); for (const [x, y] of q) for (const d in V) { const a = x + V[d][0], b = y + V[d][1], k = a + ',' + b; if (!s.has(k) && (g[b] || [])[a] && '/W'.includes(g[b][a])) { s.add(k); q.push([a, b]); } } return s; };
+const lump = (m, x, y) => { const z = new Set([x + ',' + y]), q = [[x, y]]; for (const [a, b] of q) for (const d in V) { const i = a + V[d][0], j = b + V[d][1], k = i + ',' + j; if (!z.has(k) && (m[j] || '')[i] === '/') { z.add(k); q.push([i, j]); } } return q.length; };
 function dress(l, plan, seed, hide, nG = 3, nC = 4) {
   for (let t = 0; t < 400; t++) {
-    const r = rng(seed * 991 + t), g = l.map.map((q) => [...q]), out = outer(g), H = g.length, W = g[0].length;
-    g.forEach((q, y) => q.forEach((c, x) => { if (c !== '/') return; const open = Object.values(V).filter(([a, b]) => '.@'.includes((g[y + b] || [])[x + a] || '/')).length; if (!out.has(x + ',' + y) ? r() < 0.9 : open >= 2 && r() < 0.55) q[x] = r() < 0.62 ? 'Y' : '*'; }));
+    const r = rng(seed * 991 + t), g0 = l.map, g = l.map.map((q) => [...q]), out = outer(g), H = g.length, W = g[0].length;
+    g.forEach((q, y) => q.forEach((c, x) => { if (c !== '/') return; const open = Object.values(V).filter(([a, b]) => '.@'.includes((g[y + b] || [])[x + a] || '/')).length; if (!out.has(x + ',' + y) ? r() < (lump(g0, x, y) > 6 ? 0.22 : 0.9) : open >= 2 && r() < 0.55) q[x] = r() < 0.62 ? 'Y' : '*'; }));
     const base = { ...l, map: g.map((q) => q.join('')) }, s = start(base), cells = new Set(), first = s.hero.x + ',' + s.hero.y, objs = s.objects.filter((o) => ['crate', 'dynamite', 'barrel', 'plank'].includes(o.type)).map((o) => [o.x, o.y]);
     for (const c of plan) { for (const k of reach(s).keys()) cells.add(k); step(s, c); cells.add(s.hero.x + ',' + s.hero.y); }
     const top = g.map((q) => q.map(() => '.')); let G = nG; if (hide) { const o = objs.filter(([x, y]) => cells.has(x + ',' + y) && g[y][x] !== 'й'); if (o.length) { const [x, y] = o[Math.floor(r() * o.length)]; top[y][x] = 'o'; G--; } }
@@ -35,6 +36,7 @@ function dress(l, plan, seed, hide, nG = 3, nC = 4) {
   }
   return null;
 }
+module.exports = { dress, gold, reach, step, start };
 if (require.main === module) {
   const PICK = JSON.parse(process.env.PICK || '{}'), out = [];
   const one = (id, name, m, kind, hint, i, split) => { const p = split != null ? { map: m, split } : pad(m, kind), W = p.map[0].length; const l = { id, name, chapter: 'Порт', section: 'main', ...(kind === 'x' ? { fog: true } : {}), ...(hint ? { hint } : {}), status: 'verified', map: p.map }; l.ground = p.map.map((r) => [...r].map((c, x) => (x < p.split ? '.' : ',')).join('')); return l; };
