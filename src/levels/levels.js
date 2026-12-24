@@ -3521,7 +3521,7 @@ window.LEVELS = [
     section: "tutorial",
     sandbox: true,
     status: "verified",
-    solution: "RDDDRDRUUUULLLRUUURUr~80DDDDDRDDDRRRRRRRRRRRr~80ULUUUURRUURRDRDLLLLLULDDDDLDRRDRr~80LUUULLLLLLLLLLL!",
+    solution: "RDDDRDRUUUULLLRUUURUr~80DDDDDRDDDRRRRRRRRRRRRRRRLLLLULUUUUUUULLLLLLLLLLLDDDDDRDDDRRRRRRRRRRRr~80ULUUUURRUURRDRDLLLLLULDDDDLDRRDRr~80LUUULLLLLLLLLLL!",
     ground: [
       ".....................",
       ".....................",
@@ -3548,7 +3548,7 @@ window.LEVELS = [
       "/.......<<<...f..Y../",
       "/.T.....<<<...ffffff/",
       "/.......<<<....A..../",
-      "/Y.$....<<<....Y..$Y/",
+      "/Y.$....<<<.......$Y/",
       "//////////////и//////",
       "/////////////////////",
     ],
