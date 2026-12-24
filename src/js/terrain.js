@@ -54,7 +54,7 @@
   const PATH = '←→↑↓БИЛШЭПДЖЧГФЮщъыжзиЩЪЫйёшэюЯЦцпфґҐЇЬS.@dL|$oTEYA*cP^>v<#%_`RmbO0iFZQUVwenxgaystjlCp([)]&+';
   const LEVER_DIR = { '←': 'left', '→': 'right', '↑': 'up', '↓': 'down' };
   const ARROW_DIR = { '^': 'up', '>': 'right', v: 'down', '<': 'left' };
-  const GRASS = ',123456789ΔΣΛfGX';
+  const GRASS = ',123456789ΔΣΛΩΨfGX';
   const CUR_DIR = { I: 'up', J: 'right', M: 'down', N: 'left' };
 
   const PALETTES = [
@@ -2975,7 +2975,7 @@
   }
   function bigCage(g, p, part, open) {
     if (!p.vip) return ironRoom(g, p, part, open);
-    const V = p.vip, C = p.steel ? ['#5a6675', '#97a5b6', '#2c343f'] : V ? ['#8a3aa8', '#cc7ae8', '#4e1a68'] : ['#a86a34', '#d09a58', '#6e4218'], W0 = p.w * S, x0 = p.x * S + 2, x1 = x0 + W0 - 4, y1 = (p.y + p.h) * S - 2, y0 = p.y * S + 1 - (p.h === 1 ? 16 : 0), w = x1 - x0;
+    const V = p.vip, C = p.family ? ['#d8407c', '#ff9cc4', '#7c1840'] : p.steel ? ['#5a6675', '#97a5b6', '#2c343f'] : V ? ['#8a3aa8', '#cc7ae8', '#4e1a68'] : ['#a86a34', '#d09a58', '#6e4218'], W0 = p.w * S, x0 = p.x * S + 2, x1 = x0 + W0 - 4, y1 = (p.y + p.h) * S - 2, y0 = p.y * S + 1 - (p.h === 1 ? 16 : 0), w = x1 - x0;
     const beam = (y, h, sd) => {
       g.fillStyle = OUT; g.beginPath(); g.roundRect(x0 - 3, y - 1.5, w + 6, h + 3, 4); g.fill();
       const q = g.createLinearGradient(0, y, 0, y + h); q.addColorStop(0, C[1]); q.addColorStop(0.45, C[0]); q.addColorStop(1, C[2]);
@@ -2997,7 +2997,7 @@
     bars.push(x1 - 3);
     for (const x of bars) {
       if (open && x > Math.min(...p.core.map((c) => c[0] * S)) - 1 && x < Math.max(...p.core.map((c) => c[0] * S)) + S - 2) continue;
-      if (p.steel) {
+      if (p.steel && !p.family) {
         g.fillStyle = OUT; g.fillRect(x - 2.5, y0 + 8, 8, y1 - y0 - 14);
         const q = g.createLinearGradient(x - 1.5, 0, x + 4.5, 0); q.addColorStop(0, '#c4d0dc'); q.addColorStop(0.45, '#7d8a99'); q.addColorStop(1, '#3a434f');
         g.fillStyle = q; g.fillRect(x - 1.5, y0 + 8, 6, y1 - y0 - 14);
@@ -3008,7 +3008,12 @@
       g.fillStyle = V ? '#fff0a0' : '#eef2f6'; g.fillRect(x, y0 + 8, 1.2, y1 - y0 - 14);
     }
     const cx = V && p.gy === p.y && p.w > 2 ? x0 + 20 : (x0 + x1) / 2;
-    if (V) {
+    if (p.family) {
+      for (const [a, b, k] of [[-20, -3, 0.62], [20, -3, 0.62], [0, -6, 1]]) {
+        g.save(); g.translate(cx + a, y0 + b); g.scale(k, k); g.beginPath(); g.moveTo(0, 9); g.bezierCurveTo(-20, -4, -12, -17, 0, -7); g.bezierCurveTo(12, -17, 20, -4, 0, 9); g.closePath();
+        const q = g.createLinearGradient(0, -14, 0, 9); q.addColorStop(0, '#ff9a9a'); q.addColorStop(1, '#d81c3c'); g.fillStyle = q; g.fill(); g.strokeStyle = OUT; g.lineWidth = 2.4; g.lineJoin = 'round'; g.stroke(); blob(g, -5, -6, 2.6, 1.8, 'rgba(255,255,255,0.8)'); g.restore();
+      }
+    } else if (V) {
       g.beginPath(); g.moveTo(cx - 13, y0 + 1); g.lineTo(cx - 15, y0 - 11); g.lineTo(cx - 7, y0 - 5); g.lineTo(cx, y0 - 15); g.lineTo(cx + 7, y0 - 5); g.lineTo(cx + 15, y0 - 11); g.lineTo(cx + 13, y0 + 1); g.closePath();
       const q = g.createLinearGradient(0, y0 - 15, 0, y0); q.addColorStop(0, '#fff0a0'); q.addColorStop(0.5, '#ffc82a'); q.addColorStop(1, '#c8820c'); g.fillStyle = q; g.fill(); g.strokeStyle = OUT; g.lineWidth = 2; g.lineJoin = 'round'; g.stroke();
       for (const [a, b, c] of [[-15, -12, '#ffd84a'], [0, -16, '#ff5a5a'], [15, -12, '#ffd84a']]) { blob(g, cx + a, y0 + b, 3.2, 3.2, OUT); blob(g, cx + a, y0 + b, 2, 2, c); }

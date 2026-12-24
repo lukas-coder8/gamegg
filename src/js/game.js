@@ -189,7 +189,7 @@
   const DETONATE_DELAY = 0.45; // секунд от нажатия до взрыва (по проводам бежит искра)
   const CHAIN_TIME = 0.25; // через сколько взрывается динамит, задетый соседним взрывом
 
-  const VIP_CHARS = { 'Δ': 9, 'Σ': 10, 'Λ': 11 };
+  const VIP_CHARS = { 'Δ': 9, 'Σ': 10, 'Λ': 11, 'Ω': 12, 'Ψ': 13 };
   const friendIndex = (ch) => (ch >= '1' && ch <= '9' ? Number(ch) - 1 : ch in VIP_CHARS ? VIP_CHARS[ch] : -1);
   const isFriend = (ch) => friendIndex(ch) >= 0;
   const isVip = (ch) => friendIndex(ch) >= 6;
@@ -199,7 +199,7 @@
     return /[#%]/.test(all) && !/[^ .#%cd@T1-9]/.test(all);
   };
 
-  const GROUND_LEGACY = ',123456789ΔΣΛfGX';
+  const GROUND_LEGACY = ',123456789ΔΣΛΩΨfGX';
   const GROUNDS = '.,:=-z+';
   function splitTop(map, top) {
     const t = map.map((r, y) => Array.from(String(r), (c, x) => {
@@ -210,7 +210,7 @@
     }).join(''));
     return { map: map.map((r) => String(r).replace(/[$oГФЮ]/g, '.').replace(/[{}]/g, 'u')), top: t };
   }
-  const COVER_CHARS = 'ЇпфэшЙёЯюЦцЖИЛШЭПcdLbm&|qAT123456789ΔΣΛ#%H/Y*OwesyrDFZ0';
+  const COVER_CHARS = 'ЇпфэшЙёЯюЦцЖИЛШЭПcdLbm&|qAT123456789ΔΣΛΩΨ#%H/Y*OwesyrDFZ0';
   const COVER_TILES = new Set(Array.from(COVER_CHARS, (c) => TILE_BY_CHAR[c]).filter(Boolean));
   const coversItem = (tile) => COVER_TILES.has(tile);
   function joinTop(map, top) {
@@ -415,7 +415,7 @@
       if (all(x0 - 1, x0 - 1, y0, y1, true)) x0--;
       if (all(x1 + 1, x1 + 1, y0, y1, true)) x1++;
       if (y0 === y1 && all(x0, x1, y0 - 1, y0 - 1, true)) y0--;
-      pens.push({ key, x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1, gx, gy, cells: own, core, vip, steel: !!steel[key] });
+      pens.push({ key, x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1, gx, gy, cells: own, core, vip, family: objects.some((q) => q.kind === 'pen' && q.friend >= 12 && q.gates[0] === key), steel: !!steel[key] });
     }
 
     const lamps = [];

@@ -48,6 +48,8 @@
   const BOSUN = { name: 'Боцман Свистун', fur: '#f4f2ea', dark: '#7c8490', stripe: '#2f5fae', tuft: 'curl', coat: 'shaggy', extra: 'bosun' };
   const LIANA = { name: 'Бабуля Лиана', fur: '#b6cf3c', dark: '#5c7414', tuft: 'twin', coat: 'shaggy', extra: 'liana' };
   const HEROES = { 6: DED, 7: ISKRA, 8: ROZA, 9: MIG, 10: BOSUN, 11: LIANA };
+  Object.defineProperty(HEROES, 12, { get: () => ({ ...FRIENDS[1], name: 'Жена Фитиля', tuft: 'curl', extra: 'bow' }) });
+  Object.defineProperty(HEROES, 13, { get: () => { const w = HERO.fur === '#e6ecf2'; return { ...HERO, name: 'Сын Фитиля', fur: mix(HERO.fur, w ? '#8ab4e8' : '#ffffff', 0.38), dark: mix(HERO.dark, HERO.fur, 0.4), tuft: 'twin', iris: null }; } });
   const friendOf = (i) => HEROES[i] || FRIENDS[i % FRIENDS.length];
   const FRIENDS0 = FRIENDS.map((f) => ({ ...f }));
 
@@ -491,7 +493,12 @@
   function drawExtra(g, kind, cy, small, part) {
     const gave = kind === 'bosunGave'; if (gave) kind = 'bosun';
     const w = small ? 4 : 3, E = (x, y, a, b = a, q = 0) => { g.beginPath(); g.ellipse(x, y, a, b, q, 0, TAU); };
-    if (kind === 'bosun' && part === 'top') {
+    if (kind === 'bow') {
+      if (part !== 'top') return;
+      g.save(); g.translate(22, cy - 34); g.rotate(0.25);
+      for (const k of [-1, 1]) { g.beginPath(); g.moveTo(0, 0); g.lineTo(k * 21, -12); g.lineTo(k * 19, 12); g.closePath(); paint(g, '#ffd23a', w); }
+      E(0, 0, 6); paint(g, '#f0a020', w); g.restore();
+    } else if (kind === 'bosun' && part === 'top') {
       const T = cy - 21;
       for (const [a, b] of [[0.5, 24], [1.05, 21]]) { g.save(); g.translate(33, T); g.rotate(a); g.beginPath(); g.moveTo(0, -5); g.quadraticCurveTo(b * 0.6, -10, b, -3); g.lineTo(b - 3, 8); g.quadraticCurveTo(b * 0.5, 3, 0, 5); g.closePath(); paint(g, '#c8281c', w); g.restore(); }
       g.beginPath(); g.moveTo(-36, T + 4); g.bezierCurveTo(-38, T - 34, 38, T - 34, 36, T + 4); g.quadraticCurveTo(0, T - 8, -36, T + 4); g.closePath(); paint(g, '#e83a2c', w);
