@@ -96,10 +96,16 @@
 
   const settings = new Settings({
     show: showScreen,
+    overlay: showOverlay,
+    hide: hideOverlay,
     back: () => showScreen('menu'),
     changed: () => {
       refreshKeys();
       $('btnSound').textContent = soundLabel();
+    },
+    brought: () => {
+      menu.cache.length = 0;
+      levelSelect.seen = false;
     },
   });
 

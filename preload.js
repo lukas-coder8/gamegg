@@ -12,6 +12,8 @@ contextBridge.exposeInMainWorld('GameApp', {
     save: (text) => ipcRenderer.send('saves:save', text),
     saveNow: (text) => ipcRenderer.sendSync('saves:save', text),
     keep: (name, text) => ipcRenderer.send('saves:keep', name, text),
+    carry: (name, text) => ipcRenderer.invoke('saves:carry', name, text),
+    bring: () => ipcRenderer.invoke('saves:bring'),
   },
   // → { mode, updated?, offline?, needApp?, chapters?, levels? }
   boot: () => ipcRenderer.invoke('app:boot'),

@@ -1,6 +1,6 @@
 // Главный процесс Electron: создаёт окно игры, выбирает режим (игрок или разработчик),
 // обновляет уровни с GitHub при запуске, а в режиме разработчика читает и пишет уровни и отправляет их на GitHub.
-const { app, BrowserWindow, Menu, ipcMain, net, screen } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, net, screen, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
@@ -514,6 +514,32 @@ ipcMain.on('saves:save', (e, text) => {
     const days = fs.readdirSync(savesDir()).filter((f) => /^den-.*\.json$/.test(f)).sort();
     for (const f of days.slice(0, -SAVES_KEPT)) fs.unlinkSync(path.join(savesDir(), f));
   } catch (e) {}
+});
+ipcMain.handle('saves:carry', (_e, name, text) => {
+  if (typeof text !== 'string' || text.length > 5e6) return null;
+  const safe = String(name).replace(/[^\p{L}\p{N} _-]/gu, '').trim().slice(0, 20) || 'Игрок';
+  const title = `Лохматый подрыв - ${safe}.podryv`;
+  try {
+    fs.writeFileSync(path.join(app.getPath('desktop'), title), text);
+    return title;
+  } catch (e) {
+    return null;
+  }
+});
+ipcMain.handle('saves:bring', async (e) => {
+  const r = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender), {
+    title: 'Где файл с игрой?',
+    buttonLabel: 'Открыть',
+    defaultPath: app.getPath('desktop'),
+    filters: [{ name: 'Лохматый подрыв', extensions: ['podryv'] }, { name: 'Все файлы', extensions: ['*'] }],
+    properties: ['openFile'],
+  });
+  if (r.canceled || !r.filePaths[0]) return null;
+  try {
+    return fs.statSync(r.filePaths[0]).size > 5e6 ? '' : fs.readFileSync(r.filePaths[0], 'utf8');
+  } catch (err) {
+    return '';
+  }
 });
 ipcMain.on('saves:keep', (_e, name, text) => {
   if (typeof text !== 'string' || text.length > 5e6) return;

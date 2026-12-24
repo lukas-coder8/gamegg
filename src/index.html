@@ -22,7 +22,7 @@
     <section id="playersScreen" class="screen wood" hidden>
       <h1>Кто играет?</h1>
       <div id="playersList"></div>
-      <div class="footRow"><button id="playersBack" class="plankBtn">← В меню</button><button id="btnTrash" class="plankBtn" hidden>Вернуть игрока</button></div>
+      <div class="footRow"><button id="playersBack" class="plankBtn">← В меню</button><button id="btnBring" class="plankBtn">Открыть файл с другого компьютера</button><button id="btnTrash" class="plankBtn" hidden>Вернуть игрока</button></div>
     </section>
 
     <section id="heroScreen" class="screen wood" hidden>
@@ -258,7 +258,7 @@
 
     <section id="settingsScreen" class="screen wood" hidden>
       <h1>Настройки</h1>
-      <div id="setTabs"><button class="plankBtn" data-tab="sound">Звук</button><button class="plankBtn" data-tab="keys">Клавиши</button><button class="plankBtn" data-tab="help">Помощь</button><button class="plankBtn" data-tab="update" hidden>Обновление</button></div>
+      <div id="setTabs"><button class="plankBtn" data-tab="sound">Звук</button><button class="plankBtn" data-tab="keys">Клавиши</button><button class="plankBtn" data-tab="help">Помощь</button><button class="plankBtn" data-tab="carry">Перенос</button><button class="plankBtn" data-tab="update" hidden>Обновление</button></div>
       <div class="setPage" data-page="sound">
         <div id="volRow">
           <button id="volDown" class="plankBtn" type="button">−</button>
@@ -271,6 +271,14 @@
       <div class="setPage" data-page="keys" hidden>
         <div id="setKeys"></div>
         <button id="keysReset" class="plankBtn">Вернуть как было</button>
+      </div>
+      <div class="setPage" data-page="carry" hidden>
+        <div id="carrySafe"><b>✓</b> Игра всегда сохраняется сама</div>
+        <div id="carryWhy">А здесь можно забрать её на другой компьютер</div>
+        <canvas id="carryArt" width="1440" height="330"></canvas>
+        <div id="carryRow"><button id="carryOut" class="plankBtn">Положить файл<br>на рабочий стол</button><button id="carryIn" class="plankBtn">Открыть файл<br>с другого компьютера</button></div>
+        <div id="carrySay"></div>
+        <input id="carryFile" type="file" hidden>
       </div>
       <div class="setPage" data-page="update" hidden><div id="updText"></div><button id="updBtn" class="plankBtn">Проверить ещё раз</button></div>
       <div class="setPage" data-page="help" hidden><div id="setHelp"></div></div>

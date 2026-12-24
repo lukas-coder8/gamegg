@@ -104,6 +104,7 @@ class Players {
       while (nm.scrollWidth > 204 && size > 14) nm.style.fontSize = --size + 'px';
     });
     this.$('playersBack').hidden = start || !Progress.slot();
+    this.$('btnBring').hidden = Progress.slots().every(Boolean);
     this.$('btnTrash').hidden = !Progress.trash().length;
   }
 

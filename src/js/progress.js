@@ -142,6 +142,50 @@
     return i;
   }
 
+  const CARRY = 'lohmaty-podryv';
+  function pack() {
+    const s = active();
+    if (!s) return null;
+    save();
+    return JSON.stringify({ game: CARRY, v: 1, player: s });
+  }
+
+  const byKey = (a, b, pick) => {
+    const out = { ...(a || {}) };
+    for (const [k, v] of Object.entries(b || {})) out[k] = k in out ? pick(out[k], v) : v;
+    return out;
+  };
+  const more = (x, y) => (typeof x === 'number' && typeof y === 'number' ? Math.max(x, y) : x && typeof x === 'object' && y && typeof y === 'object' && !Array.isArray(x) ? byKey(x, y, more) : x || y);
+  const less = (x, y) => (typeof x === 'number' && typeof y === 'number' ? Math.min(x, y) : x || y);
+
+  function join(mine, their) {
+    const fresher = (their.last || 0) > (mine.last || 0) ? their : mine;
+    const p = byKey(mine.progress, their.progress, more), cnt = byKey(mine.cnt, their.cnt, more);
+    p.best = byKey(mine.progress.best, their.progress.best, less);
+    p.at = fresher.progress.at;
+    for (const k of ['clean', 'day', 'fails', 'act']) if (fresher.cnt[k] !== undefined) cnt[k] = fresher.cnt[k];
+    return { ...mine, name: fresher.name, look: fresher.look, keys: fresher.keys, last: Math.max(mine.last || 0, their.last || 0), progress: p, ach: byKey(mine.ach, their.ach, less), cnt };
+  }
+
+  function unpack(text) {
+    let s = null;
+    try {
+      const d = JSON.parse(text);
+      if (d.game === CARRY && d.player && typeof d.player.name === 'string' && d.player.progress && typeof d.player.progress === 'object') s = d.player;
+    } catch (e) {}
+    if (!s) return { error: 'file' };
+    s = { ...s, name: s.name.slice(0, 10), progress: { ...fresh(), ...s.progress }, ach: s.ach || {}, cnt: s.cnt || {}, look: { ...Sprites.LOOK, ...s.look } };
+    let i = store.slots.findIndex((q) => q && s.made && q.made === s.made);
+    const joined = i >= 0;
+    if (!joined) i = store.slots.findIndex((q) => !q);
+    if (i < 0) return { error: 'full' };
+    if (joined && files) files.keep(store.slots[i].name, JSON.stringify(store.slots[i]));
+    store.slots[i] = joined ? join(store.slots[i], s) : s;
+    choose(i);
+    toDisk();
+    return { name: store.slots[i].name, joined };
+  }
+
   function peek(i, fn) {
     const was = data;
     data = store.slots[i].progress;
@@ -452,6 +496,8 @@
     edit,
     removeSlot,
     restoreSlot,
+    pack,
+    unpack,
     summary,
     golds,
     setKeys,
