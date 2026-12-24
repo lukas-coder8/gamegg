@@ -1,0 +1,12 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><title>Шерсть отрастает</title>
+<body style="margin:0;background:#dfeaf0"><canvas id="c" width="2100" height="1500" style="width:1050px"></canvas>
+<script src="../src/js/fps.js"></script><script src="../src/js/keys.js"></script><script src="../src/js/game.js"></script><script src="../src/js/sprites.js"></script>
+<script>
+const g = document.getElementById('c').getContext('2d'); g.scale(2, 2);
+const T = (t, x, y, s, a = 'center') => { g.font = `bold ${s}px "Arial Black", Arial, sans-serif`; g.textAlign = a; g.fillStyle = '#3a2414'; g.fillText(t, x, y); };
+const draw = (k, x, y, z, look, c = Sprites.HERO, quiet = true) => { const h = c !== Sprites.HERO, n = c.name; if (h) c = { ...c, name: Sprites.HERO.name }; Sprites.asleep = k / 20; g.save(); g.translate(x, y); g.scale(z, z); Sprites.drawFurball(g, 0, 0, c, { look, quiet }); g.restore(); Sprites.asleep = null; };
+g.textBaseline = 'alphabetic'; draw(0, 95, 118, 2.4, undefined, undefined, false); T('совсем лысый', 95, 142, 14);
+T('в игре, в настоящую величину', 640, 34, 13); for (let k = 0; k <= 20; k++) { draw(k, 250 + k * 38, 92, 0.86); T(k, 250 + k * 38, 110, 9); }
+for (let k = 1; k <= 20; k++) { const r = Math.floor((k - 1) / 5), c = (k - 1) % 5, x = 300 + c * 160, y = 278 + r * 148; if (!c) { g.fillStyle = r % 2 ? '#d2e2ea' : '#e8f1f5'; g.fillRect(0, y - 116, 1050, 148); T((r + 1) * 25 + '%', 105, y - 48, 26); T(['ирокез', 'шапка волос', 'грива', 'весь лохматый'][r], 105, y - 20, 15); }
+  if (k % 5 === 0) { g.fillStyle = '#ffe28a'; g.beginPath(); g.roundRect(x - 74, y - 110, 148, 136, 12); g.fill(); } draw(k, x, y - 4, 2.3); T(k, x, y + 19, 14); }
+</script></body></html>

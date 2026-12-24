@@ -424,34 +424,37 @@
     const r = seeded(seed), kind = c.coat || 'shaggy', hi = mix(c.fur, '#ffffff', 0.3), mid = c.fur, lo = mix(c.fur, c.dark, 0.6), LK = o.len || 1, small = !!o.small, w1 = small ? 1.9 : 1.5;
     const tone = (a, k) => { const t = -Math.sin(a) * 0.5 - Math.cos(a) * 0.35 + (r() - 0.5) * 0.35; return t > 0.42 ? hi : t < -0.18 ? lo : mix(mid, c.dark, k * 0.12); };
     const ball = (x, y, q) => { g.beginPath(); g.arc(x, y, q, 0, TAU); };
+    const pick = o.pick || (() => true);
     if (kind === 'fluffy') {
       const N = 16, at = (i) => { const a = i / N * TAU; return [Math.cos(a) * R * 0.96, cy + Math.sin(a) * R * 0.92, a]; };
-      for (let i = 0; i < N; i++) { const [x, y] = at(i); ball(x, y, 11.5 + r() * 3); paint(g, null, 6); }
-      for (let i = 0; i < N; i++) { const [x, y, a] = at(i); ball(x, y, 12.5); paint(g, tone(a, 0), 0); }
-      ball(0, cy, R * 0.98); paint(g, mid, 0);
-      for (let i = 0; i < (small ? 13 : 22); i++) { const a = r() * TAU, q = R * (0.35 + r() * 0.55), x = Math.cos(a) * q, y = cy + Math.sin(a) * q; g.beginPath(); g.arc(x, y, 7, 0.4, 3.4); g.strokeStyle = c.dark; g.lineWidth = small ? 2.6 : 1.8; g.stroke(); }
+      const on = Array.from({ length: N }, (_, i) => { const [x, y] = at(i); return pick(x, y - cy, 0); }), core = pick(0, 0, 2);
+      for (let i = 0; i < N; i++) { const [x, y] = at(i), q = 11.5 + r() * 3; if (!on[i]) continue; ball(x, y, q); paint(g, null, 6); }
+      for (let i = 0; i < N; i++) { const [x, y, a] = at(i), t = tone(a, 0); if (!on[i]) continue; ball(x, y, 12.5); paint(g, t, 0); }
+      if (core) { ball(0, cy, R * 0.98); paint(g, mid, 0); }
+      for (let i = 0; i < (small ? 13 : 22); i++) { const a = r() * TAU, q = R * (0.35 + r() * 0.55), x = Math.cos(a) * q, y = cy + Math.sin(a) * q; if (!pick(x, y - cy, 1)) continue; g.beginPath(); g.arc(x, y, 7, 0.4, 3.4); g.strokeStyle = c.dark; g.lineWidth = small ? 2.6 : 1.8; g.stroke(); }
       return;
     }
     const spiky = kind === 'spiky';
     const rows = small ? (spiky ? [[20, 0.88, 26, 7.5], [13, 0.5, 21, 8]] : [[17, 0.84, 27, 11.5], [11, 0.48, 25, 12]])
       : spiky ? [[26, 0.92, 26, 6.5], [20, 0.62, 20, 6], [13, 0.34, 16, 5]] : [[24, 0.86, 27, 9], [19, 0.6, 25, 9], [12, 0.32, 22, 8]];
-    g.beginPath(); g.ellipse(0, cy, R * 0.95, R * 0.9, 0, 0, TAU); paint(g, lo, 3);
+    if (pick(0, 0, 9)) { g.beginPath(); g.ellipse(0, cy, R * 0.95, R * 0.9, 0, 0, TAU); paint(g, lo, 3); }
     rows.forEach(([n, q, len, wid], k) => {
       for (let j = 0; j < n; j++) {
         const i = j % 2 ? (j + 1) / 2 : n - j / 2, a = Math.PI / 2 + (i / n) * TAU + (r() - 0.5) * 0.12, x = Math.cos(a) * R * q, y = cy + Math.sin(a) * R * q * 0.95;
         const side = Math.cos(a), fall = spiky ? 0 : side * 0.42 * (Math.sin(a) < 0.2 ? 1 : 0.3);
         const col = tone(a, k);
-        lock(g, x, y, a + Math.PI / 2 + fall, len * LK * (0.85 + r() * 0.4), wid * (0.85 + r() * 0.3), spiky ? 0 : (side >= 0 ? 1 : -1) * (5 + r() * 6), c.stripe && Math.floor((y - cy + 60) / 11) % 2 ? c.stripe : col, k ? w1 : 3);
+        const L = [len * LK * (0.85 + r() * 0.4), wid * (0.85 + r() * 0.3), spiky ? 0 : (side >= 0 ? 1 : -1) * (5 + r() * 6)];
+        if (pick(x, y - cy, k)) lock(g, x, y, a + Math.PI / 2 + fall, ...L, c.stripe && Math.floor((y - cy + 60) / 11) % 2 ? c.stripe : col, k ? w1 : 3);
       }
     });
-    if (o.back) for (const [q, w, a] of [[-12, 2, 2.7], [12, 2, 3.6], [0, -4, 3.1], [-8, -14, 2.8], [8, -14, 3.5]]) lock(g, q, cy + w, a, 24, 9, q < 0 ? 6 : -6, mix(c.fur, c.dark, 0.18), w1);
+    if (o.back && pick(0, 0, 8)) for (const [q, w, a] of [[-12, 2, 2.7], [12, 2, 3.6], [0, -4, 3.1], [-8, -14, 2.8], [8, -14, 3.5]]) lock(g, q, cy + w, a, 24, 9, q < 0 ? 6 : -6, mix(c.fur, c.dark, 0.18), w1);
   }
-  function drawCrown(g, c, y, tilt = 0, kind = c.tuft, k = 1) {
+  function drawCrown(g, c, y, tilt = 0, kind = c.tuft, k = 1, show = 5) {
     const hi = mix(c.fur, '#ffffff', 0.25), L = c.coat === 'fluffy' ? 0.78 : 1;
     const T = kind === 'twin' ? [[-1.05, 26, -17], [-0.6, 30, -14], [1.05, 26, 17], [0.6, 30, 14]]
       : kind === 'curl' ? [[-0.35, 22, -4], [0.75, 30, 4], [0.42, 35, 2], [0.05, 31, -1]]
         : [[-0.62, 27, -9], [0.62, 26, 9], [-0.3, 34, -4], [0.34, 34, 5], [0, 40, 0]];
-    T.forEach(([a, l, x], i) => lock(g, x, y + Math.abs(x) * 0.16, a * 0.9 + tilt, l * L * k, 7.5, kind === 'curl' ? 13 : a < 0 ? -7 : 8, i % 2 ? c.fur : hi, 2.8));
+    T.forEach(([a, l, x], i) => (T.length - i) * 5 / T.length <= show + 0.01 && lock(g, x, y + Math.abs(x) * 0.16, a * 0.9 + tilt, l * L * k, 7.5, kind === 'curl' ? 13 : a < 0 ? -7 : 8, i % 2 ? c.fur : hi, 2.8));
   }
 
   const BULBS = ['#ff5a4a', '#ffe24a', '#5ad85a', '#5ab4ff', '#ff8ad0'];
@@ -465,6 +468,21 @@
       g.beginPath(); g.ellipse(x, y + 8, 5 * k, 6.4 * k, 0, 0, TAU); paint(g, col, 2.4);
       g.beginPath(); g.arc(x - 1.6 * k, y + 6, 1.7 * k, 0, TAU); paint(g, 'rgba(255,255,255,0.9)', 0);
     });
+  }
+  const GROW = 20;
+  function drawGrow(g, c, cy, R, level, o = {}) {
+    const all = [], scratch = makeCanvas(1, 1).getContext('2d'), h = (x, y) => Math.abs(Math.sin(x * 12.9 + y * 78.2) * 43758.5) % 1;
+    drawCoat(scratch, c, cy, R, 41, { ...o, pick: (x, y, k) => { all.push([x, y, k]); return false; } });
+    const at = new Array(all.length), part = [[], [], []];
+    all.forEach(([x, y, k], i) => { if (k > 7 || (k === 2 && !x && !y)) { at[i] = k === 9 ? GROW : k === 8 ? 18 : 16; return; } part[y < -R * 0.36 ? 0 : k === 0 && y < R * 0.42 ? 1 : 2].push(i); });
+    const rank = [(i) => Math.abs(all[i][0]) + h(all[i][0], 1) * 4, (i) => all[i][1] + h(all[i][0], 2) * 5, (i) => (all[i][2] ? 30 : 0) - Math.abs(all[i][0])];
+    part.forEach((p, n) => p.sort((a, b) => rank[n](a) - rank[n](b)).forEach((i, j) => { at[i] = n < 2 ? 6 + n * 5 + Math.floor(j * 5 / p.length) : 0; }));
+    [[0, 16, 3], [1, 17, 4]].forEach(([inner, from, len]) => part[2].filter((i) => !!all[i][2] === !!inner).forEach((i, j, p) => { at[i] = from + Math.floor(j * len / p.length); }));
+    if (level < GROW) drawBald(g, c, cy, 0);
+    let n = 0;
+    drawCoat(g, c, cy, R, 41, { ...o, pick: () => at[n++] <= level });
+    if (level > 0) drawCrown(g, c, cy - 33, 0, c.tuft, 0.8, Math.min(5, level));
+    if (level > 5 && level < GROW && !o.back) { g.save(); g.beginPath(); g.ellipse(0, cy + 2, 26, 24, 0, 0, TAU); g.clip(); drawBald(g, c, cy, 0); g.globalAlpha = Math.max(0, level - 15) / 5; g.fillStyle = mix(c.fur, '#ffffff', 0.12); g.fillRect(-40, cy - 40, 80, 80); g.restore(); }
   }
   function drawBald(g, c, cy, grow = 0, stubble = false) {
     const q = g.createRadialGradient(-12, cy - 16, 6, 0, cy, 56); q.addColorStop(0, mix(c.fur, '#ffffff', 0.7)); q.addColorStop(0.6, mix(c.fur, '#ffffff', 0.42)); q.addColorStop(1, mix(c.fur, '#ffffff', 0.1));
@@ -542,18 +560,19 @@
   }
 
   const coats = new Map();
-  function coatImage(g, c, back, crown) {
+  function coatImage(g, c, back, crown, level = null) {
     const m = g.getTransform(), s = Math.min(6, Math.ceil(Math.hypot(m.a, m.b) * 4) / 4 || 1);
-    const key = [c.fur, c.dark, c.stripe, c.coat, back, crown && c.tuft, s].join();
+    const key = [c.fur, c.dark, c.stripe, c.coat, back, crown && c.tuft, s, level].join();
     let e = coats.get(key);
     if (!e) {
       if (coats.size > 160) coats.clear();
       e = makeCanvas(Math.ceil(56 * s), Math.ceil(60 * s));
       const q = e.getContext('2d'), k = 14 / 38;
       q.scale(s, s); q.translate(28, 34); q.scale(k, k);
-      drawCoat(q, c, 0, 38, 41, { small: s < 2.2, back, len: 0.76 });
-      if (crown) drawCrown(q, c, -33, 0, c.tuft, 0.8);
-      if (!back) { q.beginPath(); q.ellipse(0, 2, 26, 24, 0, 0, TAU); q.fillStyle = mix(c.fur, '#ffffff', 0.12); q.fill(); }
+      if (level != null) drawGrow(q, c, 0, 38, level, { small: s < 2.2, back, len: 0.76 });
+      else drawCoat(q, c, 0, 38, 41, { small: s < 2.2, back, len: 0.76 });
+      if (crown && level == null) drawCrown(q, c, -33, 0, c.tuft, 0.8);
+      if (!back && (level == null || level >= GROW)) { q.beginPath(); q.ellipse(0, 2, 26, 24, 0, 0, TAU); q.fillStyle = mix(c.fur, '#ffffff', 0.12); q.fill(); }
       coats.set(key, e);
     }
     return e;
@@ -646,7 +665,8 @@
       g.stroke();
     }
 
-    if (opts.bald != null) { g.save(); g.translate(0, by); g.scale(14 / 38, 14 / 38); drawBald(g, c, 0, opts.bald); g.restore(); }
+    if (dream) g.drawImage(coatImage(g, c, back, true, Math.round(Sprites.asleep * GROW)), -28, by - 34, 56, 60);
+    else if (opts.bald != null) { g.save(); g.translate(0, by); g.scale(14 / 38, 14 / 38); drawBald(g, c, 0, opts.bald); g.restore(); }
     else g.drawImage(coatImage(g, c, back, !helmet), -28, by - 34, 56, 60);
     g.lineWidth = 1;
     g.strokeStyle = OUTLINE;
@@ -657,7 +677,7 @@
     if (c.extra) for (const part of back ? ['top'] : ['face', 'top']) { g.save(); g.translate(part === 'face' ? look.x * 3 : 0, by); g.scale(14 / 38, 14 / 38); drawExtra(g, c.extra, 0, true, part); g.restore(); }
     if (c.skipper) { g.save(); g.translate(0, by); g.scale(14 / 38, 14 / 38); drawSkipper(g, 0, true); g.restore(); }
     if (helmet) drawHelmet(g, by - R + 3);
-    if (dream) drawZzz(g, 14, by - 14);
+    if (dream && !opts.quiet) drawZzz(g, 14, by - 14);
 
     g.restore();
   }
