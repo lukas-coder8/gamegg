@@ -201,6 +201,14 @@ window.Biomy = (() => {
     const px = x * S, py = y * S;
     g.save(); g.beginPath(); g.rect(px, py, S, S); g.clip(); FLOOR.water(g, x, y); g.restore();
     const soft = (a, b) => dry(a, b) && 'sand jungle'.includes(kindOf(a, b));
+    const around = [[x, y - 1], [x, y + 1], [x - 1, y], [x + 1, y]];
+    if (around.every(([a, b]) => dry(a, b)) && around.some(([a, b]) => soft(a, b))) {
+      const sand = around.some(([a, b]) => kindOf(a, b) === 'sand');
+      R(g, px, py, S, 5, sand ? '#b98f55' : '#5a4028'); R(g, px, py + 5, S, 1.4, K); R(g, px, py + 6.4, S, 3, 'rgba(8,30,60,0.3)');
+      for (const [bx, by, w, h] of [[px, py + S - 3, S, 3], [px, py, 3, S], [px + S - 3, py, 3, S]]) R(g, bx, by, w, h, sand ? '#d3ab6c' : '#7a5836');
+      R(g, px + 3, py + S - 4.2, S - 6, 1.2, K); R(g, px + 3, py + 5, 1.2, S - 9, K); R(g, px + S - 4.2, py + 5, 1.2, S - 9, K);
+      return;
+    }
     const foam = (x0, y0, dx, dy, c0) => { for (const [o, q, c] of [[0, 9, c0], [7, 4, '#fffdf4'], [12, 2, 'rgba(255,255,255,0.6)']]) { g.beginPath(); for (let i = 0; i <= 12; i++) { const v = Math.sin((x * 12 + y * 12 + i) * 1.05 + o) * 1.6 + o; g.lineTo(x0 + (dy ? i * 3 : v * dx), y0 + (dx ? i * 3 : v * dy)); } g.lineWidth = q; g.strokeStyle = c; g.stroke(); } };
     g.save(); g.beginPath(); g.rect(px, py, S, S); g.clip();
     for (const [a, b, x0, y0, dx, dy] of [[x, y - 1, px, py, 0, 1], [x, y + 1, px, py + S, 0, -1], [x - 1, y, px, py, 1, 0], [x + 1, y, px + S, py, -1, 0]]) if (soft(a, b)) foam(x0, y0, dx, dy, kindOf(a, b) === 'sand' ? '#efd394' : '#8a6a42');

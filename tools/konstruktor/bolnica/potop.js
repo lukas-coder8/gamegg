@@ -59,4 +59,4 @@ const top=[
 '...........................',
 ];
 if(require.main===module){const l=lvl(map,{top,hint:'Кот у решётки никуда не уйдёт, пока вокруг вода. А когда вода уйдёт, где он ляжет?'});const o=full(l,HUB,false);l.solution=o.out;l.status='verified';const r=Replay.run(l,o.out);console.log(r.won,r.freed,r.total,o.out.length,'монет',o.s.coins,'кристаллов',o.s.gems);if(!r.won)process.exit(1);
-if(process.argv[2]==='v-igru'){const F=require(P+'tools/levels-file.js'),f=P+'src/levels/levels.js',A=F.read(f);const i=A.levels.findIndex(q=>q.id===l.id);if(i>=0)A.levels[i]=l;else A.levels.splice(A.levels.findIndex(q=>q.id==='gla-20'),0,l);F.write(f,A.levels,A.chapters)}}
+if(process.argv[2]==='v-igru'){const F=require(P+'tools/levels-file.js'),f=P+'src/levels/levels.js',A=F.read(f);const i=A.levels.findIndex(q=>q.id===l.id);if(i>=0)A.levels[i]=l;else A.levels.splice(A.levels.findIndex(q=>q.id==='gla-14'),0,l);F.write(f,A.levels,A.chapters)}}
