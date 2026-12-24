@@ -1,0 +1,43 @@
+const fs = require('fs'), { solve, lev } = require('./karty.js'), D = { U: 'up', D: 'down', L: 'left', R: 'right' };
+const rng = (a) => () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const Z = {
+ t6: { put: '@1 T2 ё1 d1 d1 A2', need: 'эё', cap: 300000, k: [8, 30], w: 0.06, m: ['1111/ffffff//', '1111WfЧэ.щf//', '1111/ffffff//', '11йWЙ2й222///', '1111W22222ЩA/', '1111W22222///', '1111W22222///'], look: 4 },
+ f1: { put: '@1 ю1 d1', need: 'ю', kot: 2, k: [6, 18], w: 0.12, m: ['11111//////', '11111//////', '11111//////', '111111...ЯA', '11111/.////', '11111/.////', '11111//////', '//T////////'] },
+ f2: { put: 'ё1 d1 d1', need: 'эё', k: [6, 26], w: 0.07, m: ['1@11/fffff///', '1111WfЧ.эf///', '1111/fffff///', '11йWЙ2й22.A//', '1111W2222////', '1111W2222.A//', '1111W2222////', '////W2222T///'], look: 2 },
+ f3: { put: 'ш1 T1 b2 d2 c2 c2', need: 'bc', ban: '<', k: [6, 18], w: 0.2, tilt: 4, m: ['///222222222///', '@11222222222///', '111/22222222fff', '1112222222222GΣf'.slice(0, 12) + 'GΣf', '111/22222222fff', '111222222222///', '111/22222222///', '///222222222///'] },
+ t5: { put: '@1 T2 ё1 ю1 d1 d1 A2', need: 'эёю', cap: 900000, k: [8, 34], kot: 1, w: 0.04, m: ['1111/fffff///', '1111WfЧ.эf///', '1111/fffff///', '11йWЙ2й2.ЯA//', '1111W2222////', '1111W2222////'], look: 2 },
+ k1: { put: '@1 T1 ю1 d1', need: 'ю', kot: 2, k: [5, 16], w: 0.14, m: ['11111/////////', '11111/////////', '11111/////////', '111111....ЯA//', '11111/.///////', '11111/.///////', '11111/////////'] },
+ k2: { put: '@1 T1 ю1 d1 d1 A2 A3', need: 'ю', kot: 2, k: [8, 20], w: 0.13, m: ['2222/11111/3333', '2222/11111/3333', '2222/11111/3333', '2222Я11111Я3333', '2222/11111/3333', '2222/11111/3333', '2222/11111/3333'] },
+ k3: { put: '@1 T1 ю1 c1 d1 Q1', need: 'юcQ', kot: 2, k: [7, 20], w: 0.1, m: ['11111/222////', '11111/222////', '11111V222.ЯA/', '11111/222////', '11111/222////'] },
+ k4: { put: '@1 T1 ю1 b1 d1 Я1', need: 'юb', kot: 3, k: [8, 22], w: 0.1, m: ['11111//////', '11111////A/', '11111...Я//', '11111////A/', '11111//////', '11111//////'] },
+ c1: { put: '@1 T2 ё1 d1 d1 A2 A2', need: 'ё', k: [6, 22], w: 0.12, m: ['1111/W2222', '1111/W2222', '1111WW2222', '111йWЙй222', '11111W2222', '1Ч111W2222'], kran: 1 },
+ c2: { put: '@1 T2 ё1 ю1 d1', need: 'ёю', k: [7, 24], kot: 1, w: 0.06, m: ['1111W2222///', '1111W2222///', '11йWЙ2й2.ЯA/', '1111W2222///', 'Ч111W2222///', '1111W2222///'], kran: 1 },
+ c3: { put: '@1 T1 ё1 ё1 d1 A2', need: 'ё', k: [8, 26], w: 0.13, m: ['1111/W222//', '1111WW2222/', '11йWЙй2222/', 'Ч1111W2222/', '11111W2222/', '11111W2222/'], kran: 1 },
+ c4: { put: '@1 T3 ё1 ё1 d1 A3', need: 'ё', k: [8, 30], w: 0.04, m: ['111/W2222/W333', '11йWЙ2й2йWЙ3й3', '1111W22222W333', 'Ч111W22222W333', '1111W222Ч2W333'].map((r) => r.replace(/33$/, r[10] === 'W' || r[9] === 'W' ? '33' : '33')), kran: 2 },
+ s1: { put: '@1 ш1 T1 d2 c2 A2', need: 'c', k: [5, 9], w: 0.2, ship: 1, m: ['1111////////////', '11112222222222//', '11112222222222//', '1111/222222222//', '1111/222222222//', '1111/222222222//', '1111/222222222//'], tilt: 3 },
+ s2: { put: '@1 ш1 T1 d2 d2 c2 c2 A2 A2', need: 'c', k: [8, 12], w: 0.2, ship: 1, m: ['111/////////////', '1112222222222222', '111/222222222222', '1112222222222222', '111/222222222222', '1112222222222222', '111/222222222222', '////222222222222'], tilt: 4 },
+ s3: { put: '@1 ш1 T1 d2 d2 c2 P2 A3 A2', need: 'cP', k: [8, 15], w: 0.2, ship: 1, m: ['111/////////////', '1112222222/33333', '111/222222/33333', '1112222222U33333', '111/222222/33333', '1112222222/33333', '111/222222/33333', '////222222/33333'], tilt: 5 },
+ s4: { put: '@1 ш1 T1 d2 b2 c2 ё2 A3 A2 Я2 W2 W2', need: 'bё', k: [6, 18], w: 0.17, ship: 1, m: ['111/////////////', '1112222222W33333', '111/222222W33333', '1112222222W33333', '111/222222W33333', '1112222222W33333', '111/222222W33333', '////222222W33333'], tilt: 5 },
+ t1: { put: '@1 T1 d1 d1 A2 A3', need: 'э', k: [5, 20], w: 0.1, m: ['1111/fffff', '1111fщ.эf/', '1111/fffff', '1111/3333/', '1111Щ3333/', '1111/3333/', '//C///////', '22222/////', '22222/////'], look: 2 },
+ t2: { put: '@1 T2 ё1 d1 d1 A2 A2', need: 'эё', k: [6, 24], w: 0.08, m: ['1111/fffff/', '1111WfЧ.эf/', '1111/fffff/', '11йWЙй2222/', '1111W22222/', '1111W22222/'], look: 3 },
+ t3: { put: '@1 T1 ю1 d1', need: 'эю', k: [7, 24], w: 0.05, kot: 2, m: ['111/fffff//', '111fщ.эf///', '111/fffff//', '1111/333///', '111Щ222.ЯA/', '1111/222///', '1111/222///'].map((r) => r.replace('333', '222').replace('111Щ222', '1111Щ22')), look: 1 },
+ t4: { put: '@1 T2 ё1 d1 d1 c1 A2 A3 p2', need: 'эёcp', cap: 900000, k: [9, 34], w: 0.03, m: ['1111/fffff//', '1111WfЧ.эf//', '1111/fffff//', '11йWЙ2й222C3A'.replace('C3A', 'C33').slice(0, 13), '1111W22222/3', '1111W22222/3'].map((r) => r.padEnd(13, r[11] === '3' ? '3' : '/')), look: 3 },
+};
+const replay = (l, plan) => { const s = Game.createState(l); let kot = 0, lines = 0, push = 0, last = '', kr = 0, tl = 0, lk = 0, steps = 0; for (let i = 0; i < 4; i++) Game.resolve(s); const cats = () => s.objects.filter((o) => o.type === 'cat').map((o) => o.x + ',' + o.y).join(); let c0 = cats(); for (const c of plan) { const b = s.objects.map((o) => [o.id, o.x, o.y]); if (D[c]) { Game.tryMove(s, D[c]); steps++; const p = b.find(([i, x, y]) => x === s.hero.x && y === s.hero.y); if (p) { push++; if (last !== p[0] + c) { lines++; last = p[0] + c; } } } else if (c === 'r') { const r = Game.lever(s); kr++; last = ''; } else if ('^v<>'.includes(c)) { Game.tilt(s, { '^': 'up', v: 'down', '<': 'left', '>': 'right' }[c]); tl++; last = ''; } else if ('nswe'.includes(c)) { const r = Game.look(s, { n: 'up', s: 'down', w: 'left', e: 'right' }[c]); lk++; last = ''; } for (let i = 0; i < 4; i++) Game.resolve(s); const c1 = cats(); if (c1 !== c0) { kot++; c0 = c1; } } return { kot, lines, push, kr, tl, lk, steps }; };
+module.exports = { Z, replay, rng };
+if (require.main === module) {
+  const k = process.argv[2], sec = +process.argv[3], z = Z[k], end = Date.now() + sec * 1000, W = z.m[0].length, H = z.m.length; let n = 0, ok = 0, top = [];
+  z.m.forEach((r, y) => { if (r.length !== W) throw Error(k + y + ' ' + r.length + ' ' + W); });
+  for (let seed = +(process.argv[4] || 1); Date.now() < end; seed++) {
+    const r = rng(seed * 7919 + k.charCodeAt(1)), g = z.m.map((q) => [...q]); let bad = 0; const cg = [];
+    for (const [o, q] of z.put.split(' ')) { const cs = []; g.forEach((row, y) => row.forEach((c, x) => { if (c !== q) return; const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => (g[y + b] || [])[x + a] || '/'); const e = nb.filter((v) => '/Wf'.includes(v)).length; if ('cdbюё'.includes(o) && !z.tilt && e > (r() < 0.25 ? 1 : 0)) return; if ('TAшЧ'.includes(o) && !e && r() < 0.8) return; if (nb.some((v) => 'UVЩCЙ'.includes(v)) && !'йdc'.includes(o)) return; if (o === 'A' && cg.some(([a, b]) => Math.abs(a - x) + Math.abs(b - y) < 4)) return; cs.push([x, y]); })); if (!cs.length) { bad = 1; break; } const c = cs[Math.floor(r() * cs.length)]; g[c[1]][c[0]] = o; if (o === 'A') cg.push(c); }
+    if (bad) continue;
+    g.forEach((row, y) => row.forEach((c, x) => { if (!/[1-6]/.test(c)) return; const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => (g[y + b] || [])[x + a] || '/'); row[x] = r() < z.w && !nb.some((v) => 'UVЩCйЙЯ'.includes(v)) ? '/' : '.'; }));
+    const m = ['/'.repeat(W + 2), ...g.map((q) => '/' + q.join('') + '/'), '/'.repeat(W + 2)], l = lev(m, z.ban ? { ban: z.ban } : {}); n++; const s = solve(l, z.cap || 200000); if (!s.ok || s.k < z.k[0] || s.k > z.k[1] + (z.tilt ? 0 : 8)) continue; ok++;
+    const t = replay(l, s.pl); if ((z.kot || 0) > t.kot || (z.kran || 0) > t.kr + t.lk || (z.tilt || 0) > t.tl || (z.look || 0) > t.lk) continue;
+    const v = 3 * t.kot + 2 * t.kr + 2.5 * t.tl + 3 * t.lk + t.lines - Math.max(0, t.push - 2.4 * t.lines) - Math.max(0, s.k - z.k[1]) - Math.max(0, t.steps - 80) * 0.1; if (top.length >= 3 && v <= top[2].v) continue;
+    let bd = 0; for (const c of z.need) { const q = solve(lev(m.map((x) => x.split(c).join({ 'э': '.' }[c] || '.'))), 200000); if (q.ok || q.st < 0) { bd = 1; break; } } if (bd) continue; if (!Replay.run(l, s.pl).won) { console.log('РАСХОЖДЕНИЕ', m.join('\n'), s.pl); continue; }
+    top.push({ v, k: s.k, ...t, seed, plan: s.pl, m }); top.sort((a, b) => b.v - a.v); top = top.slice(0, 3);
+  }
+  fs.writeFileSync('/tmp/top-' + k + '.json', JSON.stringify(top)); console.log(k, 'карт', n, 'годных', ok); for (const t of top) { console.log('v', t.v.toFixed(1), 'k', t.k, 'кот', t.kot, 'линий', t.lines, 'толчков', t.push, 'кран', t.kr, 'крен', t.tl, 'труба', t.lk, 'шагов', t.steps, t.plan); console.log(t.m.join('\n')); }
+}
