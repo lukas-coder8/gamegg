@@ -916,7 +916,7 @@
           const p0 = this.pos.get(o.id) || o;
           const load = state.objects.find((q) => q.ride === o.id);
           const moving = p0.x !== o.x || p0.y !== o.y;
-          inCell36(g, px, py, (gg) => Terrain.drawCart(gg, 0, 0, moving ? Math.sin(this.time * 30) * 0.04 : 0, o.hits || 0, load && { lit: load.fuse != null || Math.sin(this.time * 6) > 0, t: this.time }));
+          inCell36(g, px, py, (gg) => Terrain.drawCart(gg, 0, 0, moving ? Math.sin(this.time * 30) * 0.04 : 0, o.hits || 0, load && { fish: load.fish, lit: load.fuse != null || Math.sin(this.time * 6) > 0, t: this.time }));
           continue;
         }
         if (o.type === 'metal') {
@@ -967,6 +967,7 @@
         }
         const onBridge = !state.classic && Game.tileAt(state, Math.round(p.x), Math.round(p.y)) === 'bridge';
         if (!onBridge) drawShadow(g, px + T / 2, py + T - 5, o.type === 'hero' ? 15 : 18);
+        if (o.fish && state.objects.some((q) => q.type === 'cart' && q.id === o.ride)) continue;
         if (o.fish) inCell36(g, px, py, (gg) => Terrain.drawFishCrate(gg, 0, 0));
         else if (o.type === 'crate') g.drawImage(sp.crate, px, py);
         else if (o.type === 'dynamite') {

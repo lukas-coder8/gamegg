@@ -184,7 +184,7 @@
   const CART_RUN = 2;
   const CART_SPEED = 8.5;
   const WALL_HP = { brick: 2, stone: 1 };
-  const OPAQUE_OBJ = { metal: true, crate: true, barrel: true, cart: true, detonator: true, cage: true, log: true, chunk: true, guard: true, flower: true, zubastik: true };
+  const OPAQUE_OBJ = { metal: true, crate: true, barrel: true, cart: true, detonator: true, cage: true, log: true, chunk: true, guard: true, flower: true, zubastik: true, cat: true, parrot: true };
 
   const DETONATE_DELAY = 0.45; // секунд от нажатия до взрыва (по проводам бежит искра)
   const CHAIN_TIME = 0.25; // через сколько взрывается динамит, задетый соседним взрывом
@@ -288,7 +288,7 @@
     const at = (x, y) => (rows[y] || '')[x] || ' ';
 
     const railsUnder = (x, y) => {
-      const on = classic ? '' : 'cюdLb&Ж%#';
+      const on = classic ? '' : 'cюdLb&Ж%#Яф';
       if (!on.includes(at(x, y))) return false;
       const end = (dx, dy) => {
         let a = x + dx, b = y + dy;
@@ -764,6 +764,7 @@
   function canPushInto(s, obj, x, y) {
     const occ = objectAt(s, x, y);
     if (occ && FLOWERS[occ.type]) return hungry(occ, obj);
+    if (occ && occ.type === 'cart') return !!obj.fish && !s.objects.some((o) => o.ride === occ.id);
     if (occ) return occ.type === 'raft' && !occ.sinking && RIDES[obj.type] && WATERY[tileAt(s, x, y)] === true && tileAt(s, x, y) !== 'pool';
     if (obj.type === 'cart') return tileAt(s, x, y) === 'rails';
     if (isWalkableTile(s, x, y)) return true;
@@ -868,6 +869,13 @@
       return;
     }
     const step = { x: x - obj.x, y: y - obj.y };
+    const wagon = obj.fish && s.objects.find((o) => o.type === 'cart' && o.x === x && o.y === y);
+    if (wagon) {
+      s.objects = [...s.objects.filter((o) => o !== obj), obj];
+      Object.assign(obj, { x, y, floating: false, ride: wagon.id });
+      if (res) (res.aboard = res.aboard || []).push(obj);
+      return;
+    }
     const raft = obj.type !== 'raft' ? freeRaft(s, x, y) : null;
     if (obj.type === 'raft' || obj.type === 'cart') {
       const from = { x: obj.x, y: obj.y };
@@ -1188,6 +1196,10 @@
     return isWalkableTile(s, x, y) && !objectAt(s, x, y) && !(s.hero.x === x && s.hero.y === y);
   }
 
+  function smells(s, o) {
+    return !!o && ((o.fish && !o.sinking) || (o.type === 'cart' && s.objects.some((f) => f.fish && f.ride === o.id)));
+  }
+
   function fishKey(s) {
     return s.objects.filter((o) => o.fish && !o.sinking).map((o) => o.x + ',' + o.y).sort().join(';');
   }
@@ -1204,7 +1216,7 @@
         let n = 0;
         while (catFree(s, c.x + d.x * (n + 1), c.y + d.y * (n + 1))) n++;
         const o = objectAt(s, c.x + d.x * (n + 1), c.y + d.y * (n + 1));
-        if (o && o.fish && !o.sinking && (!best || n < best.n)) best = { n, d };
+        if (smells(s, o) && (!best || n < best.n)) best = { n, d };
       }
       if (!best || !best.n) continue;
       const from = { x: c.x, y: c.y };

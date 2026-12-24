@@ -784,7 +784,8 @@
     g.save();
     g.translate(px + 18, py + 20);
     g.rotate(tilt + (hits > 2 ? 0.07 : 0));
-    if (load) drawStick(g, -18, -31, load.lit, load.t);
+    if (load && load.fish) drawFishes(g);
+    else if (load) drawStick(g, -18, -31, load.lit, load.t);
     g.fillStyle = OUT;
     g.beginPath(); g.moveTo(-16, -11); g.lineTo(16, -11); g.lineTo(13, 8); g.lineTo(-13, 8); g.closePath(); g.fill();
     g.fillStyle = '#6a6e78';
@@ -1231,6 +1232,18 @@
     const blink = !o.run && !o.scared && o.t % 4 > 3.8;
     if (!o.run) shadow(g, px + 18, py + 33, 14);
     Komiks.art.cat(g, px + 18, py + 34, 0.6, o.d || -1, { shadow: false, happy: o.happy || blink, wow: o.scared, a });
+  }
+  function drawFishes(g) {
+    const { sh, P, E } = Komiks.art;
+    g.save();
+    g.scale(S / 56, S / 56);
+    for (const [x, r] of [[-13, -0.3], [0, 0.05], [13, 0.35]]) {
+      g.save(); g.translate(x, -21); g.rotate(r);
+      P(g, [[-9, -16], [0, -11], [9, -16], [2, -4], [-2, -4]]); sh(g, '#4aa0d8', 2.6);
+      E(g, 0, 4, 7.5, 12); sh(g, '#9ae0ff', 2.8);
+      g.restore();
+    }
+    g.restore();
   }
   function drawFishCrate(g, px, py) {
     const { sh, P, E, lin } = Komiks.art;
