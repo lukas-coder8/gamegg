@@ -3,7 +3,7 @@ const N = { U: 'up', D: 'down', L: 'left', R: 'right' }, V = { U: [0, -1], D: [0
 function plan(l, steps) {
   const s = Game.createState(l); Game.resolve(s); let out = '';
   const mv = (c) => {
-    const ok = c === 'c' ? Game.place(s) : c === '*' ? Game.remote(s) : c === 'r' ? Game.lever(s) : Game.tryMove(s, N[c]).moved;
+    const ok = c === 'c' ? Game.place(s) : c === '*' ? Game.remote(s) : c === 'r' ? Game.lever(s) : c === '!' ? Game.use(s) : Game.tryMove(s, N[c]).moved;
     out += c; B.settle(s);
     if (!ok || s.lost) throw Error(`${s.lost ? 'гибель ' + s.lostBy : 'не вышло'} «${c}» у ${s.hero.x},${s.hero.y} после ${out}`);
   };
