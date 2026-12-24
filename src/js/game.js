@@ -1762,7 +1762,10 @@
         stack.push([nx, ny]);
       }
     }
-    for (const o of s.objects) if (o.floating) o.floating = false;
+    for (const o of s.objects) {
+      if (o.floating) o.floating = false;
+      if ((o.type === 'log' || o.type === 'raft') && tileAt(s, o.x, o.y) === 'dry') o.sinking = false;
+    }
     s.tilesVersion++;
   }
 
