@@ -267,7 +267,7 @@
     if (bio) ;
     else if (chapterIndex(opts.chapter || 0) === 1) drawAgaveBeds(g, at, w, h);
     else if (chapterIndex(opts.chapter || 0) === 2) drawStrawBeds(g, at, w, h);
-    else if (chapterIndex(opts.chapter || 0) === 4) { drawCableBeds(g, at, w, h); drawPylons(g, at, w, h); }
+    else if (chapterIndex(opts.chapter || 0) === 4) drawPylons(g, at, w, h);
     else drawFlowerBeds(g, at, w, h);
     drawScreeHeaps(g, at, w, h);
 
@@ -302,6 +302,7 @@
       else if (c === 'Ё') drawGangway(g, px, py);
       else if (bio && (c === 'Y' || c === '*')) Biomy.prop(g, px, py, kindOf(x, y), c, hash(x, y));
       else if (c === 'Y') ([drawBush, drawCactus, drawPrisonJunk, drawBush, hash(x, y) % 7 < 3 ? drawBush : drawPowerJunk][chapterIndex(opts.chapter || 0)] || drawBush)(g, px, py, hash(x, y));
+      else if (c === '*' && chapterIndex(opts.chapter || 0) === 4) (hash(x, y) % 5 < 2 ? drawPowerJunk : drawBush)(g, px, py, hash(x, y) >> 3);
       // клумбы рисуются отдельно, общим пятном (см. drawFlowerBeds)
       else if (c === 'f') drawFence(g, px, py, at, x, y, fenceToDoor(at, x, y) ? 'metal' : bio ? kindOf(x, y) : fenceKind(opts.chapter || 0));
       else if (c === 'j' || c === 't') drawWoodGate(g, px, py, at, x, y, c === 't');
@@ -2076,31 +2077,6 @@
       for (const [k, c] of [[-5, '#e04434'], [0, '#ffd23a'], [5, '#4ac86a']]) { blob(g, cx + k, base - 7, 2.7, 2.7, K); blob(g, cx + k, base - 7, 1.7, 1.7, c); }
     }
     g.restore();
-  }
-  function drawCableBeds(g, at, w, h) {
-    const bed = (x, y) => at(x, y) === '*';
-    const COL = ['#d86a2c', '#2f8a86', '#c8a428', '#a83c34'];
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      if (!bed(x, y)) continue;
-      const cx = x * S + S / 2, cy = y * S + S / 2 + 2, sag = (hash(x, y) % 9) - 4, c = COL[hash(x >> 1, y >> 1) % 4];
-      blob(g, cx + 2, cy + 4, 16, 11, 'rgba(0,0,0,0.28)');
-      g.lineCap = 'round';
-      const path = () => {
-        g.beginPath();
-        for (let k = 0; k <= 46; k++) {
-          const a = k * 0.44 + (hash(x, y) % 7), q = 4.5 + (k / 46) * 9;
-          const X = cx + Math.cos(a) * q * 1.1, Y = cy + Math.sin(a) * q * 0.82;
-          if (k) g.lineTo(X, Y); else g.moveTo(X, Y);
-        }
-        if (bed(x + 1, y)) g.lineTo(cx + S * 0.7, cy + sag);
-        else if (bed(x, y + 1)) g.lineTo(cx + 4, cy + S * 0.7);
-        else g.lineTo(cx + 14, cy + 11);
-      };
-      path(); g.strokeStyle = '#1a1c20'; g.lineWidth = 5.4; g.stroke();
-      path(); g.strokeStyle = c; g.lineWidth = 3; g.stroke();
-      path(); g.strokeStyle = 'rgba(255,255,255,0.28)'; g.lineWidth = 0.9; g.stroke();
-      if (!bed(x + 1, y)) { g.fillStyle = '#1a1c20'; g.fillRect(cx + 10.5, cy + 7.5, 8, 7); g.fillStyle = '#d8dce0'; g.fillRect(cx + 12, cy + 9, 5, 4); }
-    }
   }
   function drawStrawBeds(g, at, w, h) {
     const mask = canvas(w * S, h * S);
