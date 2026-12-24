@@ -447,7 +447,9 @@
     "chapter": "Карьер",
     "section": "tutorial",
     "sandbox": true,
-    "goals": ["collect"],
+    "goals": [
+      "collect"
+    ],
     "map": [
       "###############",
       "###############",
@@ -468,7 +470,9 @@
     "chapter": "Карьер",
     "section": "tutorial",
     "sandbox": true,
-    "goals": ["collect"],
+    "goals": [
+      "collect"
+    ],
     "map": [
       "###############",
       "#%###########O#",
@@ -489,7 +493,9 @@
     "chapter": "Карьер",
     "section": "tutorial",
     "sandbox": true,
-    "goals": ["collect"],
+    "goals": [
+      "collect"
+    ],
     "map": [
       "###############",
       "#O###########S#",
@@ -554,7 +560,9 @@
     "chapter": "Ночная тюрьма",
     "section": "tutorial",
     "sandbox": true,
-    "goals": ["collect"],
+    "goals": [
+      "collect"
+    ],
     "map": [
       "###############",
       "#############G#",
@@ -575,7 +583,9 @@
     "chapter": "Ночная тюрьма",
     "section": "tutorial",
     "sandbox": true,
-    "goals": ["collect"],
+    "goals": [
+      "collect"
+    ],
     "map": [
       "###############",
       "#############w#",
@@ -596,7 +606,9 @@
     "chapter": "Ночная тюрьма",
     "section": "tutorial",
     "sandbox": true,
-    "goals": ["collect"],
+    "goals": [
+      "collect"
+    ],
     "map": [
       "###############",
       "#G#############",
@@ -660,7 +672,9 @@
     "name": "Карцер",
     "chapter": "Ночная тюрьма",
     "section": "bonus",
-    "goals": ["collect"],
+    "goals": [
+      "collect"
+    ],
     "map": [
       "####################",
       "##G#G#w#G##wG#######",
@@ -684,7 +698,9 @@
     "name": "Склад трофеев",
     "chapter": "Ночная тюрьма",
     "section": "bonus",
-    "goals": ["collect"],
+    "goals": [
+      "collect"
+    ],
     "map": [
       "####################",
       "##wG####G######w##w#",
@@ -780,7 +796,9 @@
     "chapter": "Луг",
     "section": "bonus",
     "trash": true,
-    "goals": ["collect"],
+    "goals": [
+      "collect"
+    ],
     "need": 20,
     "map": [
       "HHHHHHHHHHHHHHHHHHHH",
@@ -2050,7 +2068,9 @@
     "id": "kar-45",
     "name": "Жила",
     "chapter": "Карьер",
-    "goals": ["collect"],
+    "goals": [
+      "collect"
+    ],
     "solution": "RRRURRRRRLUUDDLLLLLUUURRLLDLLLRUURUURLcDD*UULLRRDDLLLLRRRDRRRRRRDRRUUUcDD*UULL",
     "ground": [
       "====================",
@@ -2474,7 +2494,9 @@
     "chapter": "Луг",
     "section": "tutorial",
     "sandbox": true,
-    "goals": ["collect"],
+    "goals": [
+      "collect"
+    ],
     "status": "verified",
     "solution": "URURULLDLRLLRULUURRUURRLLDDLLDDRRRRRUU",
     "ground": [
@@ -2795,7 +2817,9 @@
     "id": "vul-13",
     "name": "Сокровища кратера",
     "chapter": "Вулкан",
-    "goals": ["collect"],
+    "goals": [
+      "collect"
+    ],
     "status": "verified",
     "solution": "ULLLUUULURRRRRRRRLLLDDLLUURUUcDD*UULLRRDDDDDDRRRRRRLLDL",
     "ground": [
@@ -2913,6 +2937,215 @@
       "HHlHHHHHHHHHHHHHHHHH",
       "HHHlHHlHHHlHllHHHHHH",
       "HHHHHHHHHHHHHHHHHHHH"
+    ]
+  },
+  {
+    "id": "sb-02",
+    "name": "Ящики на дороге",
+    "chapter": "Больница",
+    "look": "Карьер",
+    "status": "verified",
+    "solution": "URLDDcUULLLLULDLDRRRLLLUUUUDLLLLURRRDRRURRDLLLLLLRRRRRRRRUUURRUDLLLLUURDLDRURDDDRDLLLULDDDLDRRRLLLLLUUUURRRRRDRUUULURDDDDLLLLLLLULLLDRRRRRRURDDDLDRRRRRLLLLLLLUUUUUUUULRDDLLLLUDRRRRULLDLDDDRRRDDDDLLLRRR*~19LLL!",
+    "ground": [
+      "...............",
+      "...............",
+      "...............",
+      "...............",
+      "...............",
+      "...............",
+      "...............",
+      "...............",
+      "...............",
+      "...............",
+      "...............",
+      "...............",
+      "..............."
+    ],
+    "map": [
+      "%%%%%%%%%%%%%%%",
+      "%f2f..f.f..f2f%",
+      "%fjf$.f.f$.fjf%",
+      "%$..d.f.f.L..$%",
+      "%$...$f.f.$..$%",
+      "%fUffUf.fffVVf%",
+      "%..d..........%",
+      "%.Q.....c.....%",
+      "%%%%%.....%%%%%",
+      "%..%...L...K.o%",
+      "%.........WW@P%",
+      "%T........WWxA%",
+      "%%%%%%%%%%%%%%%"
+    ]
+  },
+  {
+    "id": "sb-06",
+    "name": "Заросший сад",
+    "chapter": "Больница",
+    "look": "Луг",
+    "status": "verified",
+    "solution": "UUURULURDRUUUDDDDDRRDRRRRRRRRLLLLLDRRRRRRLLLLLULLLLUURDLDRRRRRDRRRUUURRLLLULDDDLDRRRRRRLLLLLLLLULLLDRRRRRRRRRRLLLURUUUURRRRRDLLLLLRRRRUUULLLLLLRRRUULLULULLRDRDRRRLLRRDDDDDLLDLURULLLULDDDRLUUURDRRRRRRUUUcDDDD*~0D~4L~4L~4LUULLLUUUURRRRRRRLLLLLLLDDLDDDULLLDDDLL!",
+    "ground": [
+      "....................",
+      ".................,..",
+      ".................,..",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "...............,....",
+      ".................,,.",
+      "...............,.,,.",
+      ".................,..",
+      "...................."
+    ],
+    "map": [
+      "HHHHHHHHHHHHHHHHHHHH",
+      "HWWWWWHHY.$$YYHHH2HH",
+      "HWW2WWHHY.d...HHHGHH",
+      "HWfGfWHHH......#..YH",
+      "HHH.HH....WWWW..HHHH",
+      "H*...Y.#..WooW.L...H",
+      "H...HHH...WWWW..Y..H",
+      "H...H..............H",
+      "H.d.H..*W**.$....L.H",
+      "H...H..*ox*....$.W.H",
+      "H.T...L****.H.W.WWWH",
+      "H..YY.......$$WWWffH",
+      "H@....d..L....W.WG3H",
+      "HYY*.#........WWWfHH",
+      "HHHHHHHHHHHHHHHHHHHH"
+    ]
+  },
+  {
+    "id": "sb-13",
+    "name": "Кирпичный завод",
+    "chapter": "Больница",
+    "look": "Карьер",
+    "status": "verified",
+    "solution": "DRURRRRRDLLULDRRDDDRRRRDLLULDDDDDDDLDDRRULLLLUURURRUUUUUUUURRRRRRRDLULDDRDLLLLULDDDDDDDLULUUUUUUUUUUURRRRRRRR!",
+    "ground": [
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      ".,,.................",
+      ".,..................",
+      "...................."
+    ],
+    "map": [
+      "%@.............T%%%%",
+      "%.....d.........%ur%",
+      "%%%%o%.......d.%%rr%",
+      "%ru%A%........%%WWu%",
+      "%WW%%%........%uWWW%",
+      "%uW%r%%..d...%%rWWu%",
+      "%WW%ur%..%%%%%WWWWW%",
+      "%WWWWW%..%ruWrWWuWr%",
+      "%WuW%%%..%rWWWWWWWW%",
+      "%WW%%....%%WuWru%Wu%",
+      "%Wr%....v.%rWW%%%rW%",
+      "%W%%....>v%%%%%$%Wr%",
+      "%2G......v...$$o%Wu%",
+      "%2%$$.........o.%%%%",
+      "%%%$.....>>>>>>>>.A%"
+    ]
+  },
+  {
+    "id": "gla-01",
+    "name": "Под напряжением",
+    "chapter": "Больница",
+    "look": "Луг",
+    "status": "verified",
+    "solution": "DDDDDDRRURRRRRRRUUUULDDDRDLLLLLLLDLRULDLUUURULLLDURRRDDDDLLLDDDDDRRDLRRRRRRRRRUUULDDDRDLLLLLULLLLLUUUUUUURRRRDDDDRRDRUUULRDLLDLUUULLLLDDDDDRRRRLDDDRULURRRRRDRLURDRUUUUUULURURRRRRRDDRDDLUURULLLULLDLRURLLLLLRDDRULURRRRRURDLDRLLULDDUULLLRRRRRRRRDLLLLLLLULDDDDDDRDLLLLLDLLLUUUDRRDULLLLUUUUURLDDDDDDRRRRRRRRRUUUUUUULLLLLRRRULUUDDDLLDLLURRRRRRRDRRUULDDDDDDDUUUUUULLLLUUUURDDDLDLLLLLDLDDDDDDRRRRRRRRRUUUUUUULLLLLLULDLDRRURDDUURRRRRDDDDDDDDLURURDLLLLLLLLDRDRULURRRRRDRUUUUUDDUUUUDDDDDDLLLLLLLLLUUUUUUURRRRRRRRRRURDLDRRRRRUDRLUUDRRDDDDDDDUUULDLLLLLLDDLDRRRRRULDLLUUULUUUURRRRUUUURR!",
+    "ground": [
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      ",,,.................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "...................."
+    ],
+    "map": [
+      "HH.@..HHHHHHHHHHHHHH",
+      "H*...**..**..**.*.*H",
+      "HuW..WW.dWWL.WW..KTH",
+      "Ho*..**..**..**.*.*H",
+      "HHH..HH..HH..HH..H.H",
+      "H..................H",
+      "H.....ffff.......P.H",
+      "H.fffVf$$f..fUfff..H",
+      "H.f2G..L.f..f.G2fd.H",
+      "H.fff$...f..fffff..H",
+      "H...fff$$fc.CCCCCC.H",
+      "H.....ffff..CuWWuC.H",
+      "H.$.........CW$oWC.H",
+      "H....Q......CW$$WCpH",
+      "HHHH...HHH..CuWWuCHH"
+    ]
+  },
+  {
+    "id": "gla-02",
+    "name": "Закрой за собой",
+    "chapter": "Больница",
+    "look": "Карьер",
+    "hint": "Камень падает туда, где пусто. А когда в проходе не пусто?",
+    "status": "verified",
+    "solution": "RRDDDDDDRRLLLLLDDUURRRUUUUUULLDDRLUURRDDDDURRRRRRRRRRUURDRRRDRRLDDDDLLDUUURRUUULLLLDLLLLLLUcDLLLDLLLLULURRLUURRDDDRDLRDDLUURURUULLDLLDDRRDRULLLUURRDRRR*~60RURUUULUUDDRDDDLDLLLLDURRRRRRRRRRURDDDUULLDDDRRRLUURRDDURRDDLLULDULUUULLLLLLUUUULURDRRUULDRDLULDDDDLDRRRRRRLDDDRRUUUDRRDRRUUULLLLDLUDRDDDRR!",
+    "top": [
+      "......................",
+      "......................",
+      "......................",
+      "......................",
+      "......................",
+      "......................",
+      "..$...................",
+      "......................",
+      "......................",
+      "......................",
+      "......................",
+      "......................",
+      "......................",
+      "......................",
+      "......................",
+      "......................"
+    ],
+    "map": [
+      "//////////////////////",
+      "//////O/o0.S////Y/%#//",
+      "/%%%%#//.d..../%/%%/Y/",
+      "////////...S#.//O///Y/",
+      "/.@...%//.////A///////",
+      "/%.y...//%//..^$0.////",
+      "/.dc.%./..O///....x../",
+      "/..Y......U.....**..o/",
+      "/SS...S/////O.*...#.Y/",
+      "////PS#/%%%/Y.*.O..../",
+      "/.S.S.o/#%%/O.....T../",
+      "/.///////#//...y....#/",
+      "/$./YY///O//S.Y.v$Y../",
+      "/SS//Y///O/////fGf////",
+      "////////YY///#/f1f/%%/",
+      "//////////////////////"
     ]
   }
 ]
