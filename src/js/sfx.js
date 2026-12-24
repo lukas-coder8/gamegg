@@ -163,6 +163,11 @@
       for (let i = 0; i < 5; i++) tone({ freq: 340 - i * 20, dur: 0.05, type: 'square', vol: 0.1, delay: i * 0.06 });
       noiseBurst({ dur: 0.1, from: 2000, to: 800, type: 'bandpass', vol: 0.4, q: 3 });
     },
+    puff(big) {
+      noiseBurst({ dur: 0.18, from: 700, to: 2600, vol: 0.4 });
+      tone({ freq: 300, to: 900, dur: 0.16, type: 'triangle', vol: 0.3 });
+      if (big) [659, 784, 1047, 1319].forEach((f, i) => tone({ freq: f, dur: 0.14, type: 'square', vol: 0.12, delay: 0.2 + i * 0.09 }));
+    },
     place() {
       tone({ freq: 200, to: 120, dur: 0.08, type: 'triangle', vol: 0.3 });
     },

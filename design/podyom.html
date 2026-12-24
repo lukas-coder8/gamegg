@@ -1,0 +1,5 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><title>Проснулся</title><body style="margin:0;background:#e8d8b8"><canvas id="c" width="2480" height="1340" style="width:1240px"></canvas>
+<script src="../src/js/fps.js"></script><script src="../src/js/keys.js"></script><script src="../src/js/game.js"></script><script src="../src/js/sprites.js"></script><script src="../src/js/podyom.js"></script><script>
+const g = document.getElementById('c').getContext('2d'); g.scale(2, 2);
+[3, 8, 15].forEach((lv, r) => [0.4, 1.05, 1.8, 2.6].forEach((t, i) => { const k = document.createElement('canvas'); k.width = 600; k.height = 420; const q = k.getContext('2d'); q.scale(2, 2); Podyom.draw(q, lv, t); g.drawImage(k, 6 + i * 309, 6 + r * 221, 300, 210); }));
+</script></body></html>

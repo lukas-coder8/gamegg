@@ -424,12 +424,12 @@
     const r = seeded(seed), kind = c.coat || 'shaggy', hi = mix(c.fur, '#ffffff', 0.3), mid = c.fur, lo = mix(c.fur, c.dark, 0.6), LK = o.len || 1, small = !!o.small, w1 = small ? 1.9 : 1.5;
     const tone = (a, k) => { const t = -Math.sin(a) * 0.5 - Math.cos(a) * 0.35 + (r() - 0.5) * 0.35; return t > 0.42 ? hi : t < -0.18 ? lo : mix(mid, c.dark, k * 0.12); };
     const ball = (x, y, q) => { g.beginPath(); g.arc(x, y, q, 0, TAU); };
-    const pick = o.pick || (() => true);
+    const pick = o.pick || (() => true), warm = (col) => (o.hot ? mix(col, '#ffffff', o.hot) : col);
     if (kind === 'fluffy') {
       const N = 16, at = (i) => { const a = i / N * TAU; return [Math.cos(a) * R * 0.96, cy + Math.sin(a) * R * 0.92, a]; };
-      const on = Array.from({ length: N }, (_, i) => { const [x, y] = at(i); return pick(x, y - cy, 0); }), core = pick(0, 0, 2);
-      for (let i = 0; i < N; i++) { const [x, y] = at(i), q = 11.5 + r() * 3; if (!on[i]) continue; ball(x, y, q); paint(g, null, 6); }
-      for (let i = 0; i < N; i++) { const [x, y, a] = at(i), t = tone(a, 0); if (!on[i]) continue; ball(x, y, 12.5); paint(g, t, 0); }
+      const heat = [], on = Array.from({ length: N }, (_, i) => { const [x, y] = at(i); const v = pick(x, y - cy, 0); heat.push(o.hot); return v; }), core = pick(0, 0, 2);
+      for (let i = 0; i < N; i++) { const [x, y] = at(i), q = 11.5 + r() * 3; if (!on[i]) continue; ball(x, y, q * on[i]); paint(g, null, 6); }
+      for (let i = 0; i < N; i++) { const [x, y, a] = at(i), t = tone(a, 0); if (!on[i]) continue; ball(x, y, 12.5 * on[i]); o.hot = heat[i]; paint(g, warm(t), 0); o.hot = 0; }
       if (core) { ball(0, cy, R * 0.98); paint(g, mid, 0); }
       for (let i = 0; i < (small ? 13 : 22); i++) { const a = r() * TAU, q = R * (0.35 + r() * 0.55), x = Math.cos(a) * q, y = cy + Math.sin(a) * q; if (!pick(x, y - cy, 1)) continue; g.beginPath(); g.arc(x, y, 7, 0.4, 3.4); g.strokeStyle = c.dark; g.lineWidth = small ? 2.6 : 1.8; g.stroke(); }
       return;
@@ -444,17 +444,19 @@
         const side = Math.cos(a), fall = spiky ? 0 : side * 0.42 * (Math.sin(a) < 0.2 ? 1 : 0.3);
         const col = tone(a, k);
         const L = [len * LK * (0.85 + r() * 0.4), wid * (0.85 + r() * 0.3), spiky ? 0 : (side >= 0 ? 1 : -1) * (5 + r() * 6)];
-        if (pick(x, y - cy, k)) lock(g, x, y, a + Math.PI / 2 + fall, ...L, c.stripe && Math.floor((y - cy + 60) / 11) % 2 ? c.stripe : col, k ? w1 : 3);
+        const on = pick(x, y - cy, k);
+        if (on) lock(g, x, y, a + Math.PI / 2 + fall, L[0] * on, L[1] * Math.min(1, +on), L[2], warm(c.stripe && Math.floor((y - cy + 60) / 11) % 2 ? c.stripe : col), k ? w1 : 3);
       }
     });
     if (o.back && pick(0, 0, 8)) for (const [q, w, a] of [[-12, 2, 2.7], [12, 2, 3.6], [0, -4, 3.1], [-8, -14, 2.8], [8, -14, 3.5]]) lock(g, q, cy + w, a, 24, 9, q < 0 ? 6 : -6, mix(c.fur, c.dark, 0.18), w1);
   }
-  function drawCrown(g, c, y, tilt = 0, kind = c.tuft, k = 1, show = 5) {
+  function drawCrown(g, c, y, tilt = 0, kind = c.tuft, k = 1, show = 5, pop = 1, hot = 0) {
     const hi = mix(c.fur, '#ffffff', 0.25), L = c.coat === 'fluffy' ? 0.78 : 1;
     const T = kind === 'twin' ? [[-1.05, 26, -17], [-0.6, 30, -14], [1.05, 26, 17], [0.6, 30, 14]]
       : kind === 'curl' ? [[-0.35, 22, -4], [0.75, 30, 4], [0.42, 35, 2], [0.05, 31, -1]]
         : [[-0.62, 27, -9], [0.62, 26, 9], [-0.3, 34, -4], [0.34, 34, 5], [0, 40, 0]];
-    T.forEach(([a, l, x], i) => (T.length - i) * 5 / T.length <= show + 0.01 && lock(g, x, y + Math.abs(x) * 0.16, a * 0.9 + tilt, l * L * k, 7.5, kind === 'curl' ? 13 : a < 0 ? -7 : 8, i % 2 ? c.fur : hi, 2.8));
+    const n = Math.min(T.length, show);
+    T.forEach(([a, l, x], i) => T.length - i <= n && lock(g, x, y + Math.abs(x) * 0.16, a * 0.9 + tilt, l * L * k * (T.length < 5 && show < 5 ? 0.78 : 1) * (T.length - i === show || (T.length < show && show === 5) ? pop : 1), 7.5, kind === 'curl' ? 13 : a < 0 ? -7 : 8, mix(i % 2 ? c.fur : hi, '#ffffff', T.length - i === show ? hot : 0), 2.8));
   }
 
   const BULBS = ['#ff5a4a', '#ffe24a', '#5ad85a', '#5ab4ff', '#ff8ad0'];
@@ -480,8 +482,9 @@
     [[0, 16, 3], [1, 17, 4]].forEach(([inner, from, len]) => part[2].filter((i) => !!all[i][2] === !!inner).forEach((i, j, p) => { at[i] = from + Math.floor(j * len / p.length); }));
     if (level < GROW) drawBald(g, c, cy, 0);
     let n = 0;
-    drawCoat(g, c, cy, R, 41, { ...o, pick: () => at[n++] <= level });
-    if (level > 0) drawCrown(g, c, cy - 33, 0, c.tuft, 0.8, Math.min(5, level));
+    const q = { ...o, pick: () => { const l = at[n++]; q.hot = l === level ? o.shine || 0 : 0; return l > level ? 0 : l === level && o.pop != null ? o.pop : 1; } };
+    drawCoat(g, c, cy, R, 41, q);
+    if (level > 0) drawCrown(g, c, cy - 33, 0, c.tuft, 0.8, Math.min(5, level), level <= 5 && o.pop != null ? o.pop : 1, level <= 5 ? o.shine || 0 : 0);
     if (level > 5 && level < GROW && !o.back) { g.save(); g.beginPath(); g.ellipse(0, cy + 2, 26, 24, 0, 0, TAU); g.clip(); drawBald(g, c, cy, 0); g.globalAlpha = Math.max(0, level - 15) / 5; g.fillStyle = mix(c.fur, '#ffffff', 0.12); g.fillRect(-40, cy - 40, 80, 80); g.restore(); }
   }
   function drawBald(g, c, cy, grow = 0, stubble = false) {
@@ -615,7 +618,7 @@
     const step = walk ? Math.sin(walk) * 2 : 0;
     const R = 14; // радиус тела
     const by = -20; // центр тела
-    const helmet = !dream && (c.helm || (opts.helmet && !(Sprites.noHelmet && c === HERO)));
+    const helmet = !dream && opts.grow == null && (c.helm || (opts.helmet && !(Sprites.noHelmet && c === HERO)));
 
     g.save();
     g.translate(Math.round(cx), Math.round(footY));
@@ -665,7 +668,9 @@
       g.stroke();
     }
 
-    if (dream) g.drawImage(coatImage(g, c, back, true, Math.round(Sprites.asleep * GROW)), -28, by - 34, 56, 60);
+    if (opts.pop != null) { g.save(); g.translate(0, by); g.scale(14 / 38, 14 / 38); drawGrow(g, c, 0, 38, opts.grow, { back, len: 0.76, pop: opts.pop, shine: opts.shine }); if (!back && opts.grow >= GROW) { g.beginPath(); g.ellipse(0, 2, 26, 24, 0, 0, TAU); g.fillStyle = mix(c.fur, '#ffffff', 0.12); g.fill(); } g.restore(); }
+    else if (opts.grow != null) g.drawImage(coatImage(g, c, back, true, opts.grow), -28, by - 34, 56, 60);
+    else if (dream) g.drawImage(coatImage(g, c, back, true, Math.round(Sprites.asleep * GROW)), -28, by - 34, 56, 60);
     else if (opts.bald != null) { g.save(); g.translate(0, by); g.scale(14 / 38, 14 / 38); drawBald(g, c, 0, opts.bald); g.restore(); }
     else g.drawImage(coatImage(g, c, back, !helmet), -28, by - 34, 56, 60);
     g.lineWidth = 1;
@@ -677,7 +682,7 @@
     if (c.extra) for (const part of back ? ['top'] : ['face', 'top']) { g.save(); g.translate(part === 'face' ? look.x * 3 : 0, by); g.scale(14 / 38, 14 / 38); drawExtra(g, c.extra, 0, true, part); g.restore(); }
     if (c.skipper) { g.save(); g.translate(0, by); g.scale(14 / 38, 14 / 38); drawSkipper(g, 0, true); g.restore(); }
     if (helmet) drawHelmet(g, by - R + 3);
-    if (dream && !opts.quiet) drawZzz(g, 14, by - 14);
+    if ((dream || (opts.asleep && opts.grow != null)) && !opts.quiet) drawZzz(g, 14, by - 14);
 
     g.restore();
   }

@@ -170,6 +170,7 @@
   const lvl = (i) => LEVELS[i];
   const keyOf = (i) => (lvl(i) ? lvl(i).id || lvl(i).name : null);
   const sectionOf = (i) => (lvl(i) && lvl(i).section) || 'main';
+  const isDream = (i) => { const c = CHAPTERS[chapterOf(i)]; return !!c && c.prefix === 'gla'; };
   const isSandbox = (i) => !!(lvl(i) && lvl(i).sandbox);
 
   function chapterIndexByName(name) {
@@ -222,7 +223,7 @@
   function chapterGems(ch) {
     let sum = 0;
     for (const i of levelsOfChapter(ch)) {
-      if (isSandbox(i) || sectionOf(i) !== 'main') continue;
+      if (isSandbox(i) || isDream(i) || sectionOf(i) !== 'main') continue;
       sum += data.gems[keyOf(i)] || 0;
     }
     return sum;
@@ -381,7 +382,7 @@
   }
 
   function medalFor(s) {
-    if (s.sandbox) return 0;
+    if (s.sandbox || s.dream != null) return 0;
     const kinds = [];
     if (s.goals && s.goals.includes('exit')) for (const t of ['nugget', 'fossil']) if (s.lootTotal[t]) kinds.push(s.loot[t] >= s.lootTotal[t]);
     if (s.coinsTotal) kinds.push(s.coins >= s.coinsTotal);
@@ -485,6 +486,7 @@
     isLastOfGame,
     isFinal,
     isSandbox,
+    isDream,
     sectionOf,
     isDevChapter,
     visibleChapter,

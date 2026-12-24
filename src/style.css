@@ -239,6 +239,8 @@ html, body {
 .lvl.medal3::after { background-image: var(--medal3); }
 #overlayMedal { display: block; margin: -6px auto 4px; }
 #overlayMedal[hidden] { display: none; }
+#overlayHero { display: block; width: 300px; height: 210px; margin: 6px auto 4px; }
+#overlayHero[hidden] { display: none; }
 .soon {
   grid-column: 1 / -1;
   margin: auto;

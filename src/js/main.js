@@ -417,6 +417,7 @@
   // buttons: [[текст, действие], ...] — одна или две кнопки.
   function showOverlay(title, text, buttons, medal) {
     showMedal(medal || 0);
+    Podyom.stop($('overlayHero'));
     $('overlayText').hidden = false;
     $('overlayTitle').textContent = title;
     $('overlayText').textContent = text;
@@ -520,7 +521,7 @@
       Sfx.win();
       if (medal && Sfx.medal) Sfx.medal(medal);
       flushTime(levelIndex);
-      const res = Progress.markDone(levelIndex, state.moves, medal, state.gems);
+      const res = Progress.markDone(levelIndex, state.moves, medal, state.dream != null ? 0 : state.gems);
       if (counted()) {
         if (state.loot && state.loot.relic) Ach.give('relic');
         Ach.won(LEVELS[levelIndex].id, !dirty, state.moves);
@@ -604,6 +605,14 @@
   function showWin(medal, notes, buttons, prize) {
     showOverlay(state.sandbox ? 'Пройдено!' : 'Победа!', '', buttons, medal);
     const box = $('overlayText');
+    if (state.dream != null) {
+      const level = Math.min(20, Math.round(state.dream * 20) + 1);
+      $('overlayTitle').textContent = Podyom.HAIR[level] || 'Проснулся!';
+      box.textContent = Podyom.HAIR[level] ? (level < 20 ? 'Новая причёска готова!' : 'Вся шерсть на месте!') : Podyom.text(level);
+      for (const n of notes) if (n) box.textContent += '\n' + n.trim();
+      Podyom.play($('overlayHero'), level);
+      return;
+    }
     const add = (parent, cls, text) => {
       const el = document.createElement('div');
       el.className = cls;

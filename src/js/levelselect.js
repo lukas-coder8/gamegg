@@ -223,7 +223,7 @@
         el.innerHTML = '<i></i>ФИНАЛ';
         return el;
       }
-      if (!open || !all || Progress.isSandbox(i)) return null;
+      if (!open || !all || Progress.isSandbox(i) || Progress.isDream(i)) return null;
       const got = Math.min(all, Progress.gemsOf(i));
       el.className = 'lsChip' + (got === all ? ' full' : '');
       el.innerHTML = `<i></i>${got}/${all}`;
