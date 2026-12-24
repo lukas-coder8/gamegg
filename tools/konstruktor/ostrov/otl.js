@@ -1,0 +1,4 @@
+const {lvl}=require('./obshee.js');
+module.exports=(map,plan,n)=>{const l=lvl('ost-99','x',map),s=Game.createState(l),D={U:'up',D:'down',L:'left',R:'right'};let i=0;for(const c of plan.match(/~\d+|./g)){if(n&&i++>=n)break;if(c[0]==='~'){for(let k=0;k<+c.slice(1);k++)Game.tick(s,0.05),Game.resolve(s);continue}let ok=true;if(D[c])ok=Game.tryMove(s,D[c]).moved;else if(c==='c')ok=Game.place(s);else if(c==='q')ok=Game.whistle(s);else if(c==='f')ok=Game.gift(s);else if(c==='*')ok=Game.remote(s);else if(c==='!')ok=Game.use(s);for(let k=0;k<4;k++)Game.resolve(s);if(!ok){console.log('ход',i,c,'не вышел');break}}
+console.log(s.tiles.map((r,y)=>r.map((t,x)=>{const o=s.objects.find(q=>q.x===x&&q.y===y);return s.hero.x===x&&s.hero.y===y?'@':o?o.type[0]:({water:'W',edge:'/',floor:'.',trunk:'=',trunkW:'=',stump:'=',palm:'п'}[t]||'?')}).join('')).join('\n'),s.lostBy)};
+if(require.main===module)module.exports(JSON.parse(process.argv[2]),process.argv[3]);

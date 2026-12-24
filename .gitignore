@@ -10,3 +10,4 @@ build-info.json
 # личные заметки владельцев, на GitHub не уходят
 *.lichnoe.md
 __pycache__/
+tools/konstruktor/ostrov/o
