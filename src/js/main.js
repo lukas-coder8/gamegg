@@ -242,6 +242,7 @@
     finished = false;
     endTimer = 0;
     rec.reset();
+    scoped = false;
     renderer.snap(state);
     showScreen('game');
     // в пробе вместо «Уровни» и «Меню» — одна кнопка «В редактор»
@@ -296,7 +297,7 @@
   function refreshTips() {
     const h = state.hero;
     const lit = Game.hasLitDynamite(state);
-    const key = [steering, scoping, state.objects.some((o) => o.awake === true), h.x, h.y, h.dir, state.moves, state.sticks, state.lost, state.left, finished, lit].join();
+    const key = [state.id, scoped, steering, scoping, state.objects.some((o) => o.awake === true), h.x, h.y, h.dir, state.moves, state.sticks, state.lost, state.left, finished, lit].join();
     if (key === tipsKey) return;
     tipsKey = key;
     const off = state.lost || state.left || finished;
@@ -313,6 +314,9 @@
     $('tipPlace').lastChild.textContent = put === 'taken' ? 'забрать' : inCart ? 'в вагонетку' : 'положить';
     const spits = !off && !!Game.gift(copy()).spat;
     const bird = !off && state.objects.find((o) => o.type === 'parrot');
+    const food = spits && Game.gift(copy()).flower;
+    const sign = (o, icon) => ({ x: o.x, y: o.y, icon, key: Keys.label('gift') });
+    renderer.cue = off || lit || !state.sandbox ? null : food ? sign(food, 'ost') : bird && !bird.awake ? sign(bird, 'por') : !scoped && !scoping && Game.hasScope(state) ? sign(h, 'tok') : null;
     $('tipGift').hidden = !spits && !bird;
     $('tipGift').lastChild.textContent = spits ? 'выплюнуть' : bird && bird.awake ? 'усадить' : 'дудка';
     $('tipScope').hidden = off || !$('tipGift').hidden || !Game.hasScope(state);
@@ -756,7 +760,7 @@
         break;
       case 'Escape':
         if (scoping) scope(false);
-        else if (steering) steer(false);
+        else if (steering) { if (!renderer.tiltBusy(state)) steer(false); }
         else if (testLevel) backToEditor();
         else openLevels(Progress.chapterOf(levelIndex));
         break;
@@ -850,7 +854,7 @@
     }
     if (res.lever) {
       rec.add(letter, Game.hasLitDynamite(state));
-      if (res.power) award('switch');
+      if (res.power && letter === 'r') award('switch');
       if (res.power) Sfx.knife(res.on);
       else Sfx.lampClick();
       if (res.power && state.tiles.some((r) => r.some((t) => Game.DOOR_COLOR[t] === res.power))) Sfx.gate();
@@ -870,8 +874,10 @@
 
   const LOOK_LETTER = { up: 'n', down: 's', left: 'w', right: 'e' };
   let scoping = false;
+  let scoped = false;
   function scope(on) {
     scoping = on;
+    if (on) scoped = true;
     renderer.scoping = on;
     renderer.view = null;
     tipsKey = '';
@@ -1222,7 +1228,10 @@
         if (!runConveyor()) runCats();
         checkPlates();
       }
-      if (!finished && !state.lost && renderer.heroIdle(state) && (!Game.beltAt(state, state.hero.x, state.hero.y) || Game.heroStuck(state) || renderer.isIdle(state))) {
+      if (renderer.tiltBusy(state)) {
+        queued = null;
+        held.length = 0;
+      } else if (!finished && !state.lost && renderer.heroIdle(state) && (!Game.beltAt(state, state.hero.x, state.hero.y) || Game.heroStuck(state) || renderer.isIdle(state))) {
         const action = queued || held[held.length - 1];
         queued = null;
         if (action) {

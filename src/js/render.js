@@ -431,6 +431,18 @@
       this.lean = { x: d.x, y: d.y, t: this.time, long: slid.length ? 0.75 : 0.3, k: slid.length ? 1 : 0.35 };
       this.spin = (this.spin || 0) + (d.x + d.y) * Math.PI / 4 * (slid.length ? 2 : 0.5);
       this.sliding = new Set(slid.map((q) => q.o.id));
+      const lanes = {};
+      for (const q of slid) {
+        const lane = d.x ? q.o.y : q.o.x, n = lanes[lane] = (lanes[lane] || 0) + 1;
+        if (n > 1) this.hold.set(q.o.id, this.time + (n - 1) * 0.11);
+      }
+    }
+
+    tiltBusy(state) {
+      if (!this.sliding || !this.sliding.size) return false;
+      if ([...this.sliding].some((id) => { const o = state.objects.find((q) => q.id === id), p = this.pos.get(id); return this.travels(id) || (o && p && (p.x !== o.x || p.y !== o.y)); })) return true;
+      this.sliding = null;
+      return false;
     }
 
     leaning() {
@@ -459,8 +471,8 @@
       g.save();
       g.translate(cx, cy);
       g.rotate(Math.atan2(d.y, d.x));
-      if (v && age < 1.6) {
-        const far = Math.min(1, age / 0.35) * (v.long + 0.45) * T, a = Math.min(1, (1.6 - age) / 0.5);
+      if (v && age < 2.4) {
+        const far = Math.min(1, age / 0.35) * (v.long + 0.45) * T, a = Math.min(1, (2.4 - age) / 0.5);
         const grd = g.createLinearGradient(T * 0.6, 0, far + 1, 0);
         grd.addColorStop(0, `rgba(255,240,150,${0.6 * a})`);
         grd.addColorStop(1, `rgba(255,240,150,${0.18 * a})`);
@@ -469,6 +481,16 @@
         g.moveTo(T * 0.6, -5); g.lineTo(far, -T * 0.48); g.lineTo(far, T * 0.48); g.lineTo(T * 0.6, 5);
         g.closePath();
         g.fill();
+        if (age > 0.35 && v.long) {
+          g.save();
+          g.globalAlpha = a;
+          g.translate(v.long * T, 0);
+          for (const [w, c] of [[7, '#1c1008'], [3.4, '#ffd23a']]) {
+            g.lineWidth = w; g.strokeStyle = c; g.lineCap = 'round'; g.lineJoin = 'round';
+            for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { g.beginPath(); g.moveTo(i * 21, j * 10); g.lineTo(i * 21, j * 21); g.lineTo(i * 10, j * 21); g.stroke(); }
+          }
+          g.restore();
+        }
       }
       for (const [x, w, h, c, hi] of [[8, 13, 9, '#8a5426', '#c88a4a'], [19, 12, 12, '#d8a02a', '#ffe08a'], [29, 9, 15, '#b87a1c', '#ffd23a']]) {
         g.fillStyle = '#1c1008';
@@ -641,8 +663,22 @@
       Sprites.drawFurball(g, px + T / 2, py + T - 4 - (run ? Math.abs(Math.sin(this.time * 14)) * 3 : 0), Sprites.friendOf(9), { helmet: false, armsUp: !run && p < 1.6, wave: this.time * (p < 1.6 ? 14 : 3), walk: run ? this.time * 14 : 0 });
     }
 
-    drawSteer(g, px, py) {
-      const p = 3 + Math.sin(this.time * 6) * 2;
+    drawCue(g, ox, oy) {
+      const q = this.cue, x = ox + (q.x + 0.5) * T, y = oy + q.y * T - 20 + Math.sin(this.time * 4) * 2.5;
+      g.save();
+      g.translate(x, y);
+      g.lineJoin = 'round';
+      g.beginPath(); g.roundRect(-34, -19, 68, 36, 9); g.moveTo(-7, 16); g.lineTo(0, 25); g.lineTo(7, 16);
+      g.lineWidth = 5; g.strokeStyle = '#1c1008'; g.stroke(); g.fillStyle = '#fff6dc'; g.fill();
+      g.beginPath(); g.roundRect(-28, -13, 25, 25, 5); g.lineWidth = 3; g.stroke(); g.fillStyle = '#d8a45c'; g.fill();
+      g.beginPath(); g.roundRect(-26, -13, 21, 20, 4); g.fillStyle = '#f6d9a4'; g.fill();
+      g.fillStyle = '#1c1008'; g.font = '900 15px "Arial Black", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(q.key, -15.5, -2);
+      g.translate(1, -14); g.scale(0.22, 0.22); Podarki.draw(q.icon, g);
+      g.restore();
+    }
+
+    drawSteer(g, px, py, wait) {
+      const p = wait ? 0 : 3 + Math.sin(this.time * 6) * 2;
       for (const [a, dx, dy] of [[0, 1, 0], [Math.PI / 2, 0, 1], [Math.PI, -1, 0], [-Math.PI / 2, 0, -1]]) {
         g.save();
         g.translate(px + T / 2 + dx * (T * 0.86 + p), py + T / 2 + dy * (T * 0.86 + p));
@@ -651,7 +687,7 @@
         [[-8, -5], [0, -5], [0, -11], [11, 0], [0, 11], [0, 5], [-8, 5]].forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
         g.closePath();
         g.lineJoin = 'round'; g.lineWidth = 4.5; g.strokeStyle = '#1c1008'; g.stroke();
-        g.fillStyle = '#ffd23a'; g.fill();
+        g.fillStyle = wait ? '#8a8478' : '#ffd23a'; g.fill();
         g.restore();
       }
     }
@@ -959,7 +995,8 @@
       if (!state.classic) this.drawCranes(g, state, ox, oy);
       if (state.fog && !Renderer.lightsOff) this.drawFog(g, state, ox, oy);
       if (this.scoping && !state.lost) this.drawView(g, ox + hp.x * T, oy + hp.y * T, state);
-      if ((this.steering || this.scoping) && !state.lost) this.drawSteer(g, ox + hp.x * T, oy + hp.y * T);
+      if ((this.steering || this.scoping) && !state.lost) this.drawSteer(g, ox + hp.x * T, oy + hp.y * T, this.steering && this.tiltBusy(state));
+      if (this.cue && !state.lost && !this.steering && !this.scoping) this.drawCue(g, ox, oy);
       if (!state.classic) this.drawLight(g, state, ox, oy, vw, vh);
       this.drawEffects(g);
     }
