@@ -119,9 +119,9 @@
     PAL = palette(opts.chapter || 0);
     yard = PAL === PALETTES[4];
     const P = PAL;
-    const bio = [null, null, null, ['ash', 'ash'], null, ['quay', 'deck'], ['sand', 'jungle']][chapterIndex(opts.chapter || 0)];
+    const bio = [null, null, null, ['ash', 'ash'], null, ['quay', 'deck', 'bridge'], ['sand', 'jungle']][chapterIndex(opts.chapter || 0)];
     const soil = (x, y) => (opts.ground ? (opts.ground[y] || '')[x] || '.' : '.');
-    const kindOf = (x, y) => bio[soil(x, y) === ',' ? 1 : 0];
+    const kindOf = (x, y) => (soil(x, y) === ':' && bio[2]) || bio[soil(x, y) === ',' ? 1 : 0];
 
     // 1. Пол: тропинка и трава
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -129,7 +129,7 @@
       const gch = opts.ground ? (opts.ground[y] || '')[x] || '.' : GRASS.includes(c) ? ',' : '.';
       const floorish = PATH.includes(c) || GRASS.includes(c) || isH(c);
       const gr = floorish && gch === ',';
-      if (bio && floorish && (isH(c) || '.,'.includes(gch) || (gch === '-' && bio[0] === 'ash'))) {
+      if (bio && floorish && (isH(c) || '.,'.includes(gch) || (gch === ':' && bio[2]) || (gch === '-' && bio[0] === 'ash'))) {
         Biomy.FLOOR[kindOf(x, y)](g, x, y);
         continue;
       }
@@ -164,6 +164,8 @@
       else if (gz === '+' && fl) drawBasalt(g, x * S, y * S, hash(x, y) % 7 + 1);
       else if (at(x, y) === 'S') drawSand(g, x * S, y * S, hash(x, y) % 9973 + 1, 0);
     }
+
+    if (bio && bio[2]) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (kindOf(x, y) === bio[2] && !isH(at(x, y)) && !isW(at(x, y))) Biomy.lip(g, x, y, (a, b) => a >= 0 && b >= 0 && a < w && b < h && kindOf(a, b) !== bio[2] && !isH(at(a, b)) && !isW(at(a, b)));
 
     // 2. Вода с илистыми берегами
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
