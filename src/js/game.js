@@ -1625,7 +1625,9 @@
 
   function act(s) {
     if (useDetonatorNear(s)) return { detonated: use(s) };
-    if (leverNear(s, true) || switchNear(s, true)) return lever(s) || {};
+    const near = lastPlaced(s);
+    const risky = near && Math.hypot(s.hero.x - near.x, s.hero.y - near.y) < 2 && (leverNear(s) || switchNear(s));
+    if (risky || leverNear(s, true) || switchNear(s, true)) return lever(s) || {};
     const o = remote(s);
     return o ? { remote: o } : lever(s) || {};
   }

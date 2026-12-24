@@ -300,11 +300,13 @@
       const { history, ...rest } = state;
       return Object.assign(JSON.parse(JSON.stringify(rest)), { history: [] });
     };
-    const put = off ? false : Game.place(copy());
+    const trial = copy();
+    const put = off ? false : Game.place(trial);
+    const inCart = put === true && trial.objects[trial.objects.length - 1].ride != null;
     const wheel = off ? null : steering || Game.wheelFirst(state);
     const use = off || lit || wheel ? {} : Game.act(copy());
     $('tipPlace').hidden = !put;
-    $('tipPlace').lastChild.textContent = put === 'taken' ? 'забрать' : 'положить';
+    $('tipPlace').lastChild.textContent = put === 'taken' ? 'забрать' : inCart ? 'в вагонетку' : 'положить';
     const spits = !off && !!Game.gift(copy()).spat;
     const bird = !off && state.objects.find((o) => o.type === 'parrot');
     $('tipGift').hidden = !spits && !bird;
