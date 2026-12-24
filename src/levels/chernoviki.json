@@ -2467,5 +2467,41 @@
       "/.....lfff.../",
       "//////////////"
     ]
+  },
+  {
+    "id": "lug-03",
+    "name": "Пруд",
+    "chapter": "Луг",
+    "section": "tutorial",
+    "sandbox": true,
+    "goals": ["collect"],
+    "status": "verified",
+    "solution": "URURULLDLRLLRULUURRUURRLLDDLLDDRRRRRUU",
+    "ground": [
+      "...............",
+      "...............",
+      "...............",
+      "...............",
+      "...............",
+      "...............",
+      "...............",
+      "...............",
+      "...............",
+      "...............",
+      "..............."
+    ],
+    "map": [
+      "HHHHHHHHHHHHHHH",
+      "HHHHHHHHHHHHHHH",
+      "HHH......$..HHH",
+      "HHHWWWruWWWWHHH",
+      "HHHWWuuurWoWHHH",
+      "HHHWWuWrWWKWHHH",
+      "HHH.........HHH",
+      "HHH.....c...HHH",
+      "HHH.........HHH",
+      "HHHHHHH.HHHHHHH",
+      "HHHHHHHEHHHHHHH"
+    ]
   }
 ]

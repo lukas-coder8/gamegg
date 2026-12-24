@@ -2935,7 +2935,46 @@
     if (vert) g.fillRect(x0, y0, 1, h); else g.fillRect(x0, y0, w, 1);
   }
 
+  function ironRoom(g, p, part, open) {
+    const x0 = p.x * S + 3, x1 = (p.x + p.w) * S - 3, w = x1 - x0, mx = (x0 + x1) / 2, floor = (p.y + p.h) * S - 7, top = p.y * S - (p.h === 1 ? 6 : 2);
+    const dx = p.gx * S, dy = p.gy * S, low = p.gy === p.y + p.h - 1;
+    const side = !p.core.some((c) => c[0] === p.gx && c[1] !== p.gy) ? (p.gx === p.x ? -1 : 1) : 0;
+    const roof = (x) => { const e = Math.min(x - x0, x1 - x, 14) / 14; return top + 10 - Math.sin(e * Math.PI / 2) * 8; };
+    const dome = () => { g.moveTo(x0, floor); g.lineTo(x0, top + 10); g.quadraticCurveTo(x0 + 2, top + 2, x0 + 14, top + 2); g.lineTo(x1 - 14, top + 2); g.quadraticCurveTo(x1 - 2, top + 2, x1, top + 10); g.lineTo(x1, floor); };
+    if (part === 'back') {
+      blob(g, mx + 1, floor + 5, w / 2 + 3, 5, 'rgba(0,0,0,0.26)');
+      g.fillStyle = OUT; g.beginPath(); g.roundRect(x0 - 2, floor - 1, w + 4, 8, 3); g.fill();
+      g.fillStyle = '#9a968a'; g.beginPath(); g.roundRect(x0 - 1, floor, w + 2, 6, 2); g.fill();
+      g.fillStyle = '#c8c4b6'; g.fillRect(x0 + 1, floor + 1, w - 2, 1);
+      g.beginPath(); dome(); g.closePath();
+      const q = g.createLinearGradient(0, top, 0, floor); q.addColorStop(0, '#3a322a'); q.addColorStop(1, '#5e5242');
+      g.fillStyle = q; g.fill();
+      return;
+    }
+    const n = Math.round((w - 3) / 8), hole = (x) => open && x > dx - 1 && x < dx + S;
+    for (let i = 0; i <= n; i++) {
+      const bx = x0 + i * (w - 3) / n, by = roof(bx + 1);
+      if (hole(bx)) continue;
+      g.fillStyle = OUT; g.fillRect(bx - 0.5, by, 3, floor - by);
+      g.fillStyle = '#7a7e88'; g.fillRect(bx, by, 2, floor - by);
+      g.fillStyle = '#d4d8e0'; g.fillRect(bx, by, 1, floor - by);
+    }
+    g.lineCap = 'butt';
+    const arch = () => { g.beginPath(); g.moveTo(x0, top + 10); g.quadraticCurveTo(x0 + 2, top + 2, x0 + 14, top + 2); g.lineTo(x1 - 14, top + 2); g.quadraticCurveTo(x1 - 2, top + 2, x1, top + 10); };
+    arch(); g.strokeStyle = OUT; g.lineWidth = 4; g.stroke(); g.strokeStyle = '#8a8e98'; g.lineWidth = 2; g.stroke();
+    const rim = (yy, a, b) => { if (b - a < 3) return; g.fillStyle = OUT; g.fillRect(a - 2, yy - 2, b - a + 4, 5); g.fillStyle = '#6a6e78'; g.fillRect(a - 1, yy - 1, b - a + 2, 3); g.fillStyle = '#b8bcc6'; g.fillRect(a - 1, yy - 1, b - a + 2, 1); };
+    for (const yy of [top + 11, floor - 2]) { if (open && !side && (yy > dy || !low)) { rim(yy, x0, dx); rim(yy, dx + S, x1); } else rim(yy, x0, x1); }
+    g.beginPath(); g.arc(mx, top - 2, 3.5, 0, Math.PI * 2); g.strokeStyle = OUT; g.lineWidth = 3; g.stroke(); g.strokeStyle = '#a0a4ae'; g.lineWidth = 1.5; g.stroke();
+    if (open) return;
+    const lx = side ? (side < 0 ? x0 : x1) : dx + S / 2, ly = side ? Math.min(floor - 8, dy + S / 2) : low ? floor - 3 : top + 4;
+    g.beginPath(); g.arc(lx, ly - 1, 3.5, Math.PI, 0); g.strokeStyle = OUT; g.lineWidth = 3; g.stroke(); g.strokeStyle = '#c09018'; g.lineWidth = 1.5; g.stroke();
+    g.fillStyle = OUT; g.beginPath(); g.roundRect(lx - 5.5, ly - 1.5, 11, 9, 2); g.fill();
+    g.fillStyle = '#f0c030'; g.beginPath(); g.roundRect(lx - 4.5, ly - 0.5, 9, 7, 1.5); g.fill();
+    g.fillStyle = '#fff0a0'; g.fillRect(lx - 3.5, ly, 3, 1);
+    g.fillStyle = OUT; g.fillRect(lx - 0.5, ly + 2, 1.5, 3);
+  }
   function bigCage(g, p, part, open) {
+    if (!p.vip) return ironRoom(g, p, part, open);
     const V = p.vip, C = p.steel ? ['#5a6675', '#97a5b6', '#2c343f'] : V ? ['#8a3aa8', '#cc7ae8', '#4e1a68'] : ['#a86a34', '#d09a58', '#6e4218'], W0 = p.w * S, x0 = p.x * S + 2, x1 = x0 + W0 - 4, y1 = (p.y + p.h) * S - 2, y0 = p.y * S + 1 - (p.h === 1 ? 16 : 0), w = x1 - x0;
     const beam = (y, h, sd) => {
       g.fillStyle = OUT; g.beginPath(); g.roundRect(x0 - 3, y - 1.5, w + 6, h + 3, 4); g.fill();
