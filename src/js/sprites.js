@@ -561,14 +561,35 @@
   //   opts.armsUp — лапы вверх («спасите!»), opts.wave — фаза махания
   //   opts.cheer  — лапы вверх, но от радости (освобождённый друг)
   //   opts.walk   — фаза шага (0 — стоит)
+  function drawZzz(g, x, y) {
+    const t = performance.now() / 1000;
+    g.save();
+    g.textAlign = 'center';
+    g.lineJoin = 'round';
+    for (let i = 0; i < 3; i++) {
+      const k = (t * 0.45 + i / 3) % 1, s = 8 + k * 8;
+      g.globalAlpha = Math.min(1, k * 5, (1 - k) * 3);
+      g.font = `900 ${s}px "Arial Black", Arial, sans-serif`;
+      g.lineWidth = 3.4;
+      g.strokeStyle = '#1e140c';
+      const zx = x + k * 13 + Math.sin(k * 7) * 2.5, zy = y - k * 24;
+      g.strokeText('Z', zx, zy);
+      g.fillStyle = '#ffffff';
+      g.fillText('Z', zx, zy);
+    }
+    g.restore();
+  }
+
   function drawFurball(g, cx, footY, c, opts = {}) {
+    const dream = Sprites.asleep != null && (c === HERO || c.name === HERO.name);
+    if (dream) opts = { ...opts, bald: Sprites.asleep, asleep: true };
     const look = opts.look || { x: 0, y: 1 };
     const back = look.y < 0; // идёт от нас — видим спину
     const walk = opts.walk || 0;
     const step = walk ? Math.sin(walk) * 2 : 0;
     const R = 14; // радиус тела
     const by = -20; // центр тела
-    const helmet = c.helm || (opts.helmet && !(Sprites.noHelmet && c === HERO));
+    const helmet = !dream && (c.helm || (opts.helmet && !(Sprites.noHelmet && c === HERO)));
 
     g.save();
     g.translate(Math.round(cx), Math.round(footY));
@@ -629,6 +650,7 @@
     if (c.extra) for (const part of back ? ['top'] : ['face', 'top']) { g.save(); g.translate(part === 'face' ? look.x * 3 : 0, by); g.scale(14 / 38, 14 / 38); drawExtra(g, c.extra, 0, true, part); g.restore(); }
     if (c.skipper) { g.save(); g.translate(0, by); g.scale(14 / 38, 14 / 38); drawSkipper(g, 0, true); g.restore(); }
     if (helmet) drawHelmet(g, by - R + 3);
+    if (dream) drawZzz(g, 14, by - 14);
 
     g.restore();
   }
@@ -639,6 +661,27 @@
     const wide = mood === 'wow' ? 0.8 : 0;
     const lx = look.x * 3;
     const ly = look.y > 0 ? 1 : 0;
+    if (opts.asleep) {
+      g.save();
+      g.lineCap = 'round';
+      g.lineWidth = 2;
+      g.strokeStyle = OUTLINE;
+      for (const sx of [-1, 1]) {
+        g.beginPath();
+        g.moveTo(sx * 5 + lx - 4, by - 3 + ly);
+        g.quadraticCurveTo(sx * 5 + lx, by + 1.5 + ly, sx * 5 + lx + 4, by - 3 + ly);
+        g.stroke();
+      }
+      const o = 1.6 + Math.sin(performance.now() / 700) * 0.8;
+      g.lineWidth = 1;
+      g.fillStyle = '#5a1410';
+      g.beginPath();
+      g.ellipse(lx, by + 6 + ly, o + 0.4, o + 0.8, 0, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+      g.restore();
+      return;
+    }
     // большие глаза
     for (const sx of [-1, 1]) {
       const ex = sx * 5 + lx;

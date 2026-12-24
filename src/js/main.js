@@ -850,12 +850,14 @@
     }
     if (res.lever) {
       rec.add(letter, Game.hasLitDynamite(state));
+      if (res.power) award('switch');
       if (res.power) Sfx.knife(res.on);
       else Sfx.lampClick();
       if (res.power && state.tiles.some((r) => r.some((t) => Game.DOOR_COLOR[t] === res.power))) Sfx.gate();
       if (res.crane) {
         Sfx.crane();
         renderer.craned(res.crane);
+        if (res.crane.load) award('crane');
       } else if (!res.lamp && !res.power) { Sfx.cart(); award('cart'); }
       renderer.leverPulled(res.lever);
       ramSound(res.ev);
@@ -876,8 +878,11 @@
   }
 
   function doLook(dir) {
+    const seen = Object.keys(state.seen || {}).length;
     const res = Game.look(state, dir);
     if (!res) return;
+    if (state.fog && Object.keys(state.seen).length > seen) award('fog');
+    if (res.mate) award('mate');
     renderer.looked(dir, res);
     Sfx.look();
     onLever(res, LOOK_LETTER[dir]);
@@ -901,6 +906,7 @@
     rec.add(TILT_LETTER[dir], Game.hasLitDynamite(state));
     Sfx.wheel();
     renderer.tilted(dir, res.slid);
+    award('tilt');
     moveEvents(res);
     updateHud();
   }
@@ -945,6 +951,7 @@
         rec.add('f', Game.hasLitDynamite(state));
         Sfx.spit();
         renderer.spat(got);
+        award('spit');
         moveEvents(got);
         updateHud();
       } else if (got.full) {
@@ -955,6 +962,7 @@
         if (!w) return;
         rec.add('q', Game.hasLitDynamite(state));
         Sfx.pipe(w.awake);
+        if (w.awake) award('parrot');
         renderer.whistled(w);
         updateHud();
       } else if (Game.hasScope(state)) {
@@ -989,6 +997,7 @@
       held.length = 0;
       renderer.hopped(Game.DIRS[state.hero.dir]);
       Sfx.hot();
+      award('hot');
       return;
     }
     if (res.bump && !res.moved) {
@@ -1034,8 +1043,11 @@
     cordsWas = { s: state, list: state.cords };
     if (!was || was === state.cords) return;
     state.cords.forEach((c, i) => {
-      if (c.boom && !was[i].boom) renderer.bombed(c);
-      else if (c.out && !was[i].out) {
+      if (c.boom && !was[i].boom) {
+        renderer.bombed(c);
+        award('fuse');
+      } else if (c.out && !was[i].out) {
+        award('snuff');
         renderer.snuffed(c);
         Sfx.snuff();
       } else if (c.at > was[i].at) Sfx.cord(c.path.length - c.at);
@@ -1045,9 +1057,11 @@
   function moveEvents(res) {
     if (res.flew) {
       Sfx.steam();
+      award('steam');
       renderer.flew(res.flew);
     }
     for (const a of res.ate || []) renderer.eaten(a, () => Sfx.chomp());
+    if ((res.ate || []).length) award('feed');
     for (const it of res.collected || []) {
       if (it.type === 'potion') {
         Sfx.gulp();
@@ -1063,6 +1077,7 @@
     for (const p of res.crumbled || []) {
       Sfx.crack();
       renderer.crumbled(p);
+      award('plank');
     }
     for (const p of res.snapped || []) {
       Sfx.crack();
@@ -1087,6 +1102,7 @@
     const list = Game.runCats(state);
     if (!list.length) return false;
     Sfx.purr();
+    award('cat');
     return true;
   }
 
@@ -1113,6 +1129,7 @@
       else {
         Sfx.zapOff();
         award('wire');
+        if (state.objects.some((o) => ['bolt', 'diamond', 'tri'].includes(Game.DOOR_COLOR[Game.tileAt(state, o.x, o.y)]) && !Game.wireOn(state, Game.DOOR_COLOR[Game.tileAt(state, o.x, o.y)]))) award('doorstop');
       }
     }
     wiresKey = wires;
@@ -1139,6 +1156,7 @@
     const afloat = state.objects.filter((o) => renderer.travels(o.id)).map((o) => ({ ...o }));
     const ev = Game.settle(state);
     if (ev.bridges.some((p) => !p.lava && !p.plank)) award('log');
+    if (ev.bridges.some((p) => p.lava)) award('ford');
     for (const p of [...ev.bridges, ...ev.sank]) {
       const o = afloat.find((q) => q.x === p.x && q.y === p.y && !state.objects.some((z) => z.id === q.id));
       if (o) renderer.ghost(o, () => landed(p));
@@ -1216,10 +1234,11 @@
       const ev = Game.tick(state, dt);
       rec.advance(dt);
       if (ev.drained.length) { Sfx.drain(); award('dam'); }
-      if (ev.scared) Sfx.hiss();
+      if (ev.scared) { Sfx.hiss(); award('meow'); }
       if (ev.felled) {
         Sfx.palm();
         renderer.felled(ev.felled);
+        if (ev.felled.some((f) => f.len)) award('palm');
       }
       if (ev.rocks.length) { Sfx.rock(); award('rock'); }
       if (ev.clang) Sfx.clang();

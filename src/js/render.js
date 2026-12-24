@@ -723,6 +723,11 @@
     // ---------- Отрисовка ----------
 
     draw(state) {
+      Sprites.asleep = state.dream;
+      try { this.paint(state); } finally { Sprites.asleep = null; }
+    }
+
+    paint(state) {
       Sprites.noHelmet = Terrain.chapterIndex(state.chapter) === 0;
       Terrain.setYard(Terrain.chapterIndex(state.chapter) === 4);
       this.pens = state.classic ? [] : (state.pens || []).filter((p) => p.vip || Sprites.noHelmet);

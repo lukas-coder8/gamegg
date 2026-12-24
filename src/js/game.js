@@ -240,10 +240,14 @@
   const ENTRY = { kar: 'rope', tok: 'wire', por: 'cannon', ost: 'coconut', vul: 'vine', gla: 'bed' };
   const ENTRY_LOOK = { 'Карьер': 'rope', 'Электростанция': 'wire', 'Вулкан': 'vine', 'Порт': 'cannon', 'Остров': 'coconut' };
 
-  const ENTRY_SHOW = { 'por-91': 'wire', 'por-92': 'cannon', 'por-93': 'bed', 'por-94': 'coconut' };
+  function dreamOf(def) {
+    const w = globalThis.window || globalThis, c = (w.CHAPTERS || []).find((x) => x.prefix === 'gla');
+    if (!c || def.chapter !== c.name) return null;
+    const all = (w.LEVELS || []).filter((l) => l.chapter === c.name);
+    return all.length ? Math.max(0, all.findIndex((l) => l.id === def.id)) / all.length : 0;
+  }
 
   function entryKind(def) {
-    if (ENTRY_SHOW[def.id]) return ENTRY_SHOW[def.id];
     const c = ((globalThis.window && globalThis.window.CHAPTERS) || globalThis.CHAPTERS || []).find((x) => x.name === def.chapter);
     return ENTRY[(c && c.prefix) || String(def.id || '').split('-')[0]] || ENTRY_LOOK[def.look || def.chapter] || null;
   }
@@ -576,6 +580,7 @@
       moves: 0,
       friendsTotal: objects.filter((o) => o.type === 'cage').length,
       friendsFreed: 0,
+      dream: dreamOf(def),
       coinsTotal: items.filter((i) => i.type === 'coin').length,
       gemsTotal: items.filter((i) => i.type === 'gem').length,
       coins: 0,
