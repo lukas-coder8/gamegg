@@ -12,11 +12,13 @@ with sync_playwright() as p:
         if pg.locator('#menuScreen').is_hidden(): pg.evaluate("()=>document.getElementById('overlay').hidden||0");
         pg.keyboard.press("Enter");pg.wait_for_timeout(1000)
         sol=pg.evaluate("n=>LEVELS.find(l=>l.name===n).solution",n);door=False
-        for a in re.findall(r'~\d+|.',sol):
+        toks=re.findall(r'~\d+|.',sol)
+        for i,a in enumerate(toks):
             if a[0]=='~': pg.wait_for_timeout(int(a[1:])*50);continue
             h=pg.evaluate("()=>__cur.moves");pg.keyboard.press(K[a])
             try: pg.wait_for_function("h=>__cur.moves>h&&__r.isIdle(__cur)",arg=h,timeout=5000)
             except Exception: print('застряла',a,pg.evaluate("()=>[__cur.hero,__cur.moves,__cur.turn,__cur.glow,__cur.lost,Game.isStuck(__cur),__cur.tiles[__cur.hero.y].slice(__cur.hero.x-2,__cur.hero.x+4),document.activeElement.id,document.getElementById('overlay').hidden]"));pg.screenshot(path='/tmp/stuck.png');break
+            if a=='*' and not toks[i+1:i+2]==[] and toks[i+1][0]!='~': pg.wait_for_function("()=>!Game.hasLitDynamite(__cur)&&__r.isIdle(__cur)",timeout=9000)
             if not door: door=True;pg.wait_for_timeout(250);pg.screenshot(path=f'/tmp/l_{n}.png')
         pg.wait_for_timeout(3500);print(n,pg.evaluate("()=>[__cur.name,Game.isWon(__cur),__cur.lostBy,__cur.coins+'/'+__cur.coinsTotal,__cur.gems+'/'+__cur.gemsTotal]"),pg.inner_text('#overlayTitle'),flush=True)
         pg.reload();pg.wait_for_timeout(4500);pg.evaluate('''()=>{const f=Renderer.prototype.draw;Renderer.prototype.draw=function(s){window.__r=this;window.__cur=s;return f.call(this,s)}}''')
