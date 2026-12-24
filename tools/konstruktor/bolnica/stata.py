@@ -10,16 +10,16 @@ R=[['Вода','Бревно в мостик','L','L'],['Вода','Течени
 ['Остров','Попугай','ф','ф'],['Остров','Пальма-мост','п','п'],['Остров','Дикий зубастый цветок','Ц','Ц'],
 ['Вулкан','Глыба','&','&'],['Вулкан','Лава','l','l'],['Вулкан','Зубастик в горшке','ц','ц'],['Вулкан','Горящий шнур и бочка злодея','Ї','Ґ'],['Вулкан','Гейзер','Ь','Ь']]
 with sync_playwright() as p:
-    b=p.chromium.launch();pg=b.new_page(viewport={'width':1500,'height':1000})
+    b=p.chromium.launch();pg=b.new_page(viewport={'width':1680,'height':1000})
     pg.on('pageerror',lambda e:print('ERR',e))
-    pg.goto('http://localhost:8149/src/');pg.wait_for_timeout(1500)
+    pg.goto('http://localhost:8149/src/');pg.wait_for_timeout(1680)
     print(pg.evaluate('''R=>{
 const L=LEVELS.filter(l=>l.chapter==='Больница'),rest=LEVELS.filter(l=>!['Больница','Сборник'].includes(l.chapter));
 const has=(l,k)=>k==='fog'?!!l.fog:k==='dark'?(l.look||l.chapter)==='Ночная тюрьма':[...l.map.join('')].some(c=>k.includes(c));
 const bio=l=>l.look;const W='#e9dcc0';
 const el=(t,s,x)=>{const e=document.createElement(t);e.style=s;if(x!=null)e.textContent=x;return e};
-const d=el('div','position:absolute;left:0;top:0;width:1500px;background:#2b1b10;z-index:99999;padding:24px;box-sizing:border-box;color:#fff3d0;font:700 18px Arial');d.id='st';document.body.append(d);document.body.style.overflow='visible';
-const g=el('div','display:grid;grid-template-columns:100px 44px 290px repeat('+L.length+',86px) 1fr;gap:3px;align-items:center');d.append(g);
+const d=el('div','position:absolute;left:0;top:0;width:1680px;background:#2b1b10;z-index:99999;padding:24px;box-sizing:border-box;color:#fff3d0;font:700 18px Arial');d.id='st';document.body.append(d);document.body.style.overflow='visible';
+const g=el('div','display:grid;grid-template-columns:100px 44px 290px repeat('+L.length+',84px) 1fr;gap:3px;align-items:center');d.append(g);
 const c=(s,x)=>{const e=el('div',s,x);g.append(e);return e};
 c('');c('');c('font-size:22px;color:#ffd040','Больница: '+L.length+' уровней');for(const l of L)c('font-size:11px;text-align:center;line-height:15px;height:48px;display:flex;align-items:center;justify-content:center',l.name);c('font-size:13px;text-align:center;line-height:15px','в остальной игре, уровней');
 const col={'Луг':'#5fa03a','Карьер':'#c98a3a','Электростанция':'#8a8a40','Порт':'#3a7ac0','Остров':'#2fa08a','Вулкан':'#b8432a'};
@@ -30,5 +30,5 @@ const rows=ic==='Ї'?['/////','@..../','/.Їґ/','/..Ґ/','/////'].map(r=>r.slic
 c('padding-left:6px;'+(u?'':'color:#ff9a7a'),n);for(const l of L){const y=has(l,k);c('height:36px;border-radius:5px;background:'+(y?'#7ac943':'#402a1a'))}
 c('text-align:center;color:#c8b48a',o)}
 return out.join('\\n')}''',R))
-    h=pg.evaluate("document.getElementById('st').getBoundingClientRect().height");pg.set_viewport_size({'width':1500,'height':int(h)});pg.wait_for_timeout(300)
+    h=pg.evaluate("document.getElementById('st').getBoundingClientRect().height");pg.set_viewport_size({'width':1680,'height':int(h)});pg.wait_for_timeout(300)
     pg.locator('#st').screenshot(path=sys.argv[1]);b.close()

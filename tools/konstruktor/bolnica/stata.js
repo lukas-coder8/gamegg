@@ -1,0 +1,13 @@
+const fs=require('fs'),P=__dirname+'/../../../',src=fs.readFileSync(P+'tools/konstruktor/bolnica/stata.py','utf8'),i=src.indexOf('R=['),R=eval(src.slice(i+2,src.indexOf("]]",i)+2));
+const L=require(P+'tools/levels-file.js').read(P+'src/levels/levels.js').levels,B=L.filter(l=>l.chapter==='Больница'),O=L.filter(l=>!['Больница','Сборник'].includes(l.chapter));
+const has=(l,k)=>k==='fog'?!!l.fog:k==='dark'?(l.look||l.chapter)==='Ночная тюрьма':[...l.map.join('')].some(c=>k.includes(c));
+const U=R.map(([g,n,,k])=>({g,n,k,b:B.filter(l=>has(l,k)),o:O.filter(l=>has(l,k)).length}));const no=U.filter(u=>!u.b.length);
+let t=`# Больница: какие механики уже использованы\n\nКартинка — \`design/bolnica-mehaniki.png\`. Обновить обе: \`tools/konstruktor/bolnica/stata.py\` и \`stata.js\`. Замыслы и порядок уровней — \`design/PLAN-bolnica.md\`.\nСостояние на 25.12.2026: ${B.length} уровней из 20.\n\n## Не использовано ни разу (${no.length} из ${U.length}) — брать отсюда\n`;
+for(const g of [...new Set(no.map(u=>u.g))])t+=`- ${g}: ${no.filter(u=>u.g===g).map(u=>u.n.toLowerCase()).join(', ')}\n`;
+const bio={};B.forEach(l=>bio[l.look]=(bio[l.look]||0)+1);const all=['Луг','Карьер','Ночная тюрьма','Электростанция','Порт','Остров','Вулкан'];
+t+=`\n## Виды глав (биомы)\n${all.map(b=>`${b} — ${bio[b]||'ни одного'}`).join(', ')}.\n\n## Что в каждом уровне\n| № | Уровень | Вид | Механики |\n|---|---|---|---|\n`;
+B.forEach((l,j)=>t+=`| ${j+1} | ${l.name} (\`${l.id}\`) | ${l.look} | ${U.filter(u=>has(l,u.k)).map(u=>u.n.toLowerCase()).join(', ')} |\n`);
+t+=`\n## Все механики\n«В Больнице» — в скольких уровнях главы, «в игре» — в скольких уровнях остальных глав.\n\n| Глава | Механика | Символ | В Больнице | В игре |\n|---|---|---|---|---|\n`;
+for(const u of U)t+=`| ${u.g} | ${u.n} | ${{fog:'поле `fog`',dark:'вид «Ночная тюрьма»'}[u.k]||'`'+u.k+'`'} | ${u.b.length||'**0**'} | ${u.o} |\n`;
+t+=`\n## Что сказала владелица (24–25.12.2026)\n- Механик много, а уровни повторяют одно и то же. Нужна новая мысль, а не те же загадки с другими предметами.\n- Понравились как уникальные: «Суши-бар», «Кошкин экспресс», «Восьмибалльный шторм», «Огненная змея»; «Потоп» — новая идея.\n- Похожи между собой: «Лужа на луже», «Завод сошёл с ума», «Куда кинет», «Ни шагу назад» — россыпь мелочей по всей карте. Больше таких не делать.\n- Отклонено: лабиринт из сторожей («Сорок сторожей») и остальное из списка в \`PLAN-bolnica.md\`.\n- Только механики, которые уже были в прежних главах; плота нет. Карта большая и заполненная.\n`;
+fs.writeFileSync(P+'design/bolnica-mehaniki.md',t);console.log(t);
