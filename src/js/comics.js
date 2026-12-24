@@ -1380,24 +1380,32 @@
     show(all) {
       this.prevBtn.hidden = !this.n;
       if (!this.cache[this.n]) { const c = document.createElement('canvas'); page(c, this.pages[this.n]); this.cache[this.n] = c; }
-      this.t0 = performance.now() - (all ? 1e5 : 0);
+      this.i = all ? this.pages[this.n].length : 0;
+      this.t0 = performance.now();
       if (!this.raf) this.raf = requestAnimationFrame((t) => this.draw(t));
     }
     draw() {
-      const g = this.g, img = this.cache[this.n], t = (performance.now() - this.t0) / 1000, list = this.pages[this.n];
+      const g = this.g, img = this.cache[this.n], list = this.pages[this.n], HOLD = 2.3;
+      let t = (performance.now() - this.t0) / 1000;
+      if (this.i < list.length && t > HOLD) { this.i++; this.t0 = performance.now(); t = 0; }
       g.setTransform(2, 0, 0, 2, 0, 0); g.globalAlpha = 1; g.fillStyle = '#eedfba'; g.fillRect(0, 0, W, H);
-      let busy = false;
+      const over = this.i >= list.length, shade = over ? 1 - Math.min(1, t / 0.4) : Math.min(1, t / 0.4);
       list.forEach(([x, y, w, h], i) => {
-        const k = Math.max(0, Math.min(1, (t - i * 0.55) / 0.3)); if (k < 1) busy = true; if (!k) return;
+        if (i > this.i) return;
+        const k = i < this.i ? 1 : Math.min(1, t / 0.3); if (!k) return;
         const e = 1 - (1 - k) ** 3, z = 0.94 + 0.06 * e, a = x - 8, b = y - 8, cw = w + 17, ch = h + 18;
-        g.globalAlpha = e; g.drawImage(img, a * 2, b * 2, cw * 2, ch * 2, a + cw * (1 - z) / 2, b + ch * (1 - z) / 2, cw * z, ch * z);
+        const dim = over ? (i < list.length - 1 ? shade : 0) : i === this.i ? 0 : i === this.i - 1 ? shade : 1;
+        g.globalAlpha = e * (1 - 0.45 * dim); g.drawImage(img, a * 2, b * 2, cw * 2, ch * 2, a + cw * (1 - z) / 2, b + ch * (1 - z) / 2, cw * z, ch * z);
       });
-      if (!busy) { g.globalAlpha = 1; g.drawImage(img, 0, 0, W, H); }
-      this.busy = busy;
-      this.raf = busy ? requestAnimationFrame(() => this.draw()) : 0;
+      this.busy = !over || t < 0.4;
+      if (!this.busy) { g.globalAlpha = 1; g.drawImage(img, 0, 0, W, H); }
+      this.raf = this.busy ? requestAnimationFrame(() => this.draw()) : 0;
     }
     next() {
-      if (this.busy) return this.show(true);
+      if (this.i < this.pages[this.n].length - 1) {
+        this.i++; this.t0 = performance.now();
+        return;
+      }
       if (this.n < this.pages.length - 1) { this.n++; this.show(); } else this.close();
     }
     prev() { if (this.n) { this.n--; this.show(true); } }

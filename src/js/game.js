@@ -1687,9 +1687,10 @@
   // Возвращает всё, что случилось за этот кадр, для эффектов и звуков.
   function tick(s, dt) {
     const ev = newEvents();
-    checkShock(s);
-    checkGuards(s);
-    if (s.lost) return ev;
+    if (!s.lost) {
+      checkShock(s);
+      checkGuards(s);
+    }
     for (const o of s.objects) {
       if (FUSED[o.type] && o.fuse != null) o.fuse -= dt;
     }

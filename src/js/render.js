@@ -136,7 +136,8 @@
       for (const c of ev.destroyed) this.debris(c.x, c.y, 8, c.type === 'mirror' ? ['#bfe6fa', '#ffffff', '#d8a52a'] : c.type === 'cart' ? ['#9aa0ac', '#4a4e58', '#6a6e78'] : ['#a86e34', '#6b3f15', '#7d7f84'], wait(c.x, c.y));
       for (const f of ev.freed) {
         this.debris(f.x, f.y, 6, ['#6c7079', '#b9bdc6', '#e0b020']);
-        this.effects.push({ kind: 'freed', x: f.x, y: f.y, friend: f.friend, t: 0, life: 2.5 });
+        const far = Math.min(4, ...ev.explosions.map((b) => Math.abs(b.x - f.x) + Math.abs(b.y - f.y)));
+        this.effects.push({ kind: 'freed', x: f.x, y: f.y, friend: f.friend, cage: { ...f }, t: -0.16 - 0.06 * far, life: 2.5 });
         for (let i = 0; i < 6; i++) {
           this.effects.push({
             kind: 'star',
@@ -1328,6 +1329,7 @@
 
     // Освобождённый друг радостно прыгает и исчезает.
     drawFreed(g, px, py, e) {
+      if (e.t < 0) return e.cage.kind === 'old' ? this.drawCage(g, px, py, e.cage) : this.drawFriend(g, px, py, e.cage);
       const friend = Sprites.friendOf(e.friend);
       const soot = e.t < 0.85, shake = e.t > 0.62 && soot ? Math.sin(e.t * 70) * 2.5 : 0;
       const jump = soot ? 0 : Math.abs(Math.sin((e.t - 0.85) * 9)) * 8;
@@ -1430,7 +1432,7 @@
         return;
       }
       g.save();
-      if (by === 'blast' || by === 'lava' || by === 'shock') g.filter = 'brightness(0.3)';
+      if ((by === 'blast' && lt > 0.2) || by === 'lava' || by === 'shock') g.filter = 'brightness(0.3)';
       if (by === 'cart' || by === 'rock') {
         g.translate(px + T / 2, py + T - 4);
         g.scale(1.35, 0.45);
