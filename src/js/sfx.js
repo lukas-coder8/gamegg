@@ -221,6 +221,18 @@
       tone({ freq: 520, to: 1150, dur: 0.11, type: 'square', vol: 0.16 });
       tone({ freq: 1150, to: 700, dur: 0.16, type: 'square', vol: 0.14, delay: 0.11 });
     },
+    steam() {
+      noiseBurst({ dur: 0.55, from: 5200, to: 2200, type: 'highpass', vol: 0.55, delay: 0.18 });
+      tone({ freq: 220, to: 900, dur: 0.35, type: 'triangle', vol: 0.25, delay: 0.2 });
+    },
+    cord(left) {
+      noiseBurst({ dur: 0.09, from: 6000, to: 4200, type: 'highpass', vol: 0.18 });
+      if (left <= 5) tone({ freq: 880, dur: 0.07, type: 'square', vol: 0.1 });
+    },
+    snuff() {
+      noiseBurst({ dur: 0.6, from: 3600, to: 500, type: 'bandpass', vol: 0.5 });
+      [660, 880, 1320].forEach((f, i) => tone({ freq: f, dur: 0.16, type: 'triangle', vol: 0.28, delay: 0.15 + i * 0.1 }));
+    },
     pipe(awake) {
       const n = awake ? [1500, 2100, 1700, 2500] : [2300, 1600, 1100];
       n.forEach((f, i) => tone({ freq: f, to: f * 1.12, dur: 0.12, type: 'sine', vol: 0.3, delay: i * 0.11 }));
@@ -301,7 +313,7 @@
       tone({ freq: 260, to: 340, dur: 0.08, type: 'triangle', vol: 0.12 });
     },
     die(by) {
-      const f = { guard: 'dieGuard', blast: 'dieBlast', drown: 'dieDrown', lava: 'dieLava', shock: 'dieShock', sand: 'dieSand', cart: 'dieCrush', rock: 'dieCrush' }[by];
+      const f = { guard: 'dieGuard', blast: 'dieBlast', drown: 'dieDrown', lava: 'dieLava', shock: 'dieShock', sand: 'dieSand', cart: 'dieCrush', rock: 'dieCrush', bomb: 'barrel' }[by];
       if (f) this[f]();
     },
     ach() {

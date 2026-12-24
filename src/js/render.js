@@ -319,7 +319,7 @@
           if (this.time < this.hold.get(id)) continue;
           this.hold.delete(id);
         }
-        let left = t.type === 'cart' || t.type === 'cat' || (this.sliding && this.sliding.has(id)) ? Game.CART_SPEED * dt : step;
+        let left = t.type === 'cart' || t.type === 'cat' || (this.flights.has(id) && this.flights.get(id).steam) || (this.sliding && this.sliding.has(id)) ? Game.CART_SPEED * dt : step;
         let go = t;
         while (q && q.length) {
           go = q[0];
@@ -534,6 +534,57 @@
       g.drawImage(this.fogFull, ox - T, oy - T);
     }
 
+    flew(list) {
+      this.jets = this.jets || new Map();
+      for (const f of list) {
+        const was = this.flights.get(f.id);
+        const more = was && was.steam && was.to.x === f.from.x && was.to.y === f.from.y;
+        this.flights.set(f.id, { from: more ? was.from : f.from, to: f.to, steam: true });
+        this.jets.set(f.from.x + ',' + f.from.y, this.time + 0.1);
+      }
+    }
+
+    bombed(c) {
+      const b = c.bomb;
+      this.spawn({ ...Game.newEvents(), explosions: [{ x: b.x, y: b.y, shape: 'square' }, { x: b.x + 1, y: b.y }, { x: b.x - 1, y: b.y }, { x: b.x, y: b.y + 1 }, { x: b.x, y: b.y - 1 }] });
+      this.shake = 1;
+    }
+
+    snuffed(c) {
+      const p = c.path[c.at];
+      for (let i = 0; i < 6; i++) this.effects.push({ kind: 'smoke', x: p.x + (Math.random() - 0.5) * 0.5, y: p.y + (Math.random() - 0.5) * 0.4, vx: (Math.random() - 0.5) * 0.4, vy: -0.6, r: 6 + Math.random() * 6, t: -i * 0.05, life: 1 });
+      this.effects.push({ kind: 'cry', text: 'Пш-ш-ш…', x: p.x, y: p.y, t: -0.1, life: 1 });
+    }
+
+    drawVents(g, state, ox, oy) {
+      for (let y = 0; y < state.h; y++) for (let x = 0; x < state.w; x++) {
+        if (state.tiles[y][x] !== 'geyser') continue;
+        const o = Game.objectAt ? Game.objectAt(state, x, y) : state.objects.find((q) => q.x === x && q.y === y);
+        inCell36(g, ox + x * T, oy + y * T, (gg) => Terrain.drawVent(gg, 0, 0, this.time + x, !!o));
+      }
+    }
+
+    drawJets(g, ox, oy) {
+      if (this.jets) for (const [key, t] of this.jets) {
+        const k = (this.time - t) / 0.9;
+        if (k > 1) this.jets.delete(key);
+        else if (k > 0) { const [x, y] = key.split(',').map(Number); inCell36(g, ox + x * T, oy + y * T, (gg) => Terrain.drawJet(gg, 0, 0, k)); }
+      }
+    }
+
+    drawCords(g, state, ox, oy, top) {
+      if (!this.sparks || this.sparks.s !== state) this.sparks = { s: state };
+      state.cords.forEach((c, i) => {
+        const v = this.sparks[i] == null || this.sparks[i] > c.at ? c.at : approach(this.sparks[i], c.at, MOVE_SPEED / 60);
+        this.sparks[i] = v;
+        inCell36(g, ox, oy, (gg) => {
+          if (!top) return c.boom ? null : Terrain.drawCord(gg, c, v, state.cut);
+          if (!c.boom) Terrain.drawBomb(gg, c.bomb.x * 36, c.bomb.y * 36, c.out ? 0 : c.path.length - c.at, this.time);
+          if (!c.out && !c.boom) Terrain.drawSpark(gg, c, v, this.time);
+        });
+      });
+    }
+
     whistled({ awake, parrots }) {
       this.piped = this.time;
       const h = this.pos.get('hero');
@@ -722,6 +773,8 @@
         g.drawImage(this.terrainFor(state), ox, oy, lw, lh);
         this.drawMechanics(g, state, ox, oy);
         if (state.fallen.length) this.drawFallen(g, state, ox, oy);
+        if (state.cords.length) this.drawCords(g, state, ox, oy);
+        this.drawVents(g, state, ox, oy);
         const nearCell = (p, it) => Math.max(Math.abs(p.x - it.x), Math.abs(p.y - it.y)) < 0.3;
         const hidden = (it) => Game.coversItem(Game.tileAt(state, it.x, it.y)) || state.objects.some((o) => nearCell(this.pos.get(o.id) || o, it));
         for (const it of state.items) {
@@ -746,7 +799,7 @@
         if (e.kind === 'freed') items.push({ o: e, p: e });
       }
       for (const p of this.pens) if (shut(p)) items.push({ o: { type: 'pen', pen: p }, p: { x: p.x, y: p.y + p.h - 0.99 } });
-      const up = (i) => (this.flights && this.flights.has(i.o.id) ? 1.5 : 0);
+      const up = (i) => (this.flights && this.flights.has(i.o.type === 'hero' ? 'hero' : i.o.id) ? 1.5 : 0);
       items.sort((a, b) => (a.p.y + up(a) - b.p.y - up(b)) || ((b.o.type === 'raft') - (a.o.type === 'raft')));
 
       for (const { o, p } of items) {
@@ -755,12 +808,13 @@
           ? Terrain.hedgeNudge((a, b) => (Game.tileAt(state, a, b) === 'hedge' ? 'H' : ''), cellX, cellY) * Math.max(0, 1 - Math.abs(p.x - cellX) * 2) : 0;
         const px = Math.round(ox + p.x * T + (logShift * T) / 36);
         const rideBob = o.ride != null ? Math.round(T * 0.12 - Math.sin(this.time * 3 + o.ride) * 1.5) : 0;
-        const fl = this.flights && this.flights.get(o.id);
+        const fl = this.flights && this.flights.get(o.type === 'hero' ? 'hero' : o.id);
         let lift = 0;
         if (fl) {
           const all = Math.abs(fl.to.x - fl.from.x) + Math.abs(fl.to.y - fl.from.y);
-          const k = (Math.abs(p.x - fl.from.x) + Math.abs(p.y - fl.from.y)) / all;
-          if (k >= 1) this.flights.delete(o.id);
+          const k = ((p.x - fl.from.x) * Math.sign(fl.to.x - fl.from.x) + (p.y - fl.from.y) * Math.sign(fl.to.y - fl.from.y)) / all;
+          if (k >= 1) this.flights.delete(o.type === 'hero' ? 'hero' : o.id);
+          else if (fl.steam) lift = k > 0 ? Math.round(Math.sin(k * Math.PI) * 1.15 * T) : 0;
           else if (fl.crane) lift = Math.round(craneLift(k) * T);
           else lift = Math.round((0.35 * (1 - k) + Math.sin(k * Math.PI) * 0.8) * T);
         }
@@ -890,6 +944,8 @@
       }
 
       if (!state.classic) this.drawPalms(g, state, ox, oy);
+      if (state.cords.length) this.drawCords(g, state, ox, oy, true);
+      this.drawJets(g, ox, oy);
       if (!state.classic) this.drawCranes(g, state, ox, oy);
       if (state.fog && !Renderer.lightsOff) this.drawFog(g, state, ox, oy);
       if (this.scoping && !state.lost) this.drawView(g, ox + hp.x * T, oy + hp.y * T, state);

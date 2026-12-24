@@ -439,6 +439,7 @@
 
   // Проверка конца уровня: все друзья свободны или герой попал под взрыв.
   function checkEnd(dt) {
+    watchCords();
     if (finished) return;
     const won = Game.isWon(state);
     const stuck = Game.isStuck(state);
@@ -466,6 +467,7 @@
         shock: 'Фитиля ударило током. Волосы дыбом!',
         sand: 'Зыбучий песок затянул Фитиля. На песке нельзя стоять два хода подряд.',
         cart: 'Фитиля переехала вагонетка. Не стой на рельсах!',
+        bomb: 'Шнур догорел, и бочка взорвалась! Потуши его раньше.',
         rock: 'На Фитиля упал камень с осыпи.',
         caught: 'Фитиля поймал прожектор! Прячься за стенами и ящиками.',
         guard: state.objects.some((o) => o.awake === 'touch') ? 'Фитиль налетел на сторожа и разбудил его!' : state.objects.some((o) => o.awake === 'glow') ? 'Ты светишься, и сторож проснулся!' : 'Свет попал на сторожа, и он проснулся!',
@@ -1019,7 +1021,26 @@
   }
 
   // Что случилось при переходе героя (сам или на стрелке): сук сломался, что-то подобрал.
+  let cordsWas = null;
+  function watchCords() {
+    if (!state.cords.length) return;
+    const was = cordsWas && cordsWas.s === state ? cordsWas.list : null;
+    cordsWas = { s: state, list: state.cords };
+    if (!was || was === state.cords) return;
+    state.cords.forEach((c, i) => {
+      if (c.boom && !was[i].boom) renderer.bombed(c);
+      else if (c.out && !was[i].out) {
+        renderer.snuffed(c);
+        Sfx.snuff();
+      } else if (c.at > was[i].at) Sfx.cord(c.path.length - c.at);
+    });
+  }
+
   function moveEvents(res) {
+    if (res.flew) {
+      Sfx.steam();
+      renderer.flew(res.flew);
+    }
     for (const a of res.ate || []) renderer.eaten(a, () => Sfx.chomp());
     for (const it of res.collected || []) {
       if (it.type === 'potion') {

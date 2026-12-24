@@ -51,7 +51,7 @@
     g.fill();
   }
 
-  const PATH = '←→↑↓БИЛШЭПДЖЧГФЮщъыжзиЩЪЫйёшэюЯЦцпфS.@dL|$oTEYA*cP^>v<#%_`RmbO0iFZQUVwenxgaystjlCp([)]&+';
+  const PATH = '←→↑↓БИЛШЭПДЖЧГФЮщъыжзиЩЪЫйёшэюЯЦцпфґҐЇЬS.@dL|$oTEYA*cP^>v<#%_`RmbO0iFZQUVwenxgaystjlCp([)]&+';
   const LEVER_DIR = { '←': 'left', '→': 'right', '↑': 'up', '↓': 'down' };
   const ARROW_DIR = { '^': 'up', '>': 'right', v: 'down', '<': 'left' };
   const GRASS = ',123456789fGX';
@@ -355,6 +355,10 @@
       else if (raw(x, y) === 'Й' && !opts.doorsApart) drawCrane(g, px, py, { x: 26, y: 4, lift: 14 });
       else if (c === 'э') drawCritter(g, px, py, Sprites.friendOf(9), {});
       else if (c === 'п' && !opts.doorsApart) drawPalm(g, px, py, 0, 1);
+      else if (c === 'ґ' || c === 'Ґ') {
+        if (!opts.doorsApart) drawCordCell(g, px, py, [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => 'ґҐЇ'.includes(at(x + a, y + b))), c === 'Ґ');
+      } else if (c === 'Ї') drawBomb(g, px, py, 0, 0);
+      else if (c === 'Ь') drawVent(g, px, py, 0, false);
       else if (c === 'ф') drawParrot(g, px, py, { d: -1, t: 0 });
       else if (c === 'ш') drawWheel(g, px, py, 0);
       else if (c === 'ё') drawPlank(g, px, py);
@@ -1077,6 +1081,78 @@
     g.save(); g.font = '900 9px "Arial Black", Arial, sans-serif'; g.lineJoin = 'round';
     for (let i = 0; i < 2; i++) { const k = (o.t * 0.5 + i * 0.5) % 1; g.globalAlpha = Math.min(1, (1 - k) * 2); g.lineWidth = 2.6; g.strokeStyle = OUT; g.strokeText('z', px + 27 + k * 6, py + 3 - k * 11); g.fillStyle = '#fff'; g.fillText('z', px + 27 + k * 6, py + 3 - k * 11); }
     g.restore();
+  }
+  const WOOL = ['#6cc04a', '#f07ab0', '#ffa030', '#a06ae0', '#ffd84a', '#4ac0d0'];
+  function woolLine(g, pts, seed) {
+    const line = (w, c) => { g.beginPath(); pts.forEach(([a, b], i) => (i ? g.lineTo(a, b) : g.moveTo(a, b))); g.lineWidth = w; g.strokeStyle = c; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(); };
+    line(10.5, OUT); line(7.5, WOOL[2]);
+    let n = seed || 0;
+    for (let i = 1; i < pts.length; i++) {
+      const [ax, ay] = pts[i - 1], [bx, by] = pts[i], l = Math.hypot(bx - ax, by - ay), a = Math.atan2(by - ay, bx - ax);
+      for (let d = 0; d < l - 1; d += 6) {
+        g.save(); g.translate(ax + Math.cos(a) * (d + 3), ay + Math.sin(a) * (d + 3)); g.rotate(a);
+        g.beginPath(); g.ellipse(0, 0, 4.6, 2.5, n % 2 ? 0.6 : 0.75, 0, Math.PI * 2); g.fillStyle = WOOL[n % 6]; g.fill(); g.lineWidth = 0.8; g.strokeStyle = 'rgba(40,20,10,0.6)'; g.stroke();
+        if (n % 3 === 0) { g.beginPath(); g.moveTo(0, -3.6); g.lineTo(2, -6.6); g.moveTo(1, 3.6); g.lineTo(3, 6.4); g.lineWidth = 1.3; g.strokeStyle = WOOL[(n + 1) % 6]; g.stroke(); }
+        g.restore(); n++;
+      }
+    }
+  }
+  function cordPoint(c, v) {
+    const all = [...c.path, c.bomb], i = Math.min(Math.floor(v), all.length - 2), k = v - i, a = all[i], b = all[i + 1];
+    return [(a.x + (b.x - a.x) * k) * S + 18, (a.y + (b.y - a.y) * k) * S + 21];
+  }
+  function drawCord(g, c, v, cut) {
+    const mid = (p) => [p.x * S + 18, p.y * S + 21], i0 = Math.floor(v);
+    if (v > 0) {
+      const burnt = [...c.path.slice(0, i0 + 1).map(mid), cordPoint(c, v)];
+      g.save(); g.setLineDash([5, 5]); g.beginPath(); burnt.forEach(([a, b], i) => (i ? g.lineTo(a, b) : g.moveTo(a, b))); g.lineWidth = 5; g.strokeStyle = 'rgba(28,18,16,0.75)'; g.lineCap = 'butt'; g.stroke(); g.restore();
+    }
+    let run = [cordPoint(c, v)], seed = i0 * 6;
+    const flush = () => { if (run.length > 1) woolLine(g, run, seed); run = []; };
+    for (let i = i0 + 1; i < c.path.length; i++) {
+      const p = c.path[i], prev = c.path[i - 1], [mx, my] = mid(p);
+      if (cut[p.x + ',' + p.y]) {
+        run.push([mx - (p.x - prev.x) * 13, my - (p.y - prev.y) * 13]); flush();
+        const n = c.path[i + 1] || c.bomb; run = [[mx + (n.x - p.x) * 13, my + (n.y - p.y) * 13]]; seed = i * 6;
+      } else run.push([mx, my]);
+    }
+    run.push(mid(c.bomb)); flush();
+  }
+  function drawCordCell(g, px, py, ways, fire) {
+    for (const [a, b] of ways.length ? ways : [[0.4, 0]]) woolLine(g, [[px + 18, py + 21], [px + 18 + a * 18, py + 21 + b * 18]], 0);
+    if (fire) sparkAt(g, px + 18, py + 21, 0);
+  }
+  function sparkAt(g, x, y, t) {
+    const { P, E, sh } = Komiks.art;
+    g.save(); g.translate(x, y);
+    const gl = g.createRadialGradient(0, 0, 2, 0, 0, 26); gl.addColorStop(0, 'rgba(255,220,90,0.75)'); gl.addColorStop(1, 'rgba(255,150,30,0)'); g.fillStyle = gl; g.fillRect(-26, -26, 52, 52);
+    for (let i = 0; i < 8; i++) { g.save(); g.rotate(i * Math.PI / 4 + t * 3); const l = 10 + Math.abs(Math.sin(t * 17 + i * 2.3)) * 7; P(g, [[0, -2.6], [l, 0], [0, 2.6]]); sh(g, i % 2 ? '#ff8a1c' : '#ffd23a', 1.1); g.restore(); }
+    E(g, 0, 0, 5); g.fillStyle = '#fffbe0'; g.fill(); g.restore();
+  }
+  function drawSpark(g, c, v, t) { const [x, y] = cordPoint(c, v); sparkAt(g, x, y, t); }
+  function drawBomb(g, px, py, left, t) {
+    const { E, sh } = Komiks.art;
+    shadow(g, px + 18, py + 33, 15);
+    g.save();
+    if (left && left <= 5) g.translate(Math.sin(t * 40) * (6 - left) * 0.25, 0);
+    Komiks.art.keg(g, px + 18, py + 34, 0.74);
+    g.restore();
+    E(g, px + 18, py + 17, 7.6, 7); sh(g, '#fff6e0', 1.6);
+    g.fillStyle = OUT; for (const k of [-1, 1]) { E(g, px + 18 + k * 2.9, py + 16.4, 1.9, 2.2); g.fill(); } g.fillRect(px + 15.4, py + 21, 1.3, 3.4); g.fillRect(px + 17.5, py + 21.4, 1.3, 3.4); g.fillRect(px + 19.6, py + 21, 1.3, 3.4);
+    if (!left) return;
+    const size = left <= 5 ? 17 + Math.sin(t * 9) * 1.5 : 15;
+    g.save(); g.textAlign = 'center'; g.font = `900 ${size}px "Arial Black", Arial, sans-serif`; g.lineJoin = 'round'; g.lineWidth = 4.4; g.strokeStyle = '#120a06'; g.strokeText(left, px + 18, py - 2); g.fillStyle = left <= 5 ? '#ff5a3a' : '#ffd23a'; g.fillText(left, px + 18, py - 2); g.restore();
+  }
+  function drawVent(g, px, py, t, shut) {
+    const { E, sh } = Komiks.art;
+    E(g, px + 18, py + 21, 16, 11); sh(g, '#8e7a74', 2.2); E(g, px + 17, py + 18.6, 12.5, 7.6); g.fillStyle = '#a8948c'; g.fill();
+    E(g, px + 18, py + 20, 10, 6.4); sh(g, '#1c1210', 1.6); E(g, px + 18, py + 22, 6.4, 3); g.fillStyle = '#8a3418'; g.fill();
+    if (shut) return;
+    for (let i = 0; i < 3; i++) { const k = (t * 0.55 + i / 3) % 1; E(g, px + 18 + Math.sin(k * 6 + i * 2) * 3, py + 17 - k * 17, 2.4 + k * 4); g.fillStyle = `rgba(255,255,255,${0.55 * (1 - k)})`; g.fill(); }
+  }
+  function drawJet(g, px, py, k) {
+    const { E } = Komiks.art, h = 58 * Math.min(1, k * 4), a = Math.min(1, (1 - k) * 2);
+    for (const [e, c] of [[1.8, `rgba(80,90,110,${0.5 * a})`], [0, `rgba(255,255,255,${0.92 * a})`]]) for (let i = 0; i < 8; i++) { const q = i / 7; E(g, px + 18 + Math.sin(i * 2.1 + k * 14) * (2 + q * 6), py + 18 - q * h, 5 + q * 8 + e); g.fillStyle = c; g.fill(); }
   }
   function drawWheel(g, px, py, a) {
     const { sh, lin, E, P } = Komiks.art;
@@ -3395,7 +3471,7 @@
   const FENCE_KINDS = ['wood', 'planks', 'metal', 'metal', 'metal'];
   function fenceKind(ch) { return FENCE_KINDS[chapterIndex(ch)]; }
 
-  window.Terrain = { drawPalm, drawPalmDown, drawParrot, drawWheel, drawCrane, drawPlank, drawGangway, drawMark, drawFlower, drawCat, drawFishCrate, drawPotion, drawMirror, drawEye, drawGuard, drawSwitch, drawPylon, setYard: (v) => { yard = v; }, drawCracks, drawMetal, drawLever, drawNugget, drawFossil, drawRelic, S, OUT, sp, render, PALETTES, palette, chapterIndex, drawBrick, drawStone, drawRubble, rnd, drawHatch, drawRope, drawPrisonWall, drawStick, drawRemote, drawDoor, MARK, drawLantern, drawLamppost, drawSpot, drawSand, drawRails, drawScree, drawBoulder, drawBasalt, drawChunk, drawCart, drawBarrel, drawLily, drawReeds, drawPool, drawCurrent, currentFrom, drawDam, drawDry, seeded, hash, canvas, addNoise, tint, blob, shadow,
+  window.Terrain = { drawCord, drawSpark, drawBomb, drawVent, drawJet, drawPalm, drawPalmDown, drawParrot, drawWheel, drawCrane, drawPlank, drawGangway, drawMark, drawFlower, drawCat, drawFishCrate, drawPotion, drawMirror, drawEye, drawGuard, drawSwitch, drawPylon, setYard: (v) => { yard = v; }, drawCracks, drawMetal, drawLever, drawNugget, drawFossil, drawRelic, S, OUT, sp, render, PALETTES, palette, chapterIndex, drawBrick, drawStone, drawRubble, rnd, drawHatch, drawRope, drawPrisonWall, drawStick, drawRemote, drawDoor, MARK, drawLantern, drawLamppost, drawSpot, drawSand, drawRails, drawScree, drawBoulder, drawBasalt, drawChunk, drawCart, drawBarrel, drawLily, drawReeds, drawPool, drawCurrent, currentFrom, drawDam, drawDry, seeded, hash, canvas, addNoise, tint, blob, shadow,
     drawIronCage, bigCage, drawGate, drawFence, drawCritter, drawLog, drawItem, hedgeNudge, drawRaft, drawCoin, drawGem, drawBush,
     drawDetonator, drawEntrance, drawBranch, drawPlate, drawArrow, drawCrate,
     drawBrokenBranch, drawBrokenBrick, drawWireAny, drawLavaAny, wireLinks, currentLinks: wireLinks, drawLava, drawElectric, drawLavaDeath, drawShockDeath, drawFenceKind, fenceKind, fenceLinks, drawWoodGate };

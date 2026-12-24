@@ -129,6 +129,10 @@
     'б': 'stump',
     'д': 'trunk',
     'є': 'trunkW',
+    'ґ': 'cord',
+    'Ґ': 'cordX',
+    'Ї': 'bomb',
+    'Ь': 'geyser',
   };
   // Обратно: клетка → символ (для рисования поля новых уровней).
   const CHAR_BY_TILE = {};
@@ -136,7 +140,7 @@
 
   // По каким клеткам можно ходить и катить предметы.
   const WALKABLE = {
-    stump: true, trunk: true, trunkW: true, mark: true, gangway: true, floor: true, grass: true, bridge: true, basalt: true, broken: true, wbroken: true, plate: true, rubble: true, stoneRubble: true, dry: true, rails: true, lantern: true, plateB: true, plateY: true, plateY2: true, plateY3: true, breach: true, hatch: true, rope: true,
+    cord: true, cordX: true, geyser: true, stump: true, trunk: true, trunkW: true, mark: true, gangway: true, floor: true, grass: true, bridge: true, basalt: true, broken: true, wbroken: true, plate: true, rubble: true, stoneRubble: true, dry: true, rails: true, lantern: true, plateB: true, plateY: true, plateY2: true, plateY3: true, breach: true, hatch: true, rope: true,
     arrowU: true, arrowR: true, arrowD: true, arrowL: true,
   };
   // Стрелки: куда везут.
@@ -148,7 +152,7 @@
   const DRAINS = { ...WATERY, gangway: true, trunkW: true, bridge: true, branch: true, snapped: true };
   // Клетки, которые рисуются поверх воды или пола отдельно (с анимацией) — в карте поля их нет.
   const DRAWN_APART = {
-    palm: '.', stump: '.', trunk: '.', trunkW: 'W',
+    cord: '.', cordX: '.', bomb: '.', geyser: '.', palm: '.', stump: '.', trunk: '.', trunkW: 'W',
     wheel: '.',
     eye: 'w', spotF: 'w', doorL: 'Д', switchY: '.', switchY2: '.', switchY3: '.', doorY: 'U', doorY2: 'U', doorY3: 'U', lever: '.', branch: 'W', snapped: 'W', pool: 'W', plate: '.', lantern: '.', lamppost: '.', spot: '.', hatch: '.', hatchShut: '.', rope: '.', plateB: '.', plateY: '.', plateY2: '.', plateY3: '.', wire: '.', wire2: '.', wire3: '.', lava: '.', doorR: 'U', doorB: 'V', curU: 'W', curR: 'W', curD: 'W', curL: 'W', arrowU: '.', arrowR: '.', arrowD: '.', arrowL: '.',
   };
@@ -202,7 +206,7 @@
     }).join(''));
     return { map: map.map((r) => String(r).replace(/[$oГФЮ]/g, '.').replace(/[{}]/g, 'u')), top: t };
   }
-  const COVER_CHARS = 'пфэшЙёЯюЦцЖИЛШЭПcdLbm&|qAT123456789#%H/Y*OwesyrDFZ0';
+  const COVER_CHARS = 'ЇпфэшЙёЯюЦцЖИЛШЭПcdLbm&|qAT123456789#%H/Y*OwesyrDFZ0';
   const COVER_TILES = new Set(Array.from(COVER_CHARS, (c) => TILE_BY_CHAR[c]).filter(Boolean));
   const coversItem = (tile) => COVER_TILES.has(tile);
   function joinTop(map, top) {
@@ -445,6 +449,27 @@
       c.ends = near(marks, c).slice(0, 2);
       if (v) c.ends = near(c.ends, v);
     }
+    const cords = [];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (tiles[y][x] !== 'cordX') continue;
+      const from = new Map([[x + ',' + y, null]]);
+      const q = [{ x, y }];
+      let end = null;
+      for (const c of q) {
+        if (end) break;
+        for (const d of Object.values(DIRS)) {
+          const n = { x: c.x + d.x, y: c.y + d.y }, t = (tiles[n.y] || [])[n.x], k = n.x + ',' + n.y;
+          if (from.has(k) || (t !== 'cord' && t !== 'bomb')) continue;
+          from.set(k, c);
+          if (t === 'bomb') { end = n; break; }
+          q.push(n);
+        }
+      }
+      if (!end) continue;
+      const path = [];
+      for (let c = from.get(end.x + ',' + end.y); c; c = from.get(c.x + ',' + c.y)) path.unshift({ x: c.x, y: c.y });
+      cords.push({ path, bomb: end, at: 0, out: false });
+    }
     const plateCells = [];
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (PLATE_COLOR[tiles[y][x]]) plateCells.push({ x, y, color: PLATE_COLOR[tiles[y][x]] });
     for (const l of lamps) {
@@ -553,6 +578,8 @@
       seen: around({}, hero.x, hero.y),
       under: {},
       fallen: [],
+      cords,
+      cut: {},
       spots,
       eyes,
       plateCells,
@@ -692,6 +719,8 @@
         cranes: s.cranes,
         under: s.under,
         fallen: s.fallen,
+        cords: s.cords,
+        cut: s.cut,
         sticks: s.sticks,
         placed: s.placed,
         power: s.power,
@@ -749,6 +778,7 @@
     if (s.fog) around(s.seen, nx, ny);
     if (tileAt(s, nx, ny) === 'pool') lose(s, 'drown', res);
     checkShock(s, res);
+    const fly = !s.lost && tileAt(s, nx, ny) === 'geyser' && HOPS[Math.abs(nx - x) + Math.abs(ny - y)] && leap(s, nx, ny, Math.sign(nx - x), Math.sign(ny - y));
     if (s.goals.includes('exit') && (tileAt(s, nx, ny) === 'rope' || tileAt(s, nx, ny) === 'entrance')) s.left = true;
     for (const item of s.items.filter((i) => i.x === nx && i.y === ny)) {
       s.items = s.items.filter((i) => i !== item);
@@ -759,6 +789,55 @@
       else s.gems++;
       (res.collected = res.collected || []).push(item);
     }
+    if (fly && heroCanStand(s, fly.x, fly.y) && tileAt(s, fly.x, fly.y) !== 'pool' && !objectAt(s, fly.x, fly.y)) {
+      (res.flew = res.flew || []).push({ id: 'hero', from: { x: nx, y: ny }, to: fly });
+      moveHero(s, fly.x, fly.y, res);
+    }
+  }
+
+  function leap(s, x, y, dx, dy) {
+    for (let i = 1; i <= 2; i++) {
+      const cx = x + dx * i, cy = y + dy * i, t = tileAt(s, cx, cy);
+      if (objectAt(s, cx, cy) || !(isWalkableTile(s, cx, cy) || SINKS[t] || t === 'branch' || t === 'snapped' || t === 'reed')) return null;
+    }
+    return { x: x + dx * 3, y: y + dy * 3 };
+  }
+
+  const HOPS = { 1: true, 3: true };
+  const HEAVY = { chunk: true, metal: true };
+  const SNUFFS = { chunk: true, metal: true, zubastik: true };
+
+  function burnCords(s, res) {
+    if (s.lost || !s.cords.some((c) => !c.out)) return;
+    const snuffed = (c, i) => {
+      const p = c.path[i], o = objectAt(s, p.x, p.y);
+      return s.cut[p.x + ',' + p.y] || (o && SNUFFS[o.type]);
+    };
+    s.cords = s.cords.map((c) => {
+      if (c.out) return c;
+      if (snuffed(c, c.at)) return { ...c, out: true };
+      const at = c.at + 1;
+      if (at >= c.path.length) {
+        lose(s, 'bomb', res);
+        return { ...c, at, boom: true };
+      }
+      if (snuffed(c, at)) return { ...c, out: true };
+      const o = objectAt(s, c.path[at].x, c.path[at].y);
+      if (o && FUSED[o.type] && o.fuse == null) o.fuse = CHAIN_TIME;
+      return { ...c, at };
+    });
+  }
+
+  function tearCords(s, x, y) {
+    const t = tileAt(s, x, y);
+    if (t === 'bomb') {
+      const c = s.cords.find((q) => q.bomb.x === x && q.bomb.y === y);
+      if (c) s.cords = s.cords.map((q) => (q === c ? { ...q, boom: true } : q));
+      return lose(s, 'bomb');
+    }
+    if (t !== 'cord' && t !== 'cordX') return;
+    s.cut = { ...s.cut, [x + ',' + y]: 1 };
+    s.cords = s.cords.map((c) => (!c.out && c.path[c.at] && c.path[c.at].x === x && c.path[c.at].y === y ? { ...c, out: true } : c));
   }
 
   // Предмет закатился на клетку; в воде бревно станет мостиком, остальное утонет (в settle).
@@ -771,6 +850,7 @@
       if (res) (res.ate = res.ate || []).push({ flower: eater, food: { ...food, x, y } });
       return;
     }
+    const step = { x: x - obj.x, y: y - obj.y };
     const raft = obj.type !== 'raft' ? freeRaft(s, x, y) : null;
     if (obj.type === 'raft' || obj.type === 'cart') {
       const from = { x: obj.x, y: obj.y };
@@ -789,6 +869,11 @@
       return;
     }
     if (SINKS[tileAt(s, x, y)]) obj.sinking = true;
+    if (tileAt(s, x, y) !== 'geyser' || HEAVY[obj.type] || !HOPS[Math.abs(step.x) + Math.abs(step.y)]) return;
+    const to = leap(s, x, y, Math.sign(step.x), Math.sign(step.y));
+    if (!to || (s.hero.x === to.x && s.hero.y === to.y) || !canPushInto(s, obj, to.x, to.y)) return;
+    if (res) (res.flew = res.flew || []).push({ id: obj.id, from: { x, y }, to });
+    pushInto(s, obj, to.x, to.y, res);
   }
 
   // Попытка шагнуть в направлении dir. Возвращает, что произошло,
@@ -957,6 +1042,7 @@
 
   function afterTurn(s, res) {
     s.turn++;
+    burnCords(s, res);
     if (s.glow > 0) s.glow--;
     for (const l of s.lamps) if (!l.big && l.left > 0) l.left--;
     for (const sp of s.spots) {
@@ -1669,6 +1755,7 @@
     }
     for (const [x, y] of blastCells(s, dyn.x, dyn.y, shape)) {
       const tile = tileAt(s, x, y);
+      if (s.cords.length) tearCords(s, x, y);
       if (single && (tile === 'pwall' || tile === 'pcrack')) {
         s.tiles[y][x] = tile === 'pwall' ? 'pcrack' : 'breach';
         s.tilesVersion++;
@@ -1799,7 +1886,7 @@
   }
 
   function isWon(s) {
-    return !s.lost && s.goals.length > 0 && s.goals.every((g) => goalDone(s, g));
+    return !s.lost && s.cords.every((c) => c.out) && s.goals.length > 0 && s.goals.every((g) => goalDone(s, g));
   }
 
   window.Game = {
