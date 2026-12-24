@@ -1,0 +1,8 @@
+import subprocess,time,json,atexit
+from playwright.sync_api import sync_playwright
+sv=subprocess.Popen(['node','tools/serve.js','8149'],stdout=subprocess.DEVNULL,cwd='/home/claude/gamegg');atexit.register(sv.kill);time.sleep(1)
+d=json.load(open('/home/claude/gamegg/tools/konstruktor/bolnica/idei.json'))
+with sync_playwright() as p:
+    b=p.chromium.launch();pg=b.new_page(viewport={'width':1480,'height':1500});pg.on('pageerror',lambda e:print('ERR',e));pg.goto('http://localhost:8149/src/');pg.wait_for_timeout(1500)
+    print(pg.evaluate('''(d)=>{const bg=document.createElement('div');bg.id='snimok';bg.style='position:absolute;left:0;top:0;width:1480px;background:#3a2618;z-index:99999;display:flex;flex-wrap:wrap;gap:14px;padding:14px;box-sizing:border-box';document.body.append(bg);document.body.style.overflow='visible';const err=[];d.forEach(([n,look,gr,map])=>{const w=document.createElement('div');w.style='width:474px';const t=document.createElement('div');t.textContent=n;t.style='font:900 25px Arial;color:#ffe6a8;padding:2px 0 6px';w.append(t);bg.append(w);try{const s=Game.createState({id:'x',name:n,chapter:'Больница',look,map,ground:map.map(r=>gr.repeat(r.length))});const c=document.createElement('canvas');c.width=s.w*36;c.height=s.h*36;c.style='width:474px;border-radius:6px';w.append(c);s.dark=false;if(s.power&&/ы/.test(map.join('')))s.power={...s.power,tri:true};const r=new Renderer(c);r.snap(s);r.introT=null;r.draw(s)}catch(e){err.push(n+' '+e.message)}});return err}''',d))
+    pg.wait_for_timeout(400);h=pg.evaluate("document.getElementById('snimok').getBoundingClientRect().height");pg.set_viewport_size({'width':1480,'height':int(h)});pg.locator('#snimok').screenshot(path='/tmp/idei.png');b.close()
