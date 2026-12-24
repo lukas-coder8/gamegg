@@ -346,13 +346,13 @@
             objects.push({ id: nextId++, type: 'log', x, y, floating: CURRENTS[tile] ? true : false, sinking: !CURRENTS[tile], hollow: true });
           }
           else if (ch === 'A' && !classic) {
-            objects.push({ id: nextId++, type: 'cage', kind: 'iron', x, y, friend: friendNo++ });
+            objects.push({ id: nextId++, type: 'cage', kind: 'iron', x, y, friend: friendNo++ % 6 });
           } else if (isFriend(ch)) {
             if (classic) {
               objects.push({ id: nextId++, type: 'cage', kind: 'old', x, y, friend: friendIndex(ch) });
             } else {
               penCells.push({ x, y });
-              objects.push({ id: nextId++, type: 'cage', kind: 'pen', x, y, friend: isVip(ch) ? friendIndex(ch) : friendNo++ });
+              objects.push({ id: nextId++, type: 'cage', kind: 'pen', x, y, friend: isVip(ch) ? friendIndex(ch) : friendNo++ % 6 });
             }
           } else {
             console.warn(`Неизвестный символ '${ch}' в уровне "${def.name}" (${x}, ${y})`);
