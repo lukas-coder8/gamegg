@@ -92,7 +92,7 @@
         <button id="btnRestart" class="plankBtn small"><kbd>R</kbd>Заново</button>
         <button id="btnLevels" class="plankBtn small">Уровни</button>
         <button id="btnMenu" class="plankBtn small">Меню</button>
-        <button id="btnSound" class="plankBtn small">Звук: вкл</button>
+        <div id="sndRow"><button id="sndDown" class="plankBtn small" aria-label="Тише">−</button><button id="btnSound" class="plankBtn small" aria-label="Звук"></button><button id="sndUp" class="plankBtn small" aria-label="Громче">+</button></div>
         <button id="btnLight" class="plankBtn small" hidden><kbd>L</kbd>Свет</button>
 
         <button id="btnHint" aria-label="Подсказка" hidden>
@@ -266,7 +266,7 @@
           <button id="volUp" class="plankBtn" type="button">+</button>
         </div>
         <div id="volValue"></div>
-        <button id="volMute" class="plankBtn">Выключить звук</button>
+        <label id="volOn"><input id="volCheck" type="checkbox"><i></i>Звук включён</label>
       </div>
       <div class="setPage" data-page="keys" hidden>
         <div id="setKeys"></div>
@@ -325,6 +325,7 @@
   <script src="js/comics.js"></script>
   <script src="js/podarki.js"></script>
   <script src="js/players.js"></script>
+  <script src="js/pomosch.js"></script>
   <script src="js/settings.js"></script>
   <script src="js/update.js"></script>
   <script src="js/storage.js"></script>

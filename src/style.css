@@ -1096,7 +1096,7 @@ canvas.r4 { border-color: #d8fbff #5cd0f4 #35aee0 #a4f0ff !important; }
 #volRow .plankBtn { width: 64px; height: 56px; padding: 0 0 5px; font-size: 30px; background-image: var(--plankSq); }
 #volRange { width: 380px; height: 26px; accent-color: #ffcf4a; cursor: pointer; }
 #volValue { margin-top: 26px; text-align: center; font: 900 34px "Arial Black", Arial, sans-serif; color: #ffe08a; text-shadow: 0 3px 0 #1a0e05; }
-#volMute, #keysReset { display: block; margin: 34px auto 0; height: 52px; padding: 0 30px 5px; font-size: 16px; background-image: var(--plank2); }
+#keysReset { display: block; margin: 34px auto 0; height: 52px; padding: 0 30px 5px; font-size: 16px; background-image: var(--plank2); }
 #setKeys { display: grid; grid-template-columns: 330px 420px; grid-template-rows: repeat(6, 54px); grid-auto-flow: column; gap: 12px 30px; }
 .keyRow { display: flex; align-items: center; gap: 10px; padding: 0 12px 0 16px; border: 2px solid #5a3410; border-radius: 9px; background: rgba(255,244,214,.94); box-shadow: inset 0 2px 6px rgba(120,70,20,.35), 0 3px 0 rgba(0,0,0,.4); color: #2a1404; font: bold 17px "Trebuchet MS", Verdana, sans-serif; }
 .keyRow:nth-child(4) { margin-bottom: 0; }
@@ -1151,3 +1151,35 @@ canvas.r4 { border-color: #d8fbff #5cd0f4 #35aee0 #a4f0ff !important; }
 #chapGift { position: absolute; right: 52px; top: 6px; width: 68px; height: 68px; background: center / 100% 100% no-repeat; opacity: .75; filter: drop-shadow(0 0 1px #c89a5a); }
 #chapGift.got { opacity: 1; filter: drop-shadow(0 4px 3px rgba(0,0,0,.55)); }
 #btnComic:hover { filter: brightness(1.15) drop-shadow(0 3px 2px rgba(0,0,0,.5)); }
+
+#sndRow { display: flex; justify-content: space-between; gap: 4px; }
+#panel #sndRow .plankBtn.small { flex: 1; min-width: 0; padding-left: 0; padding-right: 0; gap: 5px; font-size: 14px; letter-spacing: 0; }
+#panel #sndRow #sndDown, #panel #sndRow #sndUp { flex: 0 0 40px; font-size: 22px; background-image: var(--plankSq); background-size: 100% 100%; }
+#btnSound svg { flex: none; fill: none; stroke: #2a1404; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+#btnSound svg path { stroke: #fff3d0; }
+#btnSound svg .b { fill: #fff3d0; stroke: #2a1404; stroke-width: 1.6; }
+#btnSound svg .x { stroke: #ff7a4a; stroke-width: 3.2; }
+#btnSound.off { color: #b89a70; }
+#volRow.off { opacity: .45; }
+#volValue.off { color: #a08a60; }
+#volOn { display: flex; align-items: center; justify-content: center; gap: 16px; width: max-content; margin: 34px auto 0; cursor: pointer; font: 900 21px "Arial Black", Arial, sans-serif; color: #fff3d0; text-shadow: 0 3px 0 #1a0e05; }
+#volOn input { position: absolute; opacity: 0; pointer-events: none; }
+#volOn i { position: relative; width: 38px; height: 38px; border: 3px solid #2a1404; border-radius: 8px; background: #f4e4bc; box-shadow: inset 0 3px 6px rgba(120,70,20,.45), 0 3px 0 rgba(0,0,0,.4); }
+#volOn input:checked + i::after { content: ''; position: absolute; left: 11px; top: -5px; width: 13px; height: 27px; border: solid #3f9a24; border-width: 0 7px 7px 0; transform: rotate(40deg); }
+#volOn:hover i { background: #ffeebc; }
+#setKeys { grid-template-columns: 300px 450px; grid-template-rows: repeat(7, 46px); gap: 11px 30px; }
+#keysReset { top: 240px; width: 300px; }
+#setHelp { width: 100%; }
+.setPage[data-page=help] { left: 40px; right: 40px; top: 164px; }
+.hTabs { display: flex; justify-content: center; gap: 7px; margin-bottom: 12px; }
+.hTabs button { height: 32px; padding: 0 12px 2px; border: 2px solid #2a1404; border-radius: 8px; background: #7a5226; color: #f4e0b4; font: 900 13px "Arial Black", Arial, sans-serif; white-space: nowrap; cursor: pointer; }
+.hTabs button:hover { background: #96682f; }
+.hTabs button.on { background: #ffcf4a; color: #2a1404; }
+.helpGrid { width: 760px; margin: 0 auto 12px; }
+#setHelp .hMedals { flex: 0 0 350px; box-sizing: border-box; justify-content: space-between; }
+#setHelp .hRow { width: 880px; margin: 0 auto; }
+.helpGrid.wide { width: 100%; max-width: 1060px; display: flex; flex-wrap: wrap; justify-content: center; }
+.helpGrid.wide .hCard { width: 246px; }
+.helpGrid.many .hCard { width: 206px; box-sizing: border-box; }
+.helpGrid.many .hCard canvas { width: 184px; height: 92px; }
+.helpGrid.many .hCard p { font-size: 14px; }

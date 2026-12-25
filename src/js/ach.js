@@ -117,7 +117,7 @@ const Ach = (() => {
     parrot: has('ф'),
     feed: has('Ц'),
     spit: has('ц'),
-    ford: both('l', 'O'),
+    ford: has('&'),
     steam: has('Ь'),
     snuff: has('Ґ'),
     clean: () => Progress.campaign().some((i) => beyondFirst(i) && Progress.isDone(i)),

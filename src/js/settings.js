@@ -11,7 +11,7 @@ class Settings {
     $('volRange').onchange = () => Sfx.collect();
     $('volDown').onclick = () => this.volume(-10);
     $('volUp').onclick = () => this.volume(10);
-    $('volMute').onclick = () => { Sfx.toggleMute(); this.drawSound(); };
+    $('volCheck').onchange = () => { Sfx.toggleMute(); this.drawSound(); Sfx.collect(); };
     $('carryOut').onclick = () => this.carryOut();
     $('carryIn').onclick = () => this.carryIn();
     $('btnBring').onclick = () => this.carryIn();
@@ -38,7 +38,7 @@ class Settings {
     if (tab === 'sound') this.drawSound();
     if (tab === 'keys') this.drawKeys();
     if (tab === 'carry') this.drawCarry();
-    if (tab === 'help') UI.buildHelp(this.$('setHelp'));
+    if (tab === 'help') Pomosch.draw(this.$('setHelp'));
   }
 
   say(text) {
@@ -121,10 +121,12 @@ class Settings {
   }
 
   drawSound() {
-    const on = !Sfx.isMuted() && Sfx.getVolume() > 0;
-    this.$('volRange').value = on ? Sfx.getVolume() : 0;
-    this.$('volValue').textContent = on ? `${Sfx.getVolume()}%` : 'выкл';
-    this.$('volMute').textContent = on ? 'Выключить звук' : 'Включить звук';
+    const on = !Sfx.isMuted();
+    this.$('volRange').value = Sfx.getVolume();
+    this.$('volValue').textContent = `${Sfx.getVolume()}%`;
+    this.$('volCheck').checked = on;
+    this.$('volRow').classList.toggle('off', !on);
+    this.$('volValue').classList.toggle('off', !on);
     this.changed();
   }
 
@@ -133,6 +135,7 @@ class Settings {
     box.innerHTML = '';
     const ARROW = { up: '↑', down: '↓', left: '←', right: '→' };
     for (const [id, name] of Keys.ACTIONS) {
+      if (id === 'gift' && !Pomosch.met('фЦцэ') && !Pomosch.met('fog')) continue;
       const row = document.createElement('div');
       row.className = 'keyRow';
       const t = document.createElement('span');
@@ -170,6 +173,7 @@ class Settings {
       this.drawKeys();
       return;
     }
+    if (this.tab === 'help' && (code === 'ArrowLeft' || code === 'ArrowRight')) Pomosch.step(code === 'ArrowLeft' ? -1 : 1, this.$('setHelp'));
     if (code === 'Escape') this.back();
   }
 }

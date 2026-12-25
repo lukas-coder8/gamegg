@@ -101,7 +101,7 @@
     back: () => showScreen('menu'),
     changed: () => {
       refreshKeys();
-      $('btnSound').textContent = soundLabel();
+      drawSnd();
     },
     brought: () => {
       menu.cache.length = 0;
@@ -295,7 +295,7 @@
     const sticks = state.sticks + state.items.filter((i) => i.type === 'stick').length + state.objects.filter((o) => o.type === 'single').length;
     $('stickRow').hidden = !sticks;
     $('sticks').textContent = `${state.sticks}`;
-    $('btnSound').textContent = soundLabel();
+    drawSnd();
     refreshHint();
     refreshUndo();
     refreshLight();
@@ -422,8 +422,15 @@
     refreshLight();
   }
 
-  function soundLabel() {
-    return Sfx.isMuted() || !Sfx.getVolume() ? 'Звук: выкл' : `Звук: ${Sfx.getVolume()}%`;
+  function drawSnd() {
+    const v = Sfx.getVolume(), on = !Sfx.isMuted() && v > 0;
+    $('btnSound').classList.toggle('off', !on);
+    $('btnSound').innerHTML = `<svg viewBox="0 0 28 24" width="25" height="22"><path class="b" d="M2 8.5h5.5L14 3v18l-6.5-5.5H2z"/>${on ? '<path d="M18 8.5q3 3.5 0 7M21.5 5.5q5.5 6.5 0 13"/>' : '<path class="x" d="M18.5 8l7 8M25.5 8l-7 8"/>'}</svg>${v}%`;
+  }
+  function volume(d) {
+    Sfx.setVolume(Sfx.getVolume() + d);
+    drawSnd();
+    Sfx.collect();
   }
 
   // ---------- Сообщения ----------
@@ -1217,6 +1224,8 @@
   $('btnLevels').onclick = () => openLevels(Progress.chapterOf(levelIndex));
   $('btnMenu').onclick = () => (testLevel ? backToEditor() : showScreen('menu'));
   $('btnSound').onclick = toggleSound;
+  $('sndDown').onclick = () => volume(-10);
+  $('sndUp').onclick = () => volume(10);
   $('hintRing').style.strokeDasharray = RING;
   $('hintRing').style.strokeDashoffset = RING;
   $('btnHint').onpointerdown = () => holdHint(true);
