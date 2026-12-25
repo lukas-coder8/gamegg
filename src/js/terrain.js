@@ -1265,12 +1265,12 @@
     g.restore();
   }
   function drawFlower(g, px, py, o = {}) {
-    const q = o.squash || 0, s = o.pot ? 0.34 : 0.43, food = o.food;
+    const q = o.squash || 0, food = o.food, k = food ? [0.36, 0.36] : [0.34, 0.3], sx = o.pot ? 0.31 : k[0], sy = o.pot ? 0.245 : k[1];
     shadow(g, px + 18, py + 33, 14);
     g.save();
-    g.translate(px + 18, py + 34);
-    g.scale(1 + q, 1 - q);
-    Komiks.art.chomp(g, 0, 0, s, { pot: o.pot, open: !food, happy: !!food, a: o.a || 0, shadow: false });
+    g.translate(px + 18, py + 35);
+    g.scale(sx * (1 + q), sy * (1 - q));
+    Komiks.art.chomp(g, 0, 0, 1, { pot: o.pot, open: !food, happy: !!food, a: o.a || 0, shadow: false });
     g.restore();
     if (!food) return;
     g.save();
