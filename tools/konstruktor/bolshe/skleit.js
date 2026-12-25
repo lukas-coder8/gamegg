@@ -1,7 +1,9 @@
 const fs = require('fs'), path = require('path'), PM = path.join(__dirname, '../port-main/'), { solve, lev } = require(PM + 'karty.js'), { rng } = require(PM + 'podbor.js'), S = require(PM + 'sborka.js');
 const V = { U: [0, -1], D: [0, 1], L: [-1, 0], R: [1, 0] }, D = { U: 'up', D: 'down', L: 'left', R: 'right' }, TI = { '^': 'up', v: 'down', '<': 'left', '>': 'right' }, LO = { n: 'up', s: 'down', w: 'left', e: 'right' };
 const FH = { L: 'R', R: 'L', w: 'e', e: 'w', '<': '>', '>': '<' }, FV = { U: 'D', D: 'U', n: 's', s: 'n', '^': 'v', v: '^' };
-const step = (s, c) => { let r; if (D[c]) r = Game.tryMove(s, D[c]).moved; else if (c === 'r') r = Game.lever(s); else if (TI[c]) r = Game.tilt(s, TI[c]); else if (LO[c]) r = Game.look(s, LO[c]); else if (c === '!') r = Game.use(s); for (let i = 0; i < 4; i++) Game.resolve(s); s.history.length = 0; return r; };
+const boom = (s) => { for (let i = 0; i < 90; i++) { Game.tick(s, 0.05); Game.resolve(s); } };
+const step = (s, c) => { let r; if (c[0] === '~') { boom(s); s.history.length = 0; return true; } if (D[c]) r = Game.tryMove(s, D[c]).moved; else if (c === 'r') r = Game.lever(s); else if (TI[c]) r = Game.tilt(s, TI[c]); else if (LO[c]) r = Game.look(s, LO[c]); else if (c === '!') r = Game.use(s); else if (c === 'c') r = Game.place(s); else if (c === '*') { r = Game.remote(s); boom(s); } else if (c === 'q') r = Game.whistle(s); else if (c === 'f') r = Game.gift(s); for (let i = 0; i < 4; i++) Game.resolve(s); s.history.length = 0; return r; };
+const toks = (p) => (Array.isArray(p) ? p : p.match(/~\d+|./g)), body = (r) => { const t = toks(r.plan), i = t.lastIndexOf('!'); return i > 0 && i >= t.length - 2 ? t.slice(0, i) : t; };
 const start = (l) => { const s = Game.createState(l); for (let i = 0; i < 4; i++) Game.resolve(s); return s; };
 const live = (s, t) => Game.WIRE_KIND[t] && Game.wireOn(s, Game.WIRE_KIND[t]);
 const reach = (s) => { const k0 = s.hero.x + ',' + s.hero.y, m = new Map([[k0, '']]), q = [k0]; for (const k of q) { const [x, y] = k.split(',').map(Number); for (const d in V) { const a = x + V[d][0], b = y + V[d][1], n = a + ',' + b, t = Game.tileAt(s, a, b); if (m.has(n) || Game.objectAt(s, a, b) || t === 'gangway' || live(s, t) || !Game.heroCanStand(s, a, b)) continue; m.set(n, m.get(k) + d); q.push(n); } } return m; };
@@ -16,7 +18,7 @@ function glue(rooms, W, H, seed, o = {}) {
     const solo = (i, extra) => { const m = Array.from({ length: H }, () => Array(W).fill('/')); rooms[i].m.forEach((row, y) => [...row].forEach((c, x) => { m[y + pos[i].y][x + pos[i].x] = c; })); for (const [x, y] of extra) m[y][x] = '.'; return m.map((q) => q.join('')); };
     const links = []; let fail = false;
     for (let i = 0; i + 1 < rooms.length && !fail; i++) {
-      const sa = start(lev(solo(i, []))); for (const c of rooms[i].plan.slice(0, -1)) step(sa, c); const ra = reach(sa), sb = start(lev(solo(i + 1, []))), rb = reach(sb);
+      const sa = start(lev(solo(i, []))); for (const c of body(rooms[i])) step(sa, c); const ra = reach(sa), sb = start(lev(solo(i + 1, []))), rb = reach(sb);
       const free = (x, y) => x > 0 && y > 0 && x < W - 1 && y < H - 1 && g[y][x] === '/', nb = (x, y) => Object.values(V).map(([a, b]) => [x + a, y + b]).filter(([a, b]) => g[b] && g[b][a] && g[b][a] !== '/');
       const q = [], from = new Map(); for (const k of ra.keys()) { const [x, y] = k.split(',').map(Number); for (const [a, b] of Object.values(V)) { const c = x + a, d = y + b; if (free(c, d) && nb(c, d).length === 1 && !'йT'.includes(g[y][x])) { const n = c + ',' + d; if (!from.has(n)) { from.set(n, null); q.push([c, d]); } } } } q.sort(() => r() - 0.5); let end = null;
       for (const [x, y] of q) { const near = nb(x, y); if (from.get(x + ',' + y) !== null && near.length === 1 && rb.has(near[0].join()) && !'йT'.includes(g[near[0][1]][near[0][0]])) { const p = [[x, y]]; let k = from.get(x + ',' + y); while (k) { p.push(k.split(',').map(Number)); k = from.get(k); } const turn = p.some((c, j) => j > 1 && (c[0] - p[j - 2][0]) && (c[1] - p[j - 2][1])); if (p.length >= 3 && turn && p.length <= 16) { end = p.reverse(); break; } } if (from.get(x + ',' + y) !== null && near.length) continue; for (const [a, b] of Object.values(V)) { const c = x + a, d = y + b, n = c + ',' + d; if (from.has(n) || !free(c, d) || nb(c, d).length > 1) continue; from.set(n, x + ',' + y); q.push([c, d]); } }
@@ -24,12 +26,12 @@ function glue(rooms, W, H, seed, o = {}) {
     }
     if (fail) continue;
     let okk = true; const stubs = rooms.map((_, i) => [...(links[i - 1] ? [links[i - 1][links[i - 1].length - 1]] : []), ...(links[i] ? [links[i][0]] : [])]);
-    for (let i = 0; i < rooms.length && okk; i++) { const m = solo(i, stubs[i]); for (const c of rooms[i].need) { const z = solve(lev(m.map((x) => x.split(c).join('.'))), 250000); if (z.ok || z.st < 0) { okk = false; break; } } } if (!okk) continue;
+    for (let i = 0; i < rooms.length && okk; i++) { const m = solo(i, stubs[i]); for (const c of rooms[i].need) { const cut = m.map((x) => x.split(c).join('пЦ'.includes(c) ? '/' : '.')); if (o.hard ? o.hard(cut) : ((z) => z.ok || z.st < 0)(solve(lev(cut), 250000))) { okk = false; break; } } } if (!okk) continue;
     const map = g.map((q) => q.join('')), ground = map.map((q, y) => [...q].map((_, x) => { let b = null; rooms.forEach((p, i) => p.m.forEach((row, j) => [...row].forEach((c, a) => { const e = Math.abs(a + pos[i].x - x) + Math.abs(j + pos[i].y - y) + (c === '/' ? 1.5 : 0); if (!b || e < b[0]) b = [e, p.ground[j][a]]; }))); return b[1]; }).join(''));
-    const l = lev(map, { ground, ...(o.fog ? { fog: true } : {}) }), s = start(l); let plan = '', die = false; const put = (c) => { const v = step(s, c); plan += c; if (v === false || v == null || s.lost) die = true; };
-    for (let i = 0; i < rooms.length && !die; i++) { if (i) { const m = rooms[i].m; let hx, hy; m.forEach((row, y) => [...row].forEach((c, x) => { if (c === '@') { hx = x + pos[i].x; hy = y + pos[i].y; } })); const w = reach(s).get(hx + ',' + hy); if (w == null) { die = true; break; } for (const c of w) put(c); } for (const c of i < rooms.length - 1 ? rooms[i].plan.slice(0, -1) : rooms[i].plan) { put(c); if (die && c !== '!') break; } }
+    const l = lev(map, { ground, ...(o.chapter ? { chapter: o.chapter, id: 'ost-99' } : {}), ...(o.fog ? { fog: true } : {}) }), s = start(l); let plan = '', die = false; const put = (c) => { const v = step(s, c); plan += c; if (v === false || v == null || s.lost) die = true; };
+    for (let i = 0; i < rooms.length && !die; i++) { if (i) { const m = rooms[i].m; let hx, hy; m.forEach((row, y) => [...row].forEach((c, x) => { if (c === '@') { hx = x + pos[i].x; hy = y + pos[i].y; } })); const w = reach(s).get(hx + ',' + hy); if (w == null) { die = true; break; } for (const c of w) put(c); } for (const c of i < rooms.length - 1 ? body(rooms[i]) : toks(rooms[i].plan)) { put(c); if (die && c !== '!' && c !== '*') break; } }
     if (!Replay.run(l, plan).won) continue; return { l, plan, pos, links, t, box, area };
   }
   return null;
 }
-module.exports = { room, glue, step, start, reach };
+module.exports = { room, glue, toks, body, FH, FV, step, start, reach };
