@@ -54,6 +54,13 @@ jobs:
           Start-Process $lnk.FullName
           Start-Sleep 8
           "ЗАПУСК ЯРЛЫКОМ: $([bool](Get-Process gamegg -ErrorAction SilentlyContinue))"
+          Stop-Process -Name gamegg -Force
+          Start-Sleep 2
+          Start-Process .\kak-mama.bat
+          Start-Sleep 15
+          "КАК МАМА, ЗАПУСК: $([bool](Get-Process gamegg -ErrorAction SilentlyContinue))"
+          "КАК МАМА, СВОИ СОХРАНЕНИЯ: $(Test-Path "$env:APPDATA\gamegg-kak-mama")"
+          "ОБЫЧНЫЕ СОХРАНЕНИЯ: $((Get-ChildItem $env:APPDATA -Directory).Name -join ', ')"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

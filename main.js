@@ -11,12 +11,16 @@ const REPO = 'lukas-coder8/gamegg';
 const LEVELS_REL = 'src/levels/levels.js';
 const FUTURE_REL = 'Future.md';
 const DRAFTS_REL = 'src/levels/chernoviki.json';
+const AS_MAMA = process.argv.includes('--kak-mama');
+if (AS_MAMA) app.setPath('userData', path.join(app.getPath('appData'), 'gamegg-kak-mama'));
+
 const KEY_FILE = 'dev-key.json';
 const KEY_HASH = '2743ca913f9fe429f91374d011b70284a947993fffe0cbb748113b06a125a5a2';
 
 const isRepo = (dir) => !!dir && fs.existsSync(path.join(dir, '.git')) && fs.existsSync(path.join(dir, LEVELS_REL));
 
 function findDevKey() {
+  if (AS_MAMA) return null;
   const dirs = [];
   if (app.isPackaged) dirs.push(path.dirname(process.execPath));
   dirs.push(__dirname, app.getPath('userData'), require('os').homedir());
