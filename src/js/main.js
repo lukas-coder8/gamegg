@@ -256,7 +256,7 @@
     // в пробе вместо «Уровни» и «Меню» — одна кнопка «В редактор»
     $('btnLevels').hidden = !!testLevel;
     $('btnMenu').textContent = testLevel ? 'В редактор' : 'Меню';
-    $('levelLabel').textContent = testLevel ? 'Проба' : state.sandbox ? 'Песочница' : 'Уровень';
+    $('levelLabel').textContent = testLevel ? 'Проба' : state.section === 'tutorial' ? 'Урок' : 'Уровень';
     updateHud();
   }
 

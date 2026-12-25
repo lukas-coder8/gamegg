@@ -745,12 +745,14 @@
     if (s.history.length > 500) s.history.shift();
   }
 
+  const sight = (s) => JSON.stringify([s.tiles, s.objects, s.items, s.hero.x, s.hero.y, s.lost, s.glow, s.lamps, s.cranes, s.power, s.cords, s.sandSteps, s.placed, s.tiles.some((r) => r.includes('spot')) && s.turn]);
   function undo(s) {
     let steps = 0;
+    const before = sight(s);
     while (s.history.length) {
       Object.assign(s, JSON.parse(s.history.pop()));
       steps++;
-      if (!hasLitDynamite(s) && !isStuck(s)) break;
+      if (!hasLitDynamite(s) && !isStuck(s) && sight(s) !== before) break;
     }
     if (steps) s.tilesVersion++;
     return steps;

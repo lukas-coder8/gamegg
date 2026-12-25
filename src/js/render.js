@@ -108,7 +108,21 @@
       const map = Game.terrainMap(state);
       for (const h of hidden) map[h.o.y] = map[h.o.y].slice(0, h.o.x) + 'W' + map[h.o.y].slice(h.o.x + 1);
       for (const p of this.pens) for (let y = p.y; y < p.y + p.h; y++) map[y] = map[y].slice(0, p.x) + '.'.repeat(p.w) + map[y].slice(p.x + p.w);
-      Terrain.render(c, map, { draw: skip, chapter: state.chapter, ground: state.ground, doorsApart: true });
+      let ground = state.ground;
+      if (ground && this.pens.length) {
+        ground = ground.slice();
+        const at = Game.terrainMap(state);
+        for (const p of this.pens) {
+          const n = {};
+          for (let y = p.y - 1; y <= p.y + p.h; y++) for (let x = p.x - 1; x <= p.x + p.w; x++) {
+            const side = x < p.x || x >= p.x + p.w, end = y < p.y || y >= p.y + p.h;
+            if (side !== end && at[y] && at[y][x] === '.') n[state.ground[y][x]] = (n[state.ground[y][x]] || 0) + 1;
+          }
+          const best = Object.keys(n).sort((a, b) => n[b] - n[a])[0];
+          if (best) for (let y = p.y; y < p.y + p.h; y++) ground[y] = ground[y].slice(0, p.x) + best.repeat(p.w) + ground[y].slice(p.x + p.w);
+        }
+      }
+      Terrain.render(c, map, { draw: skip, chapter: state.chapter, ground, doorsApart: true });
       this.terrain = c;
       this.terrainKey = key;
       this.terrainState = state;
