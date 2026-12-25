@@ -1183,3 +1183,4 @@ canvas.r4 { border-color: #d8fbff #5cd0f4 #35aee0 #a4f0ff !important; }
 .helpGrid.many .hCard { width: 206px; box-sizing: border-box; }
 .helpGrid.many .hCard canvas { width: 184px; height: 92px; }
 .helpGrid.many .hCard p { font-size: 14px; }
+#panel #btnExit { font-size: 13px; letter-spacing: 0; white-space: nowrap; }

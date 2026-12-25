@@ -1224,6 +1224,16 @@
   $('btnRestart').onclick = restart;
   $('btnLevels').onclick = () => openLevels(Progress.chapterOf(levelIndex));
   $('btnMenu').onclick = () => (testLevel ? backToEditor() : showScreen('menu'));
+  $('btnExit').onclick = async () => {
+    if (askOpen || Game.hasLitDynamite(state)) return;
+    held.length = 0;
+    queued = follow = null;
+    const begun = state.moves > 0 && !finished;
+    if (await ask('Выйти из игры?', begun ? 'Этот уровень начнётся заново,\nвсё остальное сохранено.' : 'Всё сохранено.', 'Выйти', 'Остаться')) {
+      if (!testLevel) flushTime(levelIndex);
+      window.close();
+    }
+  };
   $('btnSound').onclick = toggleSound;
   $('sndDown').onclick = () => volume(-10);
   $('sndUp').onclick = () => volume(10);
