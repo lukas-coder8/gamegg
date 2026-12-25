@@ -1042,7 +1042,7 @@
       if (state.cords.length) this.drawCords(g, state, ox, oy, true);
       this.drawJets(g, ox, oy);
       if (!state.classic) this.drawCranes(g, state, ox, oy);
-      if (state.fog && !Renderer.lightsOff) this.drawFog(g, state, ox, oy);
+      if (state.fog && !Renderer.fogOff) this.drawFog(g, state, ox, oy);
       if (this.scoping && !state.lost) this.drawView(g, ox + hp.x * T, oy + hp.y * T, state);
       if ((this.steering || this.scoping) && !state.lost) this.drawSteer(g, ox + hp.x * T, oy + hp.y * T, this.steering && this.tiltBusy(state));
       if (this.cue && !state.lost && !this.steering && !this.scoping) this.drawCue(g, ox, oy);

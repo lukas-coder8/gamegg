@@ -411,14 +411,17 @@
     input.focus();
   }
 
+  const veil = () => (state.fog ? 'fogOff' : 'lightsOff');
   function refreshLight() {
     $('btnLight').hidden = !(Progress.dev && state && (state.dark || state.fog));
-    $('btnLight').style.filter = Renderer.lightsOff ? '' : 'brightness(0.65)';
+    if ($('btnLight').hidden) return;
+    const clear = !!Renderer[veil()];
+    $('btnLight').lastChild.textContent = state.fog ? `Туман: ${clear ? 'выкл' : 'вкл'}` : 'Свет';
+    $('btnLight').style.filter = clear !== !!state.fog ? '' : 'brightness(0.65)';
   }
-
   function toggleLight() {
-    if (!Progress.dev) return;
-    Renderer.lightsOff = !Renderer.lightsOff;
+    if (!Progress.dev || !(state.dark || state.fog)) return;
+    Renderer[veil()] = !Renderer[veil()];
     refreshLight();
   }
 
