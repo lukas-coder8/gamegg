@@ -67,7 +67,7 @@
     fit();
     hideOverlay();
     held.length = 0;
-    queued = null;
+    queued = follow = null;
     if (name === 'menu') {
       menu.show(menuChapterOverride ?? menuScene(Progress.reachedChapter()));
     } else {
@@ -215,7 +215,7 @@
   function pause() {
     paused = true;
     held.length = 0;
-    queued = null;
+    queued = follow = null;
     holdHint(false);
     showOverlay('Пауза', 'Фитиль присел отдохнуть.\nЧтобы вернуться в игру, нажми кнопку.', [['Продолжить', resume]]);
   }
@@ -671,7 +671,8 @@
   const held = [];
   // Последнее нажатие запоминается, чтобы короткий тап или нажатие
   // во время анимации шага не потерялись.
-  let queued = null;
+  let queued = null, follow = null;
+  const queue = (a) => { if (queued === 'gift' && a !== 'gift') follow = a; else { queued = a; follow = null; } };
 
   window.addEventListener('keydown', (e) => {
     const code = Keys.codeOf(e);
@@ -746,7 +747,7 @@
     if (dir) {
       e.preventDefault();
       if (!held.includes(dir)) held.push(dir);
-      if (!e.repeat) queued = dir;
+      if (!e.repeat) queue(dir);
       return;
     }
     if (e.repeat && key !== 'KeyZ') return;
@@ -755,7 +756,7 @@
       case 'Space':
       case 'KeyE':
         e.preventDefault();
-        queued = 'use';
+        queue('use');
         break;
       case 'KeyH':
         holdHint(true);
@@ -769,10 +770,10 @@
         if (Progress.dev) Renderer.torchMode = Number(code.slice(-1)) - 1;
         break;
       case 'KeyC':
-        queued = 'place';
+        queue('place');
         break;
       case 'KeyF':
-        queued = 'gift';
+        queue('gift');
         break;
       case 'KeyZ':
       case 'Backspace':
@@ -810,7 +811,7 @@
   // Если окно потеряло фокус, отпускаем все клавиши, иначе герой «залипнет».
   window.addEventListener('blur', () => {
     held.length = 0;
-    queued = null;
+    queued = follow = null;
     holdHint(false);
   });
 
@@ -834,7 +835,7 @@
     if (steering && !Game.wheelNear(state)) steer(false);
     if (steps) {
       held.length = 0;
-      queued = null;
+      queued = follow = null;
       dirty = true;
       undoLeft = Math.max(0, undoLeft - 1);
       for (let i = 0; i < steps; i++) rec.undo(Game.hasLitDynamite(state));
@@ -1266,11 +1267,12 @@
         checkPlates();
       }
       if (renderer.tiltBusy(state)) {
-        queued = null;
+        queued = follow = null;
         held.length = 0;
       } else if (!finished && !state.lost && renderer.heroIdle(state) && (!Game.beltAt(state, state.hero.x, state.hero.y) || Game.heroStuck(state) || renderer.isIdle(state))) {
         const action = queued || held[held.length - 1];
-        queued = null;
+        queued = follow;
+        follow = null;
         if (action) {
           if (action !== 'use' || !beltBusy()) {
             if (!renderer.isIdle(state)) finishConveyor();
