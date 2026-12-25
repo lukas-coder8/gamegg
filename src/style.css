@@ -1185,3 +1185,9 @@ canvas.r4 { border-color: #d8fbff #5cd0f4 #35aee0 #a4f0ff !important; }
 .helpGrid.many .hCard p { font-size: 14px; }
 #panel #btnExit { font-size: 13px; letter-spacing: 0; white-space: nowrap; }
 #panel #btnLight { letter-spacing: 0; font-size: 14px; white-space: nowrap; }
+#setTabs.many { gap: 8px; }
+#setTabs.many .plankBtn { width: 148px; font-size: 14px; letter-spacing: 0; }
+#modeText, #modeNote { text-align: center; font: 900 26px "Arial Black", Arial, sans-serif; color: #ffe08a; text-shadow: 0 3px 0 #1a0e05; }
+#modeText { margin-top: 90px; }
+#modeNote { margin-top: 26px; font-size: 16px; }
+#modeBtn { display: block; margin: 34px auto 0; height: 60px; padding: 0 34px 6px; font-size: 19px; }

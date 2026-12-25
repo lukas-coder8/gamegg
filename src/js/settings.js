@@ -7,6 +7,15 @@ class Settings {
     const $ = this.$;
     for (const b of document.querySelectorAll('#setTabs button')) b.onclick = () => this.open(b.dataset.tab);
     $('setBack').onclick = () => this.back();
+    const app = window.GameApp;
+    if (app && app.switchMode) {
+      document.querySelector('#setTabs [data-tab="mode"]').hidden = false;
+      $('setTabs').classList.add('many');
+      $('modeText').textContent = app.trial ? 'Сейчас ты обычный игрок' : 'Сейчас ты разработчик';
+      $('modeBtn').textContent = app.trial ? 'Стать разработчиком' : 'Стать игроком';
+      $('modeNote').textContent = app.trial ? 'Сохранения разработчика на месте, здесь их не видно' : 'Уровни закрыты, всё с нуля, свои отдельные сохранения';
+      $('modeBtn').onclick = () => { $('modeBtn').disabled = true; app.switchMode(); };
+    }
     $('volRange').oninput = () => { Sfx.setVolume(Number($('volRange').value)); this.drawSound(); };
     $('volRange').onchange = () => Sfx.collect();
     $('volDown').onclick = () => this.volume(-10);

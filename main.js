@@ -11,8 +11,8 @@ const REPO = 'lukas-coder8/gamegg';
 const LEVELS_REL = 'src/levels/levels.js';
 const FUTURE_REL = 'Future.md';
 const DRAFTS_REL = 'src/levels/chernoviki.json';
-const AS_MAMA = process.argv.includes('--kak-mama');
-if (AS_MAMA) app.setPath('userData', path.join(app.getPath('appData'), 'gamegg-kak-mama'));
+const AS_PLAYER = process.argv.includes('--igrok');
+if (AS_PLAYER) app.setPath('userData', path.join(app.getPath('appData'), 'gamegg-igrok'));
 
 const KEY_FILE = 'dev-key.json';
 const KEY_HASH = '2743ca913f9fe429f91374d011b70284a947993fffe0cbb748113b06a125a5a2';
@@ -20,7 +20,7 @@ const KEY_HASH = '2743ca913f9fe429f91374d011b70284a947993fffe0cbb748113b06a125a5
 const isRepo = (dir) => !!dir && fs.existsSync(path.join(dir, '.git')) && fs.existsSync(path.join(dir, LEVELS_REL));
 
 function findDevKey() {
-  if (AS_MAMA) return null;
+  if (AS_PLAYER) return null;
   const dirs = [];
   if (app.isPackaged) dirs.push(path.dirname(process.execPath));
   dirs.push(__dirname, app.getPath('userData'), require('os').homedir());
@@ -93,6 +93,9 @@ function createWindow() {
     if (input.type !== 'keyDown') return;
     if (input.key === 'F11') {
       win.setFullScreen(!win.isFullScreen());
+      event.preventDefault();
+    } else if (input.key === 'F9' && (DEV || AS_PLAYER)) {
+      switchMode();
       event.preventDefault();
     } else if (input.key === 'F12' && DEV) {
       win.webContents.toggleDevTools();
@@ -459,8 +462,15 @@ async function bootPlayer() {
 let queue = Promise.resolve();
 
 ipcMain.on('app:mode', (e) => {
-  e.returnValue = { dev: !!DEV, who: DEV ? DEV.who : '' };
+  e.returnValue = { dev: !!DEV, who: DEV ? DEV.who : '', trial: AS_PLAYER };
 });
+function switchMode() {
+  if (!DEV && !AS_PLAYER) return;
+  const args = process.argv.slice(1).filter((x) => x !== '--igrok');
+  app.relaunch({ args: AS_PLAYER ? args : [...args, '--igrok'] });
+  app.quit();
+}
+ipcMain.on('app:switch', switchMode);
 ipcMain.handle('app:boot', () => {
   if (DEV) return { mode: 'dev', who: DEV.who };
   return bootPlayer();

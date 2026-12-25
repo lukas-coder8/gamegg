@@ -259,7 +259,7 @@
 
     <section id="settingsScreen" class="screen wood" hidden>
       <h1>Настройки</h1>
-      <div id="setTabs"><button class="plankBtn" data-tab="sound">Звук</button><button class="plankBtn" data-tab="keys">Клавиши</button><button class="plankBtn" data-tab="help">Помощь</button><button class="plankBtn" data-tab="carry">Перенос</button><button class="plankBtn" data-tab="update" hidden>Обновление</button></div>
+      <div id="setTabs"><button class="plankBtn" data-tab="sound">Звук</button><button class="plankBtn" data-tab="keys">Клавиши</button><button class="plankBtn" data-tab="help">Помощь</button><button class="plankBtn" data-tab="carry">Перенос</button><button class="plankBtn" data-tab="update" hidden>Обновление</button><button class="plankBtn" data-tab="mode" hidden>Режим</button></div>
       <div class="setPage" data-page="sound">
         <div id="volRow">
           <button id="volDown" class="plankBtn" type="button">−</button>
@@ -282,6 +282,7 @@
         <input id="carryFile" type="file" hidden>
       </div>
       <div class="setPage" data-page="update" hidden><div id="updText"></div><button id="updBtn" class="plankBtn">Проверить ещё раз</button></div>
+      <div class="setPage" data-page="mode" hidden><div id="modeText"></div><button id="modeBtn" class="plankBtn"></button><div id="modeNote"></div></div>
       <div class="setPage" data-page="help" hidden><div id="setHelp"></div></div>
       <div class="footRow"><button id="setBack" class="plankBtn">← В меню</button></div>
     </section>

@@ -7,6 +7,8 @@ const mode = ipcRenderer.sendSync('app:mode') || { dev: false };
 contextBridge.exposeInMainWorld('GameApp', {
   dev: !!mode.dev,
   who: mode.who || '',
+  trial: !!mode.trial,
+  switchMode: mode.dev || mode.trial ? () => ipcRenderer.send('app:switch') : null,
   saves: {
     load: () => ipcRenderer.sendSync('saves:load'),
     save: (text) => ipcRenderer.send('saves:save', text),
