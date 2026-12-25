@@ -1184,12 +1184,16 @@
     g.restore();
   }
   function plankBody(g, wet) {
-    const { sh, E, lin } = Komiks.art;
-    for (const y of [11, 19.5]) {
-      g.beginPath(); g.roundRect(1, y, 34, 8.5, 2); sh(g, lin(g, 0, y, 0, y + 8.5, '#f0c07a', wet ? '#a8743a' : '#c08a48'), 2);
-      g.fillStyle = 'rgba(110,64,24,0.5)'; g.fillRect(9, y + 3, 9, 1); g.fillRect(20, y + 5, 8, 1);
+    const { sh, lin } = Komiks.art, top = 6, bot = 28;
+    for (let i = 0; i < 4; i++) {
+      const x = 1.2 + i * 8.6;
+      g.beginPath(); g.roundRect(x, top + 1, 7.8, bot - top - 1, 1.6); sh(g, lin(g, 0, top, 0, bot, '#fff0a8', wet ? '#e0a83e' : '#f4bf4c'), 1.8);
+      g.fillStyle = 'rgba(170,100,20,0.45)'; g.fillRect(x + 2.4, top + 7, 1, 7); g.fillRect(x + 4.8, top + 10, 1, 6);
     }
-    for (const x of [5, 27]) { g.beginPath(); g.roundRect(x, 9, 4.6, 21, 1.4); sh(g, '#9a6630', 1.8); for (const y of [14.6, 24]) { E(g, x + 2.3, y, 1.2); g.fillStyle = '#e8e4d8'; g.fill(); } }
+    for (const y of [top - 1, bot - 4]) {
+      g.beginPath(); g.roundRect(0.4, y, 35.2, 5.4, 2.2); sh(g, lin(g, 0, y, 0, y + 5.4, '#ff7a5a', '#d0341c'), 1.8);
+      g.fillStyle = '#fff6e6'; for (const x of [6, 16.5, 27]) g.fillRect(x, y + 1, 4, 3.4);
+    }
   }
   function drawPlank(g, px, py) {
     shadow(g, px + 18, py + 31, 16);
