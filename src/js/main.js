@@ -620,11 +620,11 @@
     showOverlay(state.sandbox ? 'Пройдено!' : 'Победа!', '', buttons, medal);
     const box = $('overlayText');
     if (state.dream != null) {
-      const level = Math.min(20, Math.round(state.dream * 20) + 1);
+      const n = LEVELS.filter((l) => l.chapter === LEVELS[levelIndex].chapter).length || 1, was = Math.round(state.dream * 20), level = Math.max(was + 1, Math.min(20, Math.round((state.dream + 1 / n) * 20)));
       $('overlayTitle').textContent = Podyom.HAIR[level] || 'Проснулся!';
       box.textContent = Podyom.HAIR[level] ? (level < 20 ? 'Новая причёска готова!' : 'Вся шерсть на месте!') : Podyom.text(level);
       for (const n of notes) if (n) box.textContent += '\n' + n.trim();
-      Podyom.play($('overlayHero'), level);
+      Podyom.play($('overlayHero'), level, was);
       return;
     }
     const add = (parent, cls, text) => {

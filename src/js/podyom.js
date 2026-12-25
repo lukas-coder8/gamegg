@@ -7,7 +7,7 @@ window.Podyom = (() => {
 
   const text = (level) => HAIR[level] || LINES[(level * 3) % LINES.length];
 
-  function draw(g, level, t) {
+  function draw(g, level, t, from = level - 1) {
     const hero = Sprites.HERO, awake = t > 0.9, pop = t - 1.5, big = !!HAIR[level], cx = W / 2, foot = 186;
     g.clearRect(0, 0, W, H);
     const q = g.createRadialGradient(cx, 110, 10, cx, 110, 130);
@@ -25,8 +25,8 @@ window.Podyom = (() => {
     const squash = pop > 0 && pop < 0.35 ? 1 - Math.sin(pop / 0.35 * Math.PI) * 0.1 : 1;
     g.save(); g.beginPath(); g.roundRect(4, 4, W - 8, H - 8, 12); g.clip(); g.translate(cx, foot - jump); g.scale(3.1 / squash, 3.1 * squash);
     const was = Sprites.asleep; Sprites.asleep = null;
-    const stage = pop > 0 ? level : level - 1;
-    Sprites.drawFurball(g, 0, 0, awake && pop < 0.75 ? { ...hero, mood: 'wow' } : hero, { look: pop < 0.75 && awake ? { x: 0, y: 0 } : { x: 0, y: 1 }, grow: stage, pop: pop > 0 && pop < 2.2 ? ease(pop / 0.45) : null, shine: Math.max(0, Math.min(0.62, (2.1 - pop) * 0.5)), asleep: !awake, cheer: pop >= 0.75, armsUp: pop >= 0.75, wave: t * 6 });
+    const stage = pop > 0 ? level : from;
+    Sprites.drawFurball(g, 0, 0, awake && pop < 0.75 ? { ...hero, mood: 'wow' } : hero, { look: pop < 0.75 && awake ? { x: 0, y: 0 } : { x: 0, y: 1 }, grow: stage, from, pop: pop > 0 && pop < 2.2 ? ease(pop / 0.45) : null, shine: Math.max(0, Math.min(0.62, (2.1 - pop) * 0.5)), asleep: !awake, cheer: pop >= 0.75, armsUp: pop >= 0.75, wave: t * 6 });
     Sprites.asleep = was;
     g.restore();
     if (pop > 0 && pop < 1.1) {
@@ -38,7 +38,7 @@ window.Podyom = (() => {
     }
   }
 
-  function play(cv, level) {
+  function play(cv, level, from = level - 1) {
     const id = ++run, k = 2, t0 = performance.now(); let snd = 0;
     cv.width = W * k; cv.height = H * k; cv.hidden = false;
     const g = cv.getContext('2d'); g.scale(k, k);
@@ -46,10 +46,10 @@ window.Podyom = (() => {
       if (id !== run || cv.hidden || cv.closest('[hidden]')) return;
       const t = (performance.now() - t0) / 1000;
       if (t > 1.5 && !snd) { snd = 1; if (window.Sfx && Sfx.puff) Sfx.puff(!!HAIR[level]); }
-      draw(g, level, t);
+      draw(g, level, t, from);
       requestAnimationFrame(step);
     };
-    draw(g, level, 0);
+    draw(g, level, 0, from);
     requestAnimationFrame(step);
   }
 

@@ -482,7 +482,7 @@
     [[0, 16, 3], [1, 17, 4]].forEach(([inner, from, len]) => part[2].filter((i) => !!all[i][2] === !!inner).forEach((i, j, p) => { at[i] = from + Math.floor(j * len / p.length); }));
     if (level < GROW) drawBald(g, c, cy, 0);
     let n = 0;
-    const q = { ...o, pick: () => { const l = at[n++]; q.hot = l === level ? o.shine || 0 : 0; return l > level ? 0 : l === level && o.pop != null ? o.pop : 1; } };
+    const q = { ...o, pick: () => { const l = at[n++]; const fresh = l <= level && l > (o.from == null ? level - 1 : o.from); q.hot = fresh ? o.shine || 0 : 0; return l > level ? 0 : fresh && o.pop != null ? o.pop : 1; } };
     drawCoat(g, c, cy, R, 41, q);
     if (level > 0) drawCrown(g, c, cy - 33, 0, c.tuft, 0.8, Math.min(5, level), level <= 5 && o.pop != null ? o.pop : 1, level <= 5 ? o.shine || 0 : 0);
     if (level > 5 && level < GROW && !o.back) { g.save(); g.beginPath(); g.ellipse(0, cy + 2, 26, 24, 0, 0, TAU); g.clip(); drawBald(g, c, cy, 0); g.globalAlpha = Math.max(0, level - 15) / 5; g.fillStyle = mix(c.fur, '#ffffff', 0.12); g.fillRect(-40, cy - 40, 80, 80); g.restore(); }
@@ -668,7 +668,7 @@
       g.stroke();
     }
 
-    if (opts.pop != null) { g.save(); g.translate(0, by); g.scale(14 / 38, 14 / 38); drawGrow(g, c, 0, 38, opts.grow, { back, len: 0.76, pop: opts.pop, shine: opts.shine }); if (!back && opts.grow >= GROW) { g.beginPath(); g.ellipse(0, 2, 26, 24, 0, 0, TAU); g.fillStyle = mix(c.fur, '#ffffff', 0.12); g.fill(); } g.restore(); }
+    if (opts.pop != null) { g.save(); g.translate(0, by); g.scale(14 / 38, 14 / 38); drawGrow(g, c, 0, 38, opts.grow, { back, len: 0.76, pop: opts.pop, from: opts.from, shine: opts.shine }); if (!back && opts.grow >= GROW) { g.beginPath(); g.ellipse(0, 2, 26, 24, 0, 0, TAU); g.fillStyle = mix(c.fur, '#ffffff', 0.12); g.fill(); } g.restore(); }
     else if (opts.grow != null) g.drawImage(coatImage(g, c, back, true, opts.grow), -28, by - 34, 56, 60);
     else if (dream) g.drawImage(coatImage(g, c, back, true, Math.round(Sprites.asleep * GROW)), -28, by - 34, 56, 60);
     else if (opts.bald != null) { g.save(); g.translate(0, by); g.scale(14 / 38, 14 / 38); drawBald(g, c, 0, opts.bald); g.restore(); }
