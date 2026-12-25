@@ -273,6 +273,19 @@
     return sum;
   }
 
+  function honest() {
+    const me = active();
+    if (!me || me.honest) return;
+    CHAPTERS.forEach((c, ch) => {
+      const list = places(ch, 'main'), last = list[list.length - 1];
+      if (c.dev || last == null || isDone(last)) return;
+      delete me.progress.keys[c.prefix || c.name];
+      delete me.progress.keys[c.name];
+      delete me.ach['ch:' + c.prefix];
+    });
+    me.honest = 1;
+    save();
+  }
   function hasKey(ch) {
     const c = CHAPTERS[ch];
     return !!(c && (data.keys[c.prefix || c.name] || data.keys[c.name]));
@@ -538,6 +551,7 @@
     visibleChapter,
     chapterGems,
     hasKey,
+    honest,
     bonusState,
     quests: (i) => data.quests[keyOf(i)] || {},
     setQuest,

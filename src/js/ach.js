@@ -292,6 +292,7 @@ const Ach = (() => {
   function sync() {
     const s = slot();
     if (!s) return;
+    Progress.honest();
     if (s.cnt.friends == null) s.cnt.friends = sum(pens);
     check(true);
     if (s.cnt.friends) {
