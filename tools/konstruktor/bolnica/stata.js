@@ -2,7 +2,7 @@ const fs=require('fs'),P=__dirname+'/../../../',src=fs.readFileSync(P+'tools/kon
 const L=require(P+'tools/levels-file.js').read(P+'src/levels/levels.js').levels,B=L.filter(l=>l.chapter==='Больница'),O=L.filter(l=>!['Больница','Сборник'].includes(l.chapter));
 const has=(l,k)=>k==='fog'?!!l.fog:k==='dark'?(l.look||l.chapter)==='Ночная тюрьма':[...l.map.join('')].some(c=>k.includes(c));
 const U=R.map(([g,n,,k])=>({g,n,k,b:B.filter(l=>has(l,k)),o:O.filter(l=>has(l,k)).length}));const no=U.filter(u=>!u.b.length);
-let t=`# Больница: какие механики уже использованы\n\nКартинка — \`design/bolnica-mehaniki.png\`. Обновить обе: \`tools/konstruktor/bolnica/stata.py\` и \`stata.js\`. Замыслы и порядок уровней — \`design/PLAN-bolnica.md\`.\nСостояние на 25.12.2026: ${B.length} уровней из 20.\n\n## Не использовано ни разу (${no.length} из ${U.length}) — брать отсюда\n`;
+let t=`# Больница: какие механики уже использованы\n\nКартинка — \`design/bolnica-mehaniki.png\`. Обновить обе: \`tools/konstruktor/bolnica/stata.py\` и \`stata.js\`. Замыслы и порядок уровней — \`design/PLAN-bolnica.md\`.\nСостояние на 25.12.2026: ${B.length} уровней, глава закончена.\n\n## Не использовано ни разу (${no.length} из ${U.length})\n`;
 for(const g of [...new Set(no.map(u=>u.g))])t+=`- ${g}: ${no.filter(u=>u.g===g).map(u=>u.n.toLowerCase()).join(', ')}\n`;
 const bio={};B.forEach(l=>bio[l.look]=(bio[l.look]||0)+1);const all=['Луг','Карьер','Ночная тюрьма','Электростанция','Порт','Остров','Вулкан'];
 t+=`\n## Виды глав (биомы)\n${all.map(b=>`${b} — ${bio[b]||'ни одного'}`).join(', ')}.\n\n## Что в каждом уровне\n| № | Уровень | Вид | Механики |\n|---|---|---|---|\n`;
