@@ -1075,7 +1075,6 @@
     state.cords.forEach((c, i) => {
       if (c.boom && !was[i].boom) {
         renderer.bombed(c);
-        award('fuse');
       } else if (c.out && !was[i].out) {
         award('snuff');
         renderer.snuffed(c);

@@ -131,11 +131,14 @@ const Ach = (() => {
 
   const LIST = [
     ['boom', 'Первый бабах', 'Взорвать первую шашку', 'Дальше будет только громче', tile(['...', '.d.', '...'], 0)],
-    ['friend', 'Свободу лохматым!', 'Освободить первого друга', 'Один есть, остальные ждут', furball('#8fcc5a', 1, { armsUp: true, cheer: true })],
     ['levels', 'Дорога зовёт', (n) => `Пройти ${n} ${pl(n, 'уровень', 'уровня', 'уровней')}`, 'А впереди ещё интереснее', tile(['...', '.E.', '...'], 0), false, [5, 25, 50, 120], () => real().length],
     ['gold', 'Золотые руки', (n) => `Получить ${n} ${pl(n, 'золотую медаль', 'золотые медали', 'золотых медалей')}`, 'Собрано всё до крошки', medal(), false, [1, 15, 40, 110], () => Progress.golds(true)],
-    ['friends', 'Целая компания', (n) => `Освободить ${n} ${pl(n, 'друга', 'друзей', 'друзей')}`, 'Чаю на всех не хватит', furball('#8fcc5a', 3, { armsUp: true, cheer: true }), false, [10, 50, 120, 350], () => friends()],
+    ['friends', 'Свободу лохматым!', (n) => (n === 1 ? 'Освободить первого друга' : `Освободить ${n} ${pl(n, 'друга', 'друзей', 'друзей')}`), 'Чаю на всех не хватит', furball('#8fcc5a', 1, { armsUp: true, cheer: true }), false, [1, 50, 150, 350], () => friends()],
     ['gems', 'Полные карманы', (n) => `Собрать ${n} ${pl(n, 'кристалл', 'кристалла', 'кристаллов')}`, 'Штаны сползают', tile(['...', '.o.', '...'], 0), false, [20, 60, 120, 300], () => gems()],
+    ['shine', 'Ни пылинки', 'Взять золото на всех уровнях главы', 'Можно ходить в белых носках', (g, px) => {
+      tile(['...', '.Y.', '...'], 0)(g, px);
+      for (const [x, y, r] of [[0.27, 0.68, 0.15], [0.73, 0.68, 0.15], [0.5, 0.5, 0.21]]) UI.drawMedal(g, px * x, px * y, px * r, 3);
+    }],
     ['ch:lug', 'Хозяин луга', 'Пройти главу «Луг»', 'Травка больше не хрустит', sign(['...', '.Y.', '...'], 0)],
     ['ch:kar', 'Гроза карьера', 'Пройти главу «Карьер»', 'Камня на камне не осталось', sign(['...', '.#.', '...'], 1)],
     ['ch:tur', 'На свободу!', 'Пройти главу «Ночная тюрьма»', 'Ключи можно оставить себе', (g, px) => {
@@ -145,12 +148,16 @@ const Ach = (() => {
       Sprites.drawFurball(g, 24, 44, Sprites.HERO, { helmet: true, cheer: true });
       g.restore();
     }],
+    ['salute', 'Салют!', 'Освободить пятерых одним взрывом', 'Ура-а-а! Кто следующий?', (g, px) => {
+      g.fillStyle = '#26346e'; g.fillRect(0, 0, px, px);
+      for (const [x, y, r, c] of [[0.27, 0.3, 0.24, '#ffd23a'], [0.74, 0.24, 0.2, '#ff7ac8'], [0.6, 0.55, 0.15, '#7ad8ff']]) for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; g.strokeStyle = c; g.lineCap = 'round'; g.lineWidth = px * 0.028; g.beginPath(); g.moveTo(px * (x + Math.cos(a) * r * 0.35), px * (y + Math.sin(a) * r * 0.35)); g.lineTo(px * (x + Math.cos(a) * r), px * (y + Math.sin(a) * r)); g.stroke(); }
+      for (const [x, y, k, f] of [[0.2, 1.0, 0.42, 2], [0.8, 1.0, 0.42, 3], [0.5, 1.02, 0.52, 1]]) { g.save(); g.translate(px * x, px * y); g.scale(px / 46 * k, px / 46 * k); Sprites.drawFurball(g, 0, 0, Sprites.FRIENDS[f], { cheer: true, armsUp: true }); g.restore(); }
+    }],
     ['relic', 'Кладоискатель', 'Вынести первую реликвию', 'Ей место в музее. Или дома', over(1, (g) => Terrain.drawRelic(g, 0, 0))],
     ['stubborn', 'Упрямство', 'Победить на уровне после 10 проигрышей', 'Уровень сдался первым', furball('#d8a050', null, { helmet: true, cheer: true })],
     ['deaths', 'Семь жизней', (n) => `Проиграть ${n} ${pl(n, 'разным способом', 'разными способами', 'разными способами')} за всю игру`, 'Любопытство — страшная сила', furball('#c06a50', null, { helmet: true, armsUp: true }), false, [2, 4, 6, 8], () => Object.keys(cnt().died || {}).length],
     ['home', 'Как дома', '20 минут биться над одним уровнем', 'Можно прописываться', clock(0, 20)],
-    ['day', 'Чай остыл', 'Играть час за один день', 'Ещё один уровень — и всё', clock(1, 0), false, [60], () => Math.floor(today().s / 60), 'мин'],
-    ['time', 'Почётный подрывник', 'Провести в игре 3 часа', 'Фитиль гордится знакомством', clock(3, 0), false, [180], () => Math.floor((cnt().time || 0) / 60), 'мин'],
+    ['time', 'Почётный подрывник', (n) => (n < 60 ? `Провести в игре ${n} минут` : `Провести в игре ${n / 60} ${pl(n / 60, 'час', 'часа', 'часов')}`), 'Чай остыл, зато весело', clock(3, 0), false, [30, 60, 120, 180], () => Math.floor((cnt().time || 0) / 60), 'мин'],
     ['plate', 'Тяжёлый аргумент', 'Открыть ворота плитой', 'Ящик постоит, ему не трудно', tile(['...', '.P.', '...'], 0)],
     ['branch', 'Легче пёрышка', 'Пройти по суку', 'Хрустнуло, но уже за спиной', tile(['WWW', '.K.', 'WWW'], 0)],
     ['arrow', 'С ветерком', 'Прокатиться на стрелке', 'Ноги отдыхают', tile(['...', '.>.', '...'], 0)],
@@ -200,11 +207,20 @@ const Ach = (() => {
     ['ford', 'Каменный брод', 'Застудить лаву глыбой', 'Осторожно, ещё тёплый', sign(['...', '.O.', '...'], 3)],
     ['steam', 'С лёгким паром!', 'Подбросить что-нибудь гейзером', 'Полотенце не выдали', sign(['...', '.Ь.', '...'], 3)],
     ['snuff', 'Пожарный', 'Потушить горящий шнур', 'Бабах отменяется', sign(['...', 'ґґЇ', '...'], 3)],
-    ['fuse', 'Не добежал', 'Дать шнуру догореть', 'Зато красиво', sign(['...', 'ґЇ.', '...'], 3), true],
     ['dream', 'Лунатик', 'Пройти уровень во сне', 'Только не будите', dreamer('#5a6ab0', 0)],
     ['ch:gla', 'Снова лохматый', 'Пройти главу «Больница»', 'Расчёска не справилась', furball('#8fd0e8', null, { cheer: true, armsUp: true })],
+    ['all', 'Великий подрывник', 'Пройти всю игру', 'Злодей до сих пор чихает от дыма', (g, px) => {
+      const q = g.createRadialGradient(px / 2, px * 0.5, 0, px / 2, px * 0.5, px * 0.75);
+      q.addColorStop(0, '#fff6b8'); q.addColorStop(1, '#f0962a'); g.fillStyle = q; g.fillRect(0, 0, px, px);
+      g.save(); g.translate(px / 2, px * 0.55); g.fillStyle = 'rgba(255,255,255,0.4)';
+      for (let i = 0; i < 12; i++) { g.rotate(Math.PI / 6); g.beginPath(); g.moveTo(0, 0); g.lineTo(-px * 0.09, -px); g.lineTo(px * 0.09, -px); g.fill(); }
+      g.restore();
+      const put = (x, y, k, who, o) => { g.save(); g.translate(px * x, px * y); g.scale(px / 46 * k, px / 46 * k); Sprites.drawFurball(g, 0, 0, who, o); g.restore(); };
+      for (const [x, y, f] of [[0.18, 0.62, 2], [0.82, 0.62, 3], [0.14, 0.99, 1], [0.86, 0.99, 4]]) put(x, y, 0.42, Sprites.FRIENDS[f], { cheer: true, armsUp: true });
+      put(0.5, 0.99, 0.82, Sprites.HERO, { helmet: true, cheer: true, armsUp: true });
+    }, true],
   ].map(([id, name, how, joke, draw, secret, goals, have, unit]) => ({ id, name, how, joke, draw, secret: !!secret, goals, have, unit: unit || '', ranks: !!goals && goals.length > 1 }));
-  const OWNER = { switch: 'tok', doorstop: 'tok', cat: 'por', meow: 'por', crane: 'por', plank: 'por', tilt: 'por', fog: 'por', mate: 'por', palm: 'ost', parrot: 'ost', feed: 'ost', spit: 'vul', hot: 'vul', ford: 'vul', steam: 'vul', snuff: 'vul', fuse: 'vul', dream: 'gla' };
+  const OWNER = { switch: 'tok', doorstop: 'tok', cat: 'por', meow: 'por', crane: 'por', plank: 'por', tilt: 'por', fog: 'por', mate: 'por', palm: 'ost', parrot: 'ost', feed: 'ost', spit: 'vul', hot: 'vul', ford: 'vul', steam: 'vul', snuff: 'vul', dream: 'gla', all: 'gla' };
   const open = (a) => {
     const p = OWNER[a.id] || (a.id.startsWith('ch:') && a.id.slice(3));
     return !p || CHAPTERS.some((c) => c.prefix === p);
@@ -213,11 +229,6 @@ const Ach = (() => {
 
   const slot = () => Progress.slot();
   const cnt = () => (slot() ? slot().cnt : {});
-  const dayKey = () => {
-    const d = new Date();
-    return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
-  };
-  const today = () => (cnt().day && cnt().day.d === dayKey() ? cnt().day : { d: dayKey(), s: 0 });
 
   function sum(fn) {
     return Progress.campaign().reduce((n, i) => n + (Progress.isDone(i) ? fn(i) : 0), 0);
@@ -268,7 +279,14 @@ const Ach = (() => {
       Progress.save();
       if (!quiet) onGet(a);
     }
-    CHAPTERS.forEach((c, i) => { if (!c.dev && Progress.hasKey(i)) give('ch:' + c.prefix, quiet); });
+    CHAPTERS.forEach((c, i) => {
+      if (c.dev) return;
+      if (Progress.hasKey(i)) give('ch:' + c.prefix, quiet);
+      const main = c.prefix === 'gla' ? [] : Progress.levelsOfChapter(i).filter((n) => Progress.sectionOf(n) === 'main');
+      if (main.length && main.every((n) => Progress.medal(n) === 3)) give('shine', quiet);
+    });
+    const way = Progress.campaign();
+    if (way.length && way.every((i) => Progress.isDone(i))) give('all', quiet);
   }
 
   function sync() {
@@ -277,7 +295,6 @@ const Ach = (() => {
     if (s.cnt.friends == null) s.cnt.friends = sum(pens);
     check(true);
     if (s.cnt.friends) {
-      give('friend', true);
       give('boom', true);
     }
   }
@@ -285,15 +302,12 @@ const Ach = (() => {
   function freed(n) {
     if (!slot() || !n) return;
     cnt().friends = friends() + n;
-    give('friend');
+    if (n >= 5) give('salute');
     check();
   }
 
   function time(sec) {
     if (!slot() || !(sec > 0)) return;
-    const d = today();
-    d.s += sec;
-    cnt().day = d;
     cnt().time = (cnt().time || 0) + sec;
     if (new Date().getHours() < 4) give('owl');
     check();
