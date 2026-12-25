@@ -15,7 +15,6 @@ l = by('lug-05'); sign(l, 0, 7); cut(l, 1);
 l = by('lug-54'); sign(l, 3, 4);
 l = by('lug-53'); sign(l, 4, 0); cut(l, 0, 'D');
 l = by('lug-37'); sign(l, 19, 9); cut(l, 0, 'LLUUULLLULLLDD');
-for (const [x, y] of [[0, 0], [19, 0], [0, 14], [19, 14]]) put(l, 'map', x, y, 'H');
 put(l, 'map', 1, 1, 'Y');
 l = by('lug-33'); sign(l, 12, 0); cut(l, 0, 'DDDDRDDLUUDD');
 l = by('lug-02'); put(l, 'map', 12, 5, 'h');

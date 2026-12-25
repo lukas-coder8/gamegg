@@ -233,10 +233,10 @@
           mg.fill();
         }
       };
-      if (!isH(at(x, y - 1))) bumps(px, py, 1, 0);
-      if (!isH(at(x, y + 1))) bumps(px, py + S, 1, 0);
-      if (!isH(at(x - 1, y))) bumps(px, py, 0, 1);
-      if (!isH(at(x + 1, y))) bumps(px + S, py, 0, 1);
+      if (!isH(at(x, y - 1)) && !isW(at(x, y - 1))) bumps(px, py, 1, 0);
+      if (!isH(at(x, y + 1)) && !isW(at(x, y + 1))) bumps(px, py + S, 1, 0);
+      if (!isH(at(x - 1, y)) && !isW(at(x - 1, y))) bumps(px, py, 0, 1);
+      if (!isH(at(x + 1, y)) && !isW(at(x + 1, y))) bumps(px + S, py, 0, 1);
     }
     g.globalAlpha = 0.35;
     g.drawImage(tint(mask, '#000'), 3, 5);

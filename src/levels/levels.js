@@ -572,7 +572,7 @@ window.LEVELS = [
       "....................",
     ],
     map: [
-      "HHHHHHHJJJJJMHHHHHHH",
+      "hHHHHHHJJJJJMHHHHHHh",
       "HY...##I..A.M.*...*H",
       "H..u..#I....M.*.u..H",
       "H.u...YI....W.*..u.H",
@@ -586,7 +586,7 @@ window.LEVELS = [
       "H.u...YI.........u.H",
       "H..u..#I..fffM..u.$H",
       "H....##I..G.2M...$$H",
-      "HHHHHHHINNNNNMHHHHHH",
+      "hHHHHHHINNNNNMHHHHHh",
     ],
   },
   {
