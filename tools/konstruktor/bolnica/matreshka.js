@@ -2,28 +2,28 @@ const { P } = require('../ostrov/obshee.js');
 const nabor = `
 #######################
 ###......#.###..#..####
-#.[[[[[[[[[[[[[[[[[[[.#
+#.#[[[[[[[[[[[[[[[[[#.#
 ##[.#.#.#.#...####.#[##
-#.[.CCCCCCCCCCCCCCC.[##
+#.[.#CCCCCCCCCCCCC#.[##
 #.[.C#.#...##....#C.[A#
-#.[#C.(((((((((((#C.[##
+#.[#C.#(((((((((##C.[##
 #.[.C.(##..##.##(#C#[.#
-##[.C#(.CCCCCCC.(.C.[.#
+##[.C#(.#CCCCC#.(.C.[.#
 #.[#C.(#C##..pCp(#C#[##
 #.[.C.(#C..c@dC)(.C.[##
 #.[#C#(.C#.#..C.(.C.[##
 #.[#C.(.C....#C.(.C.[##
 #.[.C#(.Cc....C.(#C#[.#
-#.[.C.(#CCCCCCC#(#C.[##
-##[#C)(.#.##.##.(.C#[T#
-##[#C.(((((((((((.C.[.#
-##[#C..#...].#.#..C.[.#
-##[.CCCCCCCCCCCCCCC.[##
+#.[.C.(##CCCCC#.(#C.[##
+##[#C)(.........(.C#[T#
+##[#C.#(((((((((#.C.[.#
+##[#C......].#.#..C.[.#
+##[.#CCCCCCCCCCCCC#.[##
 #.[...#.#...###...##[.#
-##[[[[[[[[[[[[[[[[[[[.#
+###[[[[[[[[[[[[[[[[[#.#
 ##.....###.#.##...#.###
 #######################`.trim().split('\n');
-const tolchki = '11,10R 12,10U 12,9R 9,13U 9,12R 10,12U 10,11U 10,10R 13,10R 11,10R 12,10R 14,10U 13,10R 14,10R 15,10U 13,9D 13,10R 14,10R 15,10R 15,9D 16,10D 16,11D 16,12D 16,13D 16,14D 16,15D 16,16L 15,16L 14,16L 13,16L 12,16L 11,16L 10,16L 9,16L 8,16L 7,16L 6,16U 6,15L 15,10U 14,9U 14,8R 15,8R 16,8R 17,8R 18,8R 5,15D 5,16D 5,17D 5,18R 6,18R 7,18R 8,18R 9,18U 9,17R 10,17R 19,8R 20,8U 20,7U 20,6U';
+const tolchki = '11,10R 12,10U 12,9R 9,13U 9,12R 10,12U 10,11U 10,10R 13,10R 11,10R 14,10R 12,10R 13,10R 15,10U 14,10R 15,9R 15,10U 13,9D 13,10R 14,10R 16,9U 15,9R 16,8R 16,9D 16,10D 16,11D 16,12L 15,12D 15,13D 15,14D 15,15L 14,15L 13,15L 12,15L 11,15L 10,15L 9,15L 8,15L 7,15L 6,15L 15,10U 17,8R 18,8R 5,15D 5,16D 5,17R 6,17R 7,17R 8,17R 9,17R 10,17R 19,8R 20,8U 20,7U 20,6U';
 const W = 27, g = Array.from({ length: 23 }, () => Array(W).fill('/'));
 const ring = (x, y) => Math.max(Math.abs(x - 11), Math.abs(y - 11));
 nabor.forEach((r, y) => [...r].forEach((c, x) => {
@@ -50,5 +50,5 @@ module.exports = { l, hod };
 if (require.main === module) {
   console.log(map.join('\n')); l.solution = hod(); l.status = 'verified'; const q = Replay.run(l, l.solution); console.log(q.won, q.freed, q.lostBy, l.solution.length);
   if (!q.won) process.exit(1);
-  if (process.argv[2] === 'v-igru') { const F = require(P + 'tools/levels-file.js'), f = P + 'src/levels/levels.js', A = F.read(f), i = A.levels.findIndex((q) => q.id === l.id); if (i >= 0) A.levels[i] = l; else A.levels.splice(A.levels.findIndex((q) => q.id === 'gla-14'), 0, l); F.write(f, A.levels, A.chapters); }
+  if (process.argv[2] === 'v-igru') { const F = require(P + 'tools/levels-file.js'), f = P + 'src/levels/levels.js', A = F.read(f), i = A.levels.findIndex((q) => q.id === l.id); if (i >= 0) A.levels[i] = l; else A.levels.splice(A.levels.findIndex((q) => q.id === 'gla-27'), 0, l); F.write(f, A.levels, A.chapters); }
 }
