@@ -21,7 +21,7 @@ const map = [
  "HHHHHHHHHHHHHHHHHHHHHHHHHHH"
 ];
 const steps = [[3, 4, 'RR'], [5, 4, 'f'], [5, 8, 'DDD'], [5, 8, 'UUU'], [4, 4, 'R'], [5, 4, 'f'], [3, 7, 'R'], [5, 6, 'DDDD'], [7, 4, 'RRRRRRR'], [14, 4, 'f'], [11, 8, 'RRRR'], [15, 8, 'f'], [15, 6, 'L'], [13, 5, 'DDDDDD'], [13, 11, 'f'], [18, 7, 'f'], [17, 10, 'RRRR'], [14, 14, 'f'], [22, 13, '!']];
-const l = { id: process.argv[3] || 'gla-26', name: 'Из уст в уста', chapter: 'Больница', look: 'Вулкан', hint: 'Лишнего здесь нет. А кто заберёт то, что ты выплюнешь на ту сторону?', ground: map.map((r) => '-'.repeat(r.length)), map };
+const l = { id: process.argv[3] || 'gla-26', name: 'Из уст в уста', chapter: 'Больница', look: 'Вулкан', hint: 'Глыба одна. Где она нужнее всего?', ground: map.map((r) => '-'.repeat(r.length)), map };
 l.solution = walk(l, steps, 0).plan;
 module.exports = l;
 if (require.main === module) {

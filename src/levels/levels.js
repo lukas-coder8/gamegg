@@ -8647,7 +8647,7 @@ window.LEVELS = [
     name: "Из уст в уста",
     chapter: "Больница",
     look: "Вулкан",
-    hint: "Лишнего здесь нет. А кто заберёт то, что ты выплюнешь на ту сторону?",
+    hint: "Глыба одна. Где она нужнее всего?",
     status: "verified",
     solution: "RRRfDDRDDLDDDUUUUUULURfDDDDLLURURDDDDUUUURRUURRRRRRRfDLDDLLDRRRRfUULULDDDDDDfRRRDRRRRUULUUULfRDDLLDRRRRLDDDLDLLLLLfRRRRRURRR!",
     ground: [
