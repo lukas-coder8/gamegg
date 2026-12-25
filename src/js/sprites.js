@@ -844,5 +844,5 @@
     };
   }
 
-  window.Sprites = { T, FRIENDS, HERO, FURS, EYES, MOODS, COATS, LOOK, heroOf, setHero, build, drawFurball, roundRect, mix, lock, drawCoat, drawCrown, drawBeard, drawBulbs, drawSpecs, drawSkipper, drawExtra, drawBald, HEROES, friendOf, noHelmet: false };
+  window.Sprites = { T, FRIENDS, HERO, FURS, EYES, MOODS, COATS, LOOK, heroOf, setHero, build, drawFurball, roundRect, mix, lock, drawCoat, drawCrown, drawBeard, drawBulbs, drawSpecs, drawSkipper, drawExtra, drawBald, drawHelmet, HEROES, friendOf, noHelmet: false };
 })();

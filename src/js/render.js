@@ -675,7 +675,7 @@
       if (!this.faces) this.faces = new Map();
       if (run && o.x !== p.x) this.faces.set(o.id, Math.sign(o.x - p.x));
       const hop = run ? Math.abs(Math.sin(this.time * 14)) * 4 : 0;
-      inCell36(g, px, py - hop, (gg) => Terrain.drawParrot(gg, 0, 0, { d: this.faces.get(o.id) || -1, awake: o.awake, step: run && Math.sin(this.time * 14) > 0, t: this.time }));
+      inCell36(g, px, py - hop, (gg) => Terrain.drawParrot(gg, 0, 0, { d: this.faces.get(o.id) || -1, awake: o.awake, helmet: state.dark, step: run && Math.sin(this.time * 14) > 0, t: this.time }));
     }
 
     drawMate(g, px, py, o) {
@@ -1112,6 +1112,10 @@
       if (this.glowK > 0.02) {
         const weak = state.glow > 0 && state.glow <= 3 ? 0.6 + Math.random() * 0.3 : 1;
         hole(hx, hy, T * 3.3 * this.glowK, weak * this.glowK, 0.45);
+      }
+      for (const b of state.objects) if (b.type === 'parrot') {
+        const bp = this.pos.get(b.id) || b;
+        hole(ox + bp.x * T + T / 2, oy + bp.y * T + T / 2, T * 2.3 * fl, 0.95, 0.4);
       }
       for (const it of state.items) if (it.type === 'potion') hole(ox + it.x * T + T / 2, oy + it.y * T + T / 2, T * 0.75, 0.75);
       for (const l of Game.litLamps(this.settled(state))) {

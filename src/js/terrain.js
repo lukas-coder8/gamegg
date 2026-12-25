@@ -1077,6 +1077,7 @@
     const { E, sh, parrot } = Komiks.art, s = 0.42, d = o.d || -1;
     const nod = o.awake ? 0 : Math.sin(o.t * 2) * 0.6;
     parrot(g, px + 18, py + 34 + nod, s, d, { step: o.step });
+    if (o.helmet) { g.save(); g.translate(px + 18 + 2.5 * d, py + 34 + nod); g.scale(0.8, 0.8); Sprites.drawHelmet(g, -39); g.restore(); }
     if (o.awake) return;
     g.save(); g.translate(px + 18, py + 34 + nod); g.scale(s * d, s);
     E(g, 11, -69, 9.4, 10.4); sh(g, '#e0402c', 2.4);
