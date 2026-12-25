@@ -22,7 +22,7 @@ const d=el('div','position:absolute;left:0;top:0;width:1680px;background:#2b1b10
 const g=el('div','display:grid;grid-template-columns:100px 44px 290px repeat('+L.length+',84px) 1fr;gap:3px;align-items:center');d.append(g);
 const c=(s,x)=>{const e=el('div',s,x);g.append(e);return e};
 c('');c('');c('font-size:22px;color:#ffd040','Больница: '+L.length+' уровней');for(const l of L)c('font-size:11px;text-align:center;line-height:15px;height:48px;display:flex;align-items:center;justify-content:center',l.name);c('font-size:13px;text-align:center;line-height:15px','в остальной игре, уровней');
-const col={'Луг':'#5fa03a','Карьер':'#c98a3a','Электростанция':'#8a8a40','Порт':'#3a7ac0','Остров':'#2fa08a','Вулкан':'#b8432a'};
+const col={'Луг':'#5fa03a','Карьер':'#c98a3a','Электростанция':'#8a8a40','Ночная тюрьма':'#5a62a8','Порт':'#3a7ac0','Остров':'#2fa08a','Вулкан':'#b8432a'};
 c('');c('');c('','Чей биом');for(const l of L)c('font-size:'+(bio(l).length>9?10:14)+'px;text-align:center;padding:7px 0;border-radius:5px;background:'+col[bio(l)],bio(l));c('');
 let was='';const out=[];for(const [gr,n,ic,k] of R){const u=L.filter(l=>has(l,k)).length,o=rest.filter(l=>has(l,k)).length;out.push(n+' '+u+' / '+o);
 if(gr!==was)g.append(el('div','grid-column:1/-1;height:4px'));c('color:#ffd040;font-size:16px',gr===was?'':gr);was=gr;
