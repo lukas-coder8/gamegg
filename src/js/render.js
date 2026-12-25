@@ -444,6 +444,11 @@
       this.debris(from.x + Math.sign(to.x - from.x) * 0.4, from.y + Math.sign(to.y - from.y) * 0.4, 4, ['#d8f8ff', '#a8e0f0', '#ffffff']);
     }
 
+    craneBusy(at) {
+      this.effects = this.effects.filter((e) => e.text !== 'Занято!');
+      this.effects.push({ kind: 'busy', x: at.x, y: at.y, t: 0, life: 1.3 }, { kind: 'cry', text: 'Занято!', x: at.x, y: at.y - 0.6, t: 0, life: 1.3 });
+    }
+
     refused(flower) {
       this.shaken = { id: flower.id, t: this.time };
     }
@@ -1693,6 +1698,13 @@
             if (draw) inCell36(g, -T / 2, -T / 2, draw);
             else { g.fillStyle = '#c0392b'; g.fillRect(-3, -9, 6, 18); }
           }
+          g.restore();
+        } else if (e.kind === 'busy') {
+          g.save();
+          g.globalAlpha = Math.min(1, (1 - p) * 3) * (0.55 + 0.45 * Math.cos(e.t * 14));
+          g.strokeStyle = '#2a0a04'; g.lineWidth = 7;
+          g.beginPath(); g.roundRect(cx - T * 0.46, cy - T * 0.46, T * 0.92, T * 0.92, 6); g.stroke();
+          g.strokeStyle = '#ff3b1f'; g.lineWidth = 4; g.stroke();
           g.restore();
         } else if (e.kind === 'cry') {
           g.save();

@@ -1176,7 +1176,7 @@ canvas.r4 { border-color: #d8fbff #5cd0f4 #35aee0 #a4f0ff !important; }
 .hTabs button:hover { background: #96682f; }
 .hTabs button.on { background: #ffcf4a; color: #2a1404; }
 .helpGrid { width: 760px; margin: 0 auto 12px; }
-#setHelp .hMedals { flex: 0 0 350px; box-sizing: border-box; justify-content: space-between; }
+#setHelp .hMedals { gap: 26px; padding: 6px 22px; }
 #setHelp .hRow { width: 880px; margin: 0 auto; }
 .helpGrid.wide { width: 100%; max-width: 1060px; display: flex; flex-wrap: wrap; justify-content: center; }
 .helpGrid.wide .hCard { width: 246px; }

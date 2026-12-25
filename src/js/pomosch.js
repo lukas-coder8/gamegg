@@ -75,6 +75,8 @@ const Pomosch = (() => {
 
   const met = (chars) => !chars || Progress.campaign().some((i) => Progress.isUnlocked(i) && (chars === 'fog' ? LEVELS[i].fog : LEVELS[i].map.some((r) => [...r].some((c) => chars.includes(c)))));
 
+  const taught = (p) => !p || Progress.dev || Progress.campaign().every((i) => LEVELS[i].section !== 'tutorial' || CHAPTERS[Progress.chapterOf(i)].prefix !== p || Progress.isDone(i));
+
   function card(page, [, map, text, extra, steel]) {
     const T = Terrain, S = T.S, el = document.createElement('div');
     el.className = 'hCard';
@@ -108,9 +110,7 @@ const Pomosch = (() => {
   }
 
   function legend(box) {
-    const k = (id, text) => `<span><kbd>${Keys.label(id)}</kbd> ${text}</span>`;
-    box.insertAdjacentHTML('beforeend', '<div class="hRow"><div class="hBox hMedals"></div><div class="hBox keys">' +
-      '<span><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> ходить</span>' + k('undo', 'отмена') + k('restart', 'заново') + k('hint', 'подсказка') + k('mute', 'звук') + '</div></div>');
+    box.insertAdjacentHTML('beforeend', '<div class="hRow"><div class="hBox hMedals"></div></div>');
     ['пройден', 'все монетки или кристаллы', 'собрано всё'].forEach((t, i) => {
       const c = document.createElement('canvas');
       c.width = 60;
@@ -124,7 +124,7 @@ const Pomosch = (() => {
   }
 
   function draw(box) {
-    const pages = PAGES.map((p) => ({ ...p, ch: p.p === undefined ? 0 : CHAPTERS.filter((c) => !c.dev).findIndex((c) => c.prefix === p.p), look: p.ch, list: p.cards().filter((c) => met(c[0])) })).filter((p) => p.list.length && p.ch >= 0);
+    const pages = PAGES.map((p) => ({ ...p, ch: p.p === undefined ? 0 : CHAPTERS.filter((c) => !c.dev).findIndex((c) => c.prefix === p.p), look: p.ch, list: taught(p.p) ? p.cards().filter((c) => met(c[0])) : [] })).filter((p) => p.list.length && p.ch >= 0);
     at = Math.min(at, pages.length - 1);
     const page = pages[at], tabs = document.createElement('div'), grid = document.createElement('div');
     box.innerHTML = '';

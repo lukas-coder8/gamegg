@@ -880,6 +880,7 @@
   function onLever(res, letter) {
     if (res.jammed) {
       renderer.leverPulled(res.jammed);
+      if (res.busy) renderer.craneBusy(res.busy);
       Sfx.bump();
       return true;
     }
@@ -1278,7 +1279,7 @@
         queued = follow = null;
         held.length = 0;
       } else if (!finished && !state.lost && renderer.heroIdle(state) && (!Game.beltAt(state, state.hero.x, state.hero.y) || Game.heroStuck(state) || renderer.isIdle(state))) {
-        const action = queued || held[held.length - 1];
+        const action = queued || (scoping ? null : held[held.length - 1]);
         queued = follow;
         follow = null;
         if (action) {

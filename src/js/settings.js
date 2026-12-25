@@ -135,11 +135,13 @@ class Settings {
     box.innerHTML = '';
     const ARROW = { up: '↑', down: '↓', left: '←', right: '→' };
     for (const [id, name] of Keys.ACTIONS) {
-      if (id === 'gift' && !Pomosch.met('фЦцэ') && !Pomosch.met('fog')) continue;
+      if (id === 'hint') continue;
+      const gifts = id === 'gift' && [['труба', 'fog'], ['дудка', 'ф'], ['цветок', 'Цц']].filter((x) => Pomosch.met(x[1])).map((x) => x[0]).join(', ');
+      if (gifts === '') continue;
       const row = document.createElement('div');
       row.className = 'keyRow';
       const t = document.createElement('span');
-      t.textContent = name;
+      t.textContent = gifts ? gifts[0].toUpperCase() + gifts.slice(1) : name;
       row.append(t);
       if (ARROW[id]) {
         const k = document.createElement('kbd');

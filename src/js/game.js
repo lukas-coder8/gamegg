@@ -1497,7 +1497,7 @@
     const a = crane.ends[crane.side], b = crane.ends[1 - crane.side];
     const o = objectAt(s, a.x, a.y);
     const load = o && LIFTS[o.type] && o.fuse == null ? o : null;
-    if (load && occupied(s, b.x, b.y)) return { jammed: lv };
+    if (load && occupied(s, b.x, b.y)) return { jammed: lv, busy: { x: b.x, y: b.y } };
     saveHistory(s);
     s.cranes = s.cranes.map((q) => (q === crane ? { ...q, side: 1 - q.side } : q));
     if (load) { load.x = b.x; load.y = b.y; }
