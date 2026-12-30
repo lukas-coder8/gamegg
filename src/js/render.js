@@ -303,8 +303,7 @@
       }
       if (tile === 'lily') return inCell36(g, px, py, (gg) => Terrain.drawItem(gg, it.type, 0, 0, { lily: Terrain.hash(it.x, it.y) }));
       const bob = Math.sin(this.time * 3 + it.x + it.y) * 1.5;
-      const nudge = tile === 'bridge' ? Terrain.hedgeNudge((a, b) => (Game.tileAt(state, a, b) === 'hedge' ? 'H' : ''), it.x, it.y) : 0;
-      inCell36(g, px, py + bob, (gg) => Terrain.drawItem(gg, it.type, nudge, 0));
+      inCell36(g, px, py + bob, (gg) => Terrain.drawItem(gg, it.type, 0, 0));
     }
 
     // Нажали на ручку: от ящика к каждой шашке бежит искра по проводу.
@@ -912,9 +911,7 @@
 
       for (const { o, p } of items) {
         const cellX = Math.round(p.x), cellY = Math.round(p.y);
-        const logShift = o.type !== 'hero' && o.type !== 'log' && Game.tileAt(state, cellX, cellY) === 'bridge'
-          ? Terrain.hedgeNudge((a, b) => (Game.tileAt(state, a, b) === 'hedge' ? 'H' : ''), cellX, cellY) * Math.max(0, 1 - Math.abs(p.x - cellX) * 2) : 0;
-        const px = Math.round(ox + p.x * T + (logShift * T) / 36);
+        const px = Math.round(ox + p.x * T);
         const rideBob = o.ride != null ? Math.round(T * 0.12 - Math.sin(this.time * 3 + o.ride) * 1.5) : 0;
         const fl = this.flights && this.flights.get(o.type === 'hero' ? 'hero' : o.id);
         let lift = 0;
@@ -963,7 +960,8 @@
         }
         if (o.type === 'log') {
           const bob = o.floating ? Math.sin(this.time * 4 + o.id) * 1.5 : 0;
-          const near = (x) => Terrain.hedgeNudge((a, b) => (Game.tileAt(state, a, b) === 'hedge' ? 'H' : ''), x, Math.round(p.y));
+          const onWater = (t) => t === 'bridge' || !!Game.WATERY[t];
+          const near = (x) => onWater(Game.tileAt(state, x, Math.round(p.y))) ? 0 : Terrain.hedgeNudge((a, b) => (Game.tileAt(state, a, b) === 'hedge' ? 'H' : ''), x, Math.round(p.y));
           const fx = p.x - Math.floor(p.x);
           const nudge = o.ride != null ? 0 : near(Math.floor(p.x)) * (1 - fx) + (fx ? near(Math.ceil(p.x)) * fx : 0);
           inCell36(g, px, py + bob, (gg) => Terrain.drawLog(gg, nudge, 0, !!o.floating, o.hollow));

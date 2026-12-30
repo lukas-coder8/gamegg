@@ -2605,9 +2605,9 @@
   function drawLogBridge(g, px, py, at, x, y) {
     const side = (d) => {
       const c = at(x + d, y);
-      return c === 'B' ? 'join' : c === 'H' ? 'hedge' : logLand(c) ? 'bank' : 'end';
+      return c === 'B' ? 'join' : c === 'H' || c === '/' || logLand(c) ? 'bank' : 'end';
     };
-    const PAD = { join: 0, bank: 1, end: 2, hedge: 9 };
+    const PAD = { join: 0, bank: 1, end: 2 };
     const s0 = side(-1), s1 = side(1), H = BRIDGE_H;
     const x0 = px + PAD[s0], x1 = px + S - PAD[s1], y0 = py + 4, w = x1 - x0;
     const rl = s0 === 'join' ? 0 : 5, rr = s1 === 'join' ? 0 : 5;
