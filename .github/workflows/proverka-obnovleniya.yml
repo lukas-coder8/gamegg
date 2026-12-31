@@ -1,0 +1,36 @@
+name: Проверка обновления
+
+on:
+  workflow_dispatch:
+    inputs:
+      staraya:
+        description: С какой версии обновлять
+        default: v1.0.0
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Поставить старую версию
+        shell: pwsh
+        run: |
+          gh release download ${{ inputs.staraya }} -p Lohmaty-podryv-setup.exe -D staraya
+          Start-Process staraya\Lohmaty-podryv-setup.exe
+          for ($i = 0; $i -lt 120 -and -not (Get-Process gamegg -ErrorAction SilentlyContinue); $i++) { Start-Sleep 1 }
+          Start-Sleep 8
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: node scripts/proverka-obnovleniya.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: snimki
+          path: snimki
