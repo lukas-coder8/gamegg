@@ -41,6 +41,9 @@ async function page() {
   let seen = false;
   for (let i = 0; i < 30 && !seen; i++) { await wait(1000); seen = await g.run("!![...document.querySelectorAll('.overlayButtons button')].find((b) => b.offsetParent && b.textContent.trim() === 'Обновить')"); }
   await g.shot('snimki/2.png');
+  console.log('ИТОГ ВИДНО:', await g.run("JSON.stringify([document.getElementById('updText').textContent, [...document.querySelectorAll('button')].filter((b) => b.offsetParent).map((b) => b.textContent.trim()).slice(0, 12), document.hasFocus()])"));
+  console.log('ИТОГ ОТВЕТ:', await g.run('GameApp.update.check().then((r) => JSON.stringify(r))'));
+  if (!seen) throw new Error('окна нет');
   console.log('ИТОГ ОКНО «ЕСТЬ ОБНОВЛЕНИЕ»:', seen);
   await g.run("[...document.querySelectorAll('.overlayButtons button')].find((b) => b.offsetParent && b.textContent.trim() === 'Обновить').click()");
   await wait(1500); await g.shot('snimki/3.png').catch(() => {});
