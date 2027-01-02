@@ -1,6 +1,6 @@
 # Больница: какие механики уже использованы
 
-Картинка — `design/bolnica-mehaniki.png`. Обновить обе: `tools/konstruktor/bolnica/stata.py` и `stata.js`. Замыслы и порядок уровней — `design/PLAN-bolnica.md`.
+Картинка — `design/bolnica-mehaniki.png`. Обновить обе: `tools/konstruktor/bolnica/stata.py` и `stata.js`. Замыслы и порядок уровней — `design/glavy/bolnica.md`.
 Состояние на 25.12.2026: 16 уровней, глава закончена.
 
 ## Не использовано ни разу (6 из 36)

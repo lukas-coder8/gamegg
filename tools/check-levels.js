@@ -6,6 +6,7 @@
 // плиты, стрелки) с подсказкой «далеко ли шашки от решёток».
 // Ищем, как пройти уровень одним нажатием на ТНТ; решение потом проигрывается движком (game.js).
 const path = require('path');
+process.on('exit', () => require('./proverka-dokov.js'));
 const fs = require('fs');
 global.window = global;
 const root = path.join(__dirname, '..');

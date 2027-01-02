@@ -37,7 +37,6 @@ async function page() {
   await g.run("Progress.create(0, 'Мама', null); Progress.flush && Progress.flush(); setTimeout(() => location.reload(), 300)");
   await wait(16000);
   await g.shot('snimki/1.png');
-  await g.run("document.querySelector('.personBtn:not(.empty)').click()");
   let seen = false;
   for (let i = 0; i < 30 && !seen; i++) { await wait(1000); seen = await g.run("!![...document.querySelectorAll('.overlayButtons button')].find((b) => b.offsetParent && b.textContent.trim() === 'Обновить')"); }
   await g.shot('snimki/2.png');
